@@ -34,6 +34,7 @@ Rulings du contrôleur (S1 à S14) et constats des tâches 1 à 9. Le modèle de
 - **Noms Freebox.** Débit de ligne lu dans `bandwidth_down` / `bandwidth_up` (bits/s, via `.get`) ; à confirmer sur la box réelle.
 - **Essai de bout en bout (Task 9, 10 décembre 2026).** Copie de la base v1 (932 lignes de `checks`, `user_version` 0) : après 3 cycles, `user_version` = 2, `current_status` = 4 lignes, `observation_periods` >= 1, `checks` intacte, `/stats/components` renvoie `freebox`, `home_assistant`, `tapo`. Redémarrage après 200 s d'arrêt avec une coupure d'entité ouverte : période fermée à `last_seen_at`, coupures de composants et d'entité fermées en `agent_stopped`, nouvelle période et nouvelles coupures ouvertes pour ce qui était encore indisponible. Les champs Freebox `bandwidth_down` / `bandwidth_up` n'ont pas pu être confirmés (faux serveur) : à confirmer sur la box réelle.
 - **S14.** Tests réduits : ceux nommés par chaque tâche, plus au plus deux cas limites.
+- **Libellé Tapo et métriques Freebox.** Le libellé Tapo diffère entre `/status` (« Wifi Tapo », inchangé depuis la v1) et `/stats` (« Appareils Tapo », table `components`) : à trancher dans la conception Android v2. Les métriques Freebox de `/status` peuvent désormais inclure `line_down_mbps` et `line_up_mbps` (le parseur Android doit tolérer les clés supplémentaires).
 
 **Goal :** l'agent enregistre les coupures des composants et des entités, ses périodes de présence et les vitesses de la box dans le modèle SQLite v2, puis expose des statistiques sur deux mois par son API.
 
@@ -44,8 +45,6 @@ Rulings du contrôleur (S1 à S14) et constats des tâches 1 à 9. Le modèle de
 **Spec :** `doc/superpowers/specs/2026-12-10-statistiques-stockage-design.md` et le modèle de données `doc/superpowers/specs/2026-12-10-statistiques-modele-de-donnees.md` (schéma SQL, dictionnaire, règles). Les exécutants lisent les deux. La v1 est décrite dans `doc/superpowers/specs/2026-12-10-reseau-maison-design.md` et `doc/superpowers/plan/2026-12-10-reseau-maison.md`.
 
 Le code de la v1 n'a pas pu être relu en rédigeant ce plan. Avant chaque tâche, lire les fichiers à modifier et suivre leurs conventions. Si un nom de ce plan diffère du code réel, garder le nom du code et corriger le plan et la conception (règle de documentation ci-dessous).
-- **Libellé Tapo et métriques Freebox.** Le libellé Tapo diffère entre `/status` (« Wifi Tapo », inchangé depuis la v1) et `/stats` (« Appareils Tapo », table `components`) : à trancher dans la conception Android v2. Les métriques Freebox de `/status` peuvent désormais inclure `line_down_mbps` et `line_up_mbps` (le parseur Android doit tolérer les clés supplémentaires).
-
 
 ## Global Constraints
 
