@@ -1,4 +1,4 @@
-<#
+﻿<#
 Installe l'agent comme service Windows avec NSSM.
 À lancer dans un PowerShell administrateur (ne rien installer sans l'avoir relu).
 
