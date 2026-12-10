@@ -3,7 +3,9 @@ package fr.maison.reseau
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
@@ -26,7 +28,7 @@ fun SettingsScreen(initialUrl: String, initialToken: String, onSave: (url: Strin
     var saved by remember { mutableStateOf(false) }
     var invalid by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(16.dp)) {
         Text(stringResource(R.string.settings_title))
         OutlinedTextField(
             value = url,

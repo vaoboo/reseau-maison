@@ -4,7 +4,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -37,6 +40,7 @@ private val ScreenSaver = Saver<Screen, String>(save = { it.name }, restore = { 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         val store = SettingsStore(applicationContext)
         setContent {
             VaoHomeTheme {
@@ -85,8 +89,10 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                 ) { outerPadding ->
-                    // Inner screens bring their own top bars and insets: only the bottom bar offset is applied here.
-                    Box(Modifier.fillMaxSize().padding(bottom = outerPadding.calculateBottomPadding())) {
+                    // Inner screens bring their own top bars and insets: only the bottom bar offset is applied here,
+                    // and consumed so inner Scaffolds do not add the bottom inset a second time.
+                    val bottom = outerPadding.calculateBottomPadding()
+                    Box(Modifier.fillMaxSize().padding(bottom = bottom).consumeWindowInsets(PaddingValues(bottom = bottom))) {
                         when (screen) {
                             Screen.Settings -> SettingsScreen(url, token) { newUrl, newToken ->
                                 store.baseUrl = newUrl
@@ -122,7 +128,7 @@ class MainActivity : ComponentActivity() {
                                 )
                                 val statsState by statsVm.uiState.collectAsStateWithLifecycle()
                                 val period by statsVm.selectedPeriod.collectAsStateWithLifecycle()
-                                LaunchedEffect(statsVm) { statsVm.refresh() }
+                                LaunchedEffect(statsVm) { statsVm.refresh() }  // tab opening; period change refreshes itself
                                 StatsScreen(
                                     statsState,
                                     period,
@@ -137,13 +143,14 @@ class MainActivity : ComponentActivity() {
                                     factory = EntityListViewModel.Factory(AgentApi(url, token)),
                                 )
                                 val listState by vm.state.collectAsStateWithLifecycle()
-                                val e = (listState as? EntityListState.Data)?.rows?.map { it.entity }?.firstOrNull { it.entityId == selectedId }
+                                val row = (listState as? EntityListState.Data)?.rows?.firstOrNull { it.entity.entityId == selectedId }
+                                val e = row?.entity
                                 if (screen == Screen.EntityDetail && e != null) {
                                     val detailVm: EntityDetailViewModel = viewModel(
                                         key = "detail:$url:$token:${e.entityId}:$detailOpening",
                                         factory = EntityDetailViewModel.Factory(AgentApi(url, token), e),
                                     )
-                                    EntityDetailScreen(detailVm) { screen = Screen.Entities }
+                                    EntityDetailScreen(detailVm, down = row != null && isUnavailable(row)) { screen = Screen.Entities }
                                 } else {
                                     EntityListScreen(
                                         vm,

@@ -53,6 +53,7 @@
     <string name="component_home_assistant">Home Assistant</string>
     <string name="component_tapo">Appareils Tapo</string>
     <string name="component_agent">Agent sur le PC</string>
+    <string name="agent_unreachable">Agent injoignable</string>
     <string name="data_stale">Données périmées</string>
     <string name="kpi_availability">Disponibilité box (30 j)</string>
     <string name="kpi_speed">Débit moyen (7 j)</string>

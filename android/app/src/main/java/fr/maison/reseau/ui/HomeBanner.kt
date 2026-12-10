@@ -23,6 +23,8 @@ sealed interface HomeBanner {
     data object AllOnline : HomeBanner
     data class Problems(val count: Int) : HomeBanner
     data object Stale : HomeBanner
+    /** Agent itself unreachable (VPN cut, agent down): red, last known values greyed. */
+    data object Unreachable : HomeBanner
     data object Empty : HomeBanner
 }
 
@@ -42,6 +44,7 @@ fun HomeBannerView(banner: HomeBanner, modifier: Modifier = Modifier) {
         is HomeBanner.Problems ->
             Thresholds.Level.Bad to pluralStringResource(R.plurals.components_offline, banner.count, banner.count)
         HomeBanner.Stale -> Thresholds.Level.Unknown to stringResource(R.string.data_stale)
+        HomeBanner.Unreachable -> Thresholds.Level.Bad to stringResource(R.string.agent_unreachable)
         HomeBanner.Empty -> return
     }
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = level.containerColor()) {

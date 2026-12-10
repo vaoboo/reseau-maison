@@ -70,7 +70,7 @@ class StatsViewModelTest {
         advanceUntilIdle()
         assertEquals(7, (vm.uiState.value as StatsUiState.Data).period)
         assertEquals(7, f.componentCalls.last())
-        assertTrue(7 in f.boxCalls)
+        assertEquals(listOf(60, 7), f.boxCalls)
     }
 
     @Test
@@ -98,7 +98,7 @@ class StatsViewModelTest {
         }
         val vm = StatsViewModel(f)
         assertNull(vm.homeKpis.value)
-        vm.selectPeriod(60); advanceUntilIdle()
+        vm.refreshKpis(); advanceUntilIdle()
         assertEquals(HomeKpis(30.0, 70.0), vm.homeKpis.value)
     }
 
@@ -124,10 +124,10 @@ class StatsViewModelTest {
     fun kpi_failure_keeps_kpis_and_state() = runTest {
         val f = Fake()
         val vm = StatsViewModel(f)
-        vm.refresh(); advanceUntilIdle()
+        vm.refresh(); vm.refreshKpis(); advanceUntilIdle()
         val kpis = vm.homeKpis.value
         f.box = { if (it == 30) ApiResult.Unreachable else ApiResult.Ok(BoxStats(it)) }
-        vm.refresh(); advanceUntilIdle()
+        vm.refreshKpis(); advanceUntilIdle()
         assertEquals(kpis, vm.homeKpis.value)
         assertTrue(vm.uiState.value is StatsUiState.Data)
     }
@@ -139,6 +139,6 @@ class StatsViewModelTest {
         vm.refresh(); vm.refresh()
         advanceUntilIdle()
         assertEquals(1, f.componentCalls.size)
-        assertEquals(3, f.boxCalls.size)
+        assertEquals(1, f.boxCalls.size)  // tab refresh never fetches the KPI boxes
     }
 }

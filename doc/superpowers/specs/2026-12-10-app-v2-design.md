@@ -84,6 +84,7 @@ Décisions retenues pour lancer le développement (à contester si besoin, rien 
 
 - `/stats/box` : `availability` est un objet de même forme qu'un composant (pas un nombre) ; `speeds.summary` a quatre plages (`rate_down_mbps`, `rate_up_mbps`, `line_down_mbps`, `line_up_mbps`, chacune `avg`, `min`, `max` ou `null`). KPI d'accueil : disponibilité box 30 j = `statsBox(30).availability.availabilityPct`, débit moyen 7 j = `statsBox(7).speeds.summary.rateDown.avg`.
 - `/stats/components` renvoie 3 composants (freebox, home_assistant, tapo), jamais `agent` ; pourcentages arrondis à 3 décimales par l'agent, affichés avec une décimale. `/stats/entities/{id}` : 404 `{"error":"entity_not_found"}`, `days` invalide : 422, horodatages `YYYY-MM-DDThh:mm:ssZ`.
+- Les statistiques ne sont jamais relevées en boucle : les KPI de l'accueil se chargent à l'ouverture de l'accueil, l'onglet Statistiques à son ouverture et au changement de période. Agent injoignable : bandeau rouge « Agent injoignable » au-dessus des dernières valeurs en gris ; « Données périmées » (gris) seulement pour des données anciennes mais joignables.
 
 Point ouvert : l'icône (variante B simplifiée à la réalisation) reste à confirmer à l'œil sur un vrai téléphone (rond, thème monochrome). L'essai sur téléphone avec le VPN est laissé à l'utilisateur.
 

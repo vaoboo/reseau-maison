@@ -52,6 +52,7 @@ import fr.maison.reseau.ui.homeBanner
 import fr.maison.reseau.ui.onContainerColor
 import java.time.Duration
 import java.time.Instant
+import java.util.Locale
 import kotlinx.coroutines.delay
 
 private const val REFRESH_MS = 30_000L
@@ -73,11 +74,16 @@ fun MainScreen(
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 viewModel.refresh()
-                statsViewModel.refresh()
                 delay(REFRESH_MS)
             }
         }
     }
+
+    // KPIs (/stats): once when Home opens, no 30 s loop.
+    LaunchedEffect(statsViewModel) { statsViewModel.refreshKpis() }
+    // Retry once when the agent comes back while the KPIs were never loaded.
+    val hasData = state is MainUiState.Data
+    LaunchedEffect(hasData) { if (hasData && kpis == null) statsViewModel.refreshKpis() }
 
     // Ticker so staleness is recomputed as time passes, scoped to the visible lifecycle like the refresh loop.
     var now by remember { mutableStateOf(Instant.now(viewModel.clock)) }
@@ -101,7 +107,7 @@ fun MainScreen(
                 Text(stringResource(R.string.main_unauthorized), color = MaterialTheme.colorScheme.error)
             is MainUiState.Data -> HomeContent(s.status, now, false, statsState, kpis, onOpenEntities)
             is MainUiState.Unreachable -> {
-                HomeBannerView(HomeBanner.Stale)
+                HomeBannerView(HomeBanner.Unreachable)
                 Text(stringResource(R.string.main_banner_unreachable), style = MaterialTheme.typography.bodySmall)
                 s.lastKnown?.let { HomeContent(it, now, true, statsState, kpis, onOpenEntities, showBanner = false) }
             }
@@ -239,4 +245,4 @@ private fun ComponentCard(c: ComponentStatus, appearance: RowAppearance, now: In
     }
 }
 
-private fun formatRate(v: Double): String = if (v % 1.0 == 0.0) v.toLong().toString() else "%.1f".format(v)
+private fun formatRate(v: Double): String = if (v % 1.0 == 0.0) v.toLong().toString() else String.format(Locale.FRANCE, "%.1f", v)

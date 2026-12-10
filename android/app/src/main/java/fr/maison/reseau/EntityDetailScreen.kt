@@ -48,14 +48,13 @@ private fun formatLastChanged(s: String): String =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EntityDetailScreen(viewModel: EntityDetailViewModel, onBack: () -> Unit) {
+fun EntityDetailScreen(viewModel: EntityDetailViewModel, down: Boolean, onBack: () -> Unit) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.load() }
     val entity = ui.entity
     val attrs = attributePairs(entity.attributes)
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
-    val down = entity.state == "unavailable" || entity.state == "unknown"
     val level = if (down) Thresholds.Level.Bad else Thresholds.Level.Good
     Scaffold(
         topBar = {

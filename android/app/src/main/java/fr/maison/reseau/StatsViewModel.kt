@@ -35,6 +35,7 @@ class StatsViewModel(private val api: StatsSource) : ViewModel() {
 
     private var lastKnown: StatsUiState.Data? = null
     private var refreshJob: Job? = null
+    private var kpiJob: Job? = null
 
     /** Serialized: while a refresh is in flight, callers get that same job. */
     fun refresh(): Job {
@@ -50,13 +51,11 @@ class StatsViewModel(private val api: StatsSource) : ViewModel() {
         return refresh()
     }
 
+    /** Tab content: components + box for the selected period. */
     private suspend fun doRefresh() = coroutineScope {
         val days = _selectedPeriod.value
         val components = async { api.statsComponents(days) }
         val box = async { api.statsBox(days) }
-        val kpiBox = async { api.statsBox(Thresholds.HOME_BOX_DAYS) }
-        val kpiSpeed = async { api.statsBox(Thresholds.HOME_SPEED_DAYS) }
-
         val c = components.await()
         val b = box.await()
         _uiState.value = when {
@@ -66,8 +65,18 @@ class StatsViewModel(private val api: StatsSource) : ViewModel() {
             c is ApiResult.NotFound || b is ApiResult.NotFound -> StatsUiState.Unavailable
             else -> StatsUiState.Unreachable(lastKnown)
         }
+    }
 
-        // A KPI failure leaves homeKpis unchanged and never touches uiState.
+    /** Home KPIs (box 30 d + box 7 d): called when Home opens and on manual retry, never in a loop. */
+    fun refreshKpis(): Job {
+        kpiJob?.takeIf { it.isActive }?.let { return it }
+        return viewModelScope.launch { doRefreshKpis() }.also { kpiJob = it }
+    }
+
+    // A KPI failure leaves homeKpis unchanged and never touches uiState.
+    private suspend fun doRefreshKpis() = coroutineScope {
+        val kpiBox = async { api.statsBox(Thresholds.HOME_BOX_DAYS) }
+        val kpiSpeed = async { api.statsBox(Thresholds.HOME_SPEED_DAYS) }
         val k30 = kpiBox.await()
         val k7 = kpiSpeed.await()
         if (k30 is ApiResult.Ok && k7 is ApiResult.Ok) {
