@@ -37,6 +37,8 @@ sealed interface StatsPart {
     ) : StatsPart
     /** The agent answered 404: it does not know this entity. */
     data object NotFound : StatsPart
+    /** The agent refused the token (401). */
+    data object Unauthorized : StatsPart
     /** No statistics (agent without /stats, entity unknown or agent unreachable). */
     data object Absent : StatsPart
 }
@@ -55,14 +57,23 @@ class EntityDetailViewModel(
     private var job: Job? = null
 
     /** Loads once per view model (one view model per opening of the detail window). */
-    fun load(): Job = job ?: viewModelScope.launch {
+    fun load(): Job = job ?: fetch().also { job = it }
+
+    /** Retry after a failure: shows the loader again and refetches. */
+    fun reload(): Job {
+        _state.value = _state.value.copy(stats = StatsPart.Loading)
+        return fetch().also { job = it }
+    }
+
+    private fun fetch(): Job = viewModelScope.launch {
         val part = when (val r = api.statsEntity(entityId, Thresholds.DEFAULT_PERIOD)) {
             is ApiResult.Ok -> toData(r.value, clock.instant())
             ApiResult.NotFound -> StatsPart.NotFound
+            ApiResult.Unauthorized -> StatsPart.Unauthorized
             else -> StatsPart.Absent
         }
         _state.value = _state.value.copy(stats = part)
-    }.also { job = it }
+    }
 
     class Factory(private val api: StatsSource, private val entity: Entity) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")

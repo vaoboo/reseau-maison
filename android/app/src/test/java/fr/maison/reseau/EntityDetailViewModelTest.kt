@@ -85,6 +85,18 @@ class EntityDetailViewModelTest {
     }
 
     @Test
+    fun unauthorized_is_reported_and_reload_fetches_again() = runTest {
+        val api = Fake(ApiResult.Unauthorized)
+        val vm = EntityDetailViewModel(api, entity, clock)
+        vm.load().join()
+        assertEquals(StatsPart.Unauthorized, vm.state.value.stats)
+        api.result = ApiResult.Ok(EntityDetailStats(availabilityPct = 99.0))
+        vm.reload().join()
+        assertEquals(2, api.calls.size)
+        assertTrue(vm.state.value.stats is StatsPart.Data)
+    }
+
+    @Test
     fun end_reasons_are_translated() {
         assertEquals("revenue", endReasonText("recovered"))
         assertEquals("agent arrêté pendant la coupure", endReasonText("agent_stopped"))

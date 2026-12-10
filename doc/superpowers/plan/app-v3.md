@@ -24,7 +24,7 @@ Chemins sous `app/src/main/java/fr/maison/reseau/` sauf mention contraire.
 | Fichier | Action | Tâche |
 | --- | --- | --- |
 | `ui/Theme.kt` | créer : jetons clairs et sombres, `AppTheme`, `ThemeMode` | V3-1 |
-| `data/ThemePrefs.kt` | créer : lecture et écriture de `theme_mode` | V3-1 |
+| `ThemePrefs.kt` (racine du paquet) | créer : lecture et écriture de `theme_mode` | V3-1 |
 | `ui/Icons.kt` | créer : icônes vectorielles dessinées à la main | V3-2 |
 | `ui/Components.kt` | créer : carte, bannière, pastille, ligne, bande de jours, barre du haut | V3-2 |
 | `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_background.xml`, `ic_launcher_monochrome.xml` | créer : icône B | V3-3 |

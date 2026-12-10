@@ -153,7 +153,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs) {
                             key = "detail:$url:$token:${e.entityId}:$detailOpening",
                             factory = EntityDetailViewModel.Factory(AgentApi(url, token), e),
                         )
-                        EntityDetailScreen(detailVm, down = isUnavailable(row)) { screen = Screen.Entities }
+                        EntityDetailScreen(detailVm, down = isUnavailable(row), onOpenSettings = ::openSettings) { screen = Screen.Entities }
                     } else {
                         EntitiesScreen(
                             vm,

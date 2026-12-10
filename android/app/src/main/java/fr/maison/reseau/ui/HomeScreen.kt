@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -64,6 +65,11 @@ import kotlinx.coroutines.launch
 
 private const val REFRESH_MS = 30_000L
 private const val TICK_MS = 10_000L
+
+/** Shown (grey, "Inconnu") when the agent is unreachable and nothing is cached. */
+private val PLACEHOLDERS = listOf("freebox", "home_assistant", "tapo", "agent").map {
+    ComponentStatus(it, it, false, null, emptyMap(), "")
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -135,11 +141,10 @@ fun HomeScreen(
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 when (val s = state) {
                     MainUiState.Loading -> Box(Modifier.fillMaxWidth().padding(48.dp), Alignment.Center) { CircularProgressIndicator() }
-                    MainUiState.Unauthorized -> Text(
-                        stringResource(R.string.main_unauthorized),
-                        Modifier.padding(24.dp),
-                        color = colors.error,
-                    )
+                    MainUiState.Unauthorized -> Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(R.string.main_unauthorized), color = colors.error)
+                        Button(onClick = onOpenSettings) { Text(stringResource(R.string.stats_unauthorized_settings)) }
+                    }
                     is MainUiState.Data -> HomeContent(s.status, true, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities)
                     is MainUiState.Unreachable -> HomeContent(s.lastKnown, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities)
                 }
@@ -189,7 +194,7 @@ private fun HomeContent(
         style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant),
     )
     AppCard(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
-        val comps = status?.components.orEmpty()
+        val comps = status?.components ?: PLACEHOLDERS
         comps.forEachIndexed { i, c ->
             if (i > 0) Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(colors.divider))
             ComponentRow(c, now, !reachable, onClick = if (c.id == "home_assistant") onOpenEntities else null)

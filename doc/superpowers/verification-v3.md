@@ -16,25 +16,25 @@ Contrôles communs à tous les écrans, à faire en clair puis en sombre (Régla
 - [ ] Clair puis sombre : barre du haut « VaoHome » avec Actualiser et Plus d'options (Réglages dans le menu) ; bannière d'état avec pastille VPN ; deux cartes (disponibilité de la box sur 30 jours, débit moyen sur 7 jours) ; liste « Composants » ; barre du bas de 80 dp, onglet Accueil actif.
 - [ ] Textes lisibles (contraste) sur fond clair comme sombre ; rien n'est rogné derrière la barre de statut ni la barre de navigation.
 - [ ] Écart connu : bannière « Données périmées » quand le dernier contrôle date de plus de 5 min ; elle n'est pas dans la maquette.
+- [ ] Écart connu : le sous-titre de la bannière et le texte de la pastille VPN utilisent `onOkContainer` (maquette #194D2B) ; les sous-titres des cartes de valeur utilisent `onSurfaceVariant` (maquette #5F6368).
+- [ ] Accueil, agent injoignable sans données en cache : les quatre composants s'affichent avec « Inconnu » et « — » ; jeton refusé : bouton « Ouvrir les réglages ».
 - [ ] Écart connu : jeton `warning` (alerte) absent de la maquette ; teinte choisie pour la lisibilité dans chaque thème.
 
 ## Statistiques
 
 - [ ] Clair puis sombre : sélecteur de période (coche sur le choix actif), carte de vitesse avec courbe, Moyenne / Minimum / Maximum, bande « Disponibilité, jour par jour ».
 - [ ] Écart connu : dates de l'axe au format « 12 oct. » (la maquette les montre de la même façon, mais les dates réelles changent chaque jour).
-- [ ] Écart connu : le texte « 60 jours » est en `onSurfaceVariant`.
 
 ## Entités
 
-- [ ] Clair puis sombre : recherche, puces de filtre (Toutes, Indisponibles), groupes par type avec compteur, lignes de 64 dp avec bande de 60 jours.
+- [ ] Clair puis sombre : recherche, puces de filtre (Toutes, Indisponibles), groupes par type avec compteur, lignes de 64 dp avec la disponibilité en pourcentage sur « 60 jours » (sans bande).
 - [ ] Écart connu : puces de type limitées aux 4 premiers types, plus « Autres ».
-- [ ] Écart connu : le texte « 60 jours » est en `onSurfaceVariant`.
 
 ## Détail
 
 - [ ] Clair puis sombre : barre avec flèche Retour, carte de disponibilité sur 60 jours, « Dernières coupures » (Voir tout / Réduire), attributs.
 - [ ] Écart connu : la raison de fin de coupure s'affiche après la durée (« revenue », « agent arrêté pendant la coupure », « entité supprimée »).
-- [ ] Écart connu : bannière « Données périmées » si l'agent est injoignable ; jeton `warning` hors maquette.
+- [ ] Statistiques absentes (agent injoignable, plus ancien ou sans /stats) : à la place des cartes de disponibilité et de coupures, une carte « Statistiques indisponibles » avec un bouton « Réessayer » qui relance le chargement. Jeton refusé (401) : « Jeton refusé : vérifiez le jeton dans les réglages » avec un bouton « Ouvrir les réglages ».
 
 ## Réglages
 

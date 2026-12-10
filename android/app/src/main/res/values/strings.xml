@@ -80,6 +80,7 @@
     <string name="stats_empty">Pas encore de mesures</string>
     <string name="stats_agent_outdated">Statistiques indisponibles : l\'agent doit être mis à jour</string>
     <string name="stats_unauthorized_settings">Ouvrir les réglages</string>
+    <string name="detail_stats_unavailable">Statistiques indisponibles</string>
     <string name="stats_retry">Réessayer</string>
     <plurals name="entity_outage_count">
         <item quantity="one">%1$d coupure</item>

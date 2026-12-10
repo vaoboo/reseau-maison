@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,7 +62,7 @@ private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, 
 
 /** Entity detail: banner, availability over 60 days, last outages, attributes. [down]: the entity is unavailable. */
 @Composable
-fun EntityDetailScreen(viewModel: EntityDetailViewModel, down: Boolean, onBack: () -> Unit) {
+fun EntityDetailScreen(viewModel: EntityDetailViewModel, down: Boolean, onOpenSettings: () -> Unit, onBack: () -> Unit) {
     val c = LocalAppColors.current
     val ui by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.load() }
@@ -113,9 +114,28 @@ fun EntityDetailScreen(viewModel: EntityDetailViewModel, down: Boolean, onBack: 
                     AvailabilityCard(st, today)
                     if (st.outages.isNotEmpty()) OutagesCard(st.outages, zone, today)
                 }
-                else -> {}
+                StatsPart.Unauthorized -> StatsErrorCard(
+                    stringResource(R.string.main_unauthorized),
+                    stringResource(R.string.stats_unauthorized_settings),
+                    onOpenSettings,
+                )
+                else -> StatsErrorCard(
+                    stringResource(R.string.detail_stats_unavailable),
+                    stringResource(R.string.stats_retry),
+                ) { viewModel.reload() }
             }
             AttributesCard(ui.entity, zone, now)
+        }
+    }
+}
+
+@Composable
+private fun StatsErrorCard(message: String, action: String, onAction: () -> Unit) {
+    val c = LocalAppColors.current
+    AppCard {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(message, style = style(14, 20, color = c.onSurface))
+            TextButton(onClick = onAction) { Text(action) }
         }
     }
 }
