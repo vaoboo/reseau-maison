@@ -71,10 +71,10 @@ Issues du code existant (agent Python, dépôt `reseau-maison`) :
 - **Composants.** Une coupure s'ouvre au premier contrôle raté et se ferme au premier contrôle réussi, ce qui coïncide avec le début de la série utilisée par l'alerte de 60 minutes. Pour les Tapo, le composant est en coupure dès qu'au moins un appareil est hors ligne ; le détail par appareil vient des entités.
 - **Entités.** À chaque cycle, l'agent compare l'état lu de chaque entité à l'état connu. Une entité qui passe à « unavailable » ouvre une coupure, une entité qui en sort la ferme. « unknown » n'est pas une coupure. Une entité absente de la liste (supprimée) ferme sa coupure et n'est plus suivie. Une entité vue pour la première fois déjà indisponible ouvre une coupure à cet instant.
 - **Quand Home Assistant ne répond pas.** Les entités ne sont pas lues et aucune coupure d'entité n'est ouverte. Pour les statistiques d'entités, le temps de coupure du composant Home Assistant est retiré du temps observé.
-- **Arrêt et redémarrage de l'agent.** Au démarrage, si la dernière présence date de plus de 3 minutes, la période d'observation est fermée à la dernière présence, toutes les coupures encore ouvertes sont fermées à cet instant (la suite est inconnue), puis une nouvelle période s'ouvre. Sinon la période continue.
+- **Arrêt et redémarrage de l'agent.** Au démarrage, si la dernière présence date de plus de 3 minutes, la période d'observation est fermée à la dernière présence, toutes les coupures encore ouvertes sont fermées à cet instant (la suite est inconnue), puis une nouvelle période s'ouvre. Sinon la période continue. La même règle s'applique pendant l'exécution (veille ou hibernation du PC, horloge reculée) ; voir le modèle de données.
 - **Calcul.** Fait à la lecture, sur une fenêtre donnée : disponibilité = 1 − (temps de coupure ∩ temps observé) / temps observé. Une coupure en cours compte jusqu'à maintenant. Chaque résultat porte aussi la part de la fenêtre réellement observée, pour signaler des données partielles.
-- **API en lecture seule, même jeton que le reste.** Paramètre `days` (défaut 60, plafonné à la durée de conservation) ; les jours sont découpés en heure de Paris, le stockage reste en UTC.
-  - `GET /stats/components` : par composant, disponibilité, nombre de coupures, durée totale, plus longue coupure, série par jour.
+- **API en lecture seule, même jeton que le reste.** Paramètre `days` (entier >= 1, sinon 422 ; défaut 60, plafonné à la durée de conservation, valeur effective renvoyée) ; les jours sont découpés en heure de Paris, le stockage reste en UTC.
+  - `GET /stats/components` : pour `freebox`, `home_assistant` et `tapo` (jamais `agent`), par composant, disponibilité, nombre de coupures, durée totale, plus longue coupure, série par jour.
   - `GET /stats/box` : disponibilité de la Freebox et, par jour, moyenne, minimum et maximum du trafic et du débit de ligne.
   - `GET /stats/entities` : entités triées de la moins à la plus disponible, avec disponibilité, nombre de coupures, plus longue coupure et état actuel ; paginée.
   - `GET /stats/entities/{entity_id}` : la liste des coupures (début, fin) et la série par jour.
@@ -83,6 +83,8 @@ Issues du code existant (agent Python, dépôt `reseau-maison`) :
 - **Entités bruyantes.** Une liste d'exclusion dans la config (motifs comme `device_tracker.*`), vide par défaut ; les entités exclues ne sont ni suivies ni listées.
 
 **Précision du 10 décembre.** Le modèle de données détaillé (tables, relations, schéma SQL, dictionnaire de données) est dans le document « Modèle de données : statistiques de disponibilité ». Il remplace la table unique `outages` par deux tables, `component_outages` et `entity_outages`, et ajoute la table `components` et la colonne `end_reason`. En cas de différence entre les deux documents, le modèle de données fait foi.
+
+**Précisions de réalisation.** Écarts et choix constatés en construisant (détail dans la section « Écarts constatés à la réalisation » du plan et dans le modèle de données) : la v1 laissait `user_version` à 0 ; une entité n'est en coupure que dans l'état exact « unavailable » ; les horodatages écrits sont tronqués à la seconde (`…Z`) ; le calcul des statistiques suit les règles de fenêtre et de temps observé du modèle de données ; `/stats/entities` est limité à 1000 lignes par requête (500 par défaut) ; la dépendance `tzdata` est requise sous Windows pour le fuseau `Europe/Paris` ; les noms `bandwidth_down` et `bandwidth_up` du débit de ligne sont à confirmer sur la Freebox réelle.
 
 ## Limites connues
 

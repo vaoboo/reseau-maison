@@ -6,12 +6,13 @@ Documents liés, dans le dépôt : la conception du stockage (`doc/superpowers/s
 
 ## Conventions
 
-- Base : SQLite, avec `PRAGMA foreign_keys = ON` à chaque connexion et `PRAGMA user_version = 2` (la v1 porte la version 1).
-- Dates et heures : texte en UTC au format fixe `AAAA-MM-JJThh:mm:ssZ`, par exemple `2026-12-10T14:02:11Z`. L'ordre alphabétique est l'ordre chronologique. Les jours des statistiques sont découpés à l'heure de Paris au moment du calcul, jamais au stockage.
+- Base : SQLite, avec `PRAGMA foreign_keys = ON` à chaque connexion et `PRAGMA user_version = 2` (la v1 ne la fixait jamais : une base v1 porte `user_version` 0).
+- Dates et heures : texte en UTC au format fixe `AAAA-MM-JJThh:mm:ssZ`, par exemple `2026-12-10T14:02:11Z`. Tout ce qu'écrit le code v2 passe par `timeutil.to_iso` : les microsecondes sont tronquées. L'ordre alphabétique est l'ordre chronologique. Les jours des statistiques sont découpés à l'heure de Paris au moment du calcul, jamais au stockage.
 - Booléens : entier 0 ou 1.
 - Vitesses : mégabits par seconde (1 Mb/s = 1 000 000 bits/s), nombres décimaux.
 - Noms : anglais, en minuscules avec tirets bas. Descriptions : français.
 - Un cycle de collecte (environ une minute) s'écrit dans une seule transaction.
+- SQLite accepte NULL dans une colonne `TEXT PRIMARY KEY` hors table `WITHOUT ROWID` (particularité historique). Aucune contrainte `NOT NULL` n'est ajoutée au schéma ci-dessous : le code n'écrit jamais NULL dans `components.code`, `current_status.component` ni `entities.entity_id`.
 
 ## Vue d'ensemble
 
@@ -197,8 +198,8 @@ Un échantillon par cycle, uniquement quand la Freebox répond. Une absence d'é
 | `sampled_at` | TEXT | non | Heure de l'échantillon (clé primaire) | UTC | `2026-12-10T14:02:00Z` |
 | `rate_down_mbps` | REAL | non | Trafic descendant à cet instant | Mb/s | 42.3 |
 | `rate_up_mbps` | REAL | non | Trafic montant à cet instant | Mb/s | 8.1 |
-| `line_down_mbps` | REAL | oui | Débit descendant de la ligne (sa capacité). Vide si la Freebox ne le fournit pas | Mb/s | 940.0 |
-| `line_up_mbps` | REAL | oui | Débit montant de la ligne. Vide si la Freebox ne le fournit pas | Mb/s | 600.0 |
+| `line_down_mbps` | REAL | oui | Débit descendant de la ligne (sa capacité), lu dans le champ `bandwidth_down` de `/connection/` (bits/s convertis ; à confirmer sur la box réelle). Vide si la Freebox ne le fournit pas | Mb/s | 940.0 |
+| `line_up_mbps` | REAL | oui | Débit montant de la ligne (champ `bandwidth_up`). Vide si la Freebox ne le fournit pas | Mb/s | 600.0 |
 
 ### kv (inchangée)
 
@@ -218,6 +219,8 @@ Une ligne par contrôle de composant : composant, résultat, détail, mesures en
 - `current_status` contient toujours exactement une ligne par composant.
 - L'agent n'a pas de coupure : le temps où il ne tourne pas est simplement absent de `observation_periods`.
 - Quand Home Assistant ne répond pas, aucune coupure d'entité n'est ouverte.
+- Une coupure d'entité s'ouvre sur l'état exactement « unavailable » ; « unknown » n'en ouvre pas.
+- Le temps non observé n'est jamais compté : si `last_seen_at` de la période courante date de plus de 3 minutes (arrêt, veille ou hibernation du PC) ou est postérieur à l'instant courant (horloge reculée), la période est fermée à `last_seen_at`, les coupures ouvertes (composants et entités) sont fermées en `agent_stopped` à `MAX(started_at, MIN(last_seen_at, maintenant))`, puis une nouvelle période s'ouvre. Cette règle vaut au démarrage comme pendant l'exécution.
 
 ## Conservation et purge
 
@@ -242,6 +245,9 @@ Sur une fenêtre donnée :
 - Composant : 1 moins (durée des coupures du composant, limitée à la fenêtre et au temps observé) divisé par (temps observé dans la fenêtre).
 - Entité : même calcul, avec un temps observé auquel on retire en plus les coupures du composant `home_assistant`, car pendant ce temps les entités ne sont pas lisibles.
 - Une coupure en cours compte jusqu'à l'instant du calcul.
+- Fenêtre = [maintenant - `days`, maintenant]. Le temps observé d'une période est [`started_at`, `last_seen_at`], sauf pour la dernière période, prolongée jusqu'à maintenant si l'écart est d'au plus 3 minutes. Le temps observé d'une entité est limité à [`first_seen_at`, `last_seen_at` prolongé de la même façon].
+- `total_downtime_s` et `longest_outage_s` portent sur coupure ∩ fenêtre ∩ temps observé ; `outage_count` compte les coupures qui chevauchent la fenêtre, sans les fermetures `agent_stopped` de durée nulle. Sans temps observé dans la fenêtre, la disponibilité est `null` (jamais de division par zéro).
+- Séries par jour : chaque date `Europe/Paris` (ou le fuseau configuré) touchée par la fenêtre, par ordre croissant, `null` sans temps observé. Pourcentages arrondis à 3 décimales, vitesses à 2, durées en secondes entières.
 - Chaque résultat porte aussi la part de la fenêtre réellement observée, pour signaler des données partielles.
 
 ## Changements par rapport à la conception
@@ -253,4 +259,8 @@ Sur une fenêtre donnée :
 
 ## Passage de la v1 à la v2
 
-Au premier démarrage de la nouvelle version, si `user_version` vaut 1 : créer les nouvelles tables, convertir les lignes de `checks` en coupures et en échantillons de vitesse, déduire les périodes d'observation des lignes du composant `agent` (un trou de plus de 3 minutes est un arrêt), puis passer `user_version` à 2. `checks` reste intacte. Vérifié sur le code v1 (commit e12fb6e) : ses colonnes sont `id` (entier, clé primaire auto-incrémentée), `component`, `ok` (0 ou 1), `detail`, `metrics_json` et `checked_at`, au format `AAAA-MM-JJThh:mm:ss.ffffff+00:00`, converti en `…Z` à la migration. Les métriques Freebox y sont nommées `down_mbps` et `up_mbps` ; celles de Home Assistant `entities`, celles de Tapo `online` et `total`.
+Au premier démarrage de la nouvelle version, si la table `checks` existe et que `user_version` est inférieur à 2 (la v1 le laissait à 0) : créer les nouvelles tables, convertir les lignes de `checks` en coupures et en échantillons de vitesse, déduire les périodes d'observation des lignes du composant `agent` (un trou de plus de 3 minutes est un arrêt), puis passer `user_version` à 2, le tout dans une seule transaction. Une base neuve (sans `checks`) reçoit directement le schéma v2. Le SQL du schéma (sans `IF NOT EXISTS`, avec l'insertion dans `components`) ne s'exécute que si `user_version` est inférieur à 2 ; `kv` est créée avec `IF NOT EXISTS`. `checks` reste intacte. Vérifié sur le code v1 (commit e12fb6e) : ses colonnes sont `id` (entier, clé primaire auto-incrémentée), `component`, `ok` (0 ou 1), `detail`, `metrics_json` et `checked_at`, au format `AAAA-MM-JJThh:mm:ss.ffffff+00:00`, converti en `…Z` à la migration. Index de `checks` : `idx_checks_checked_at` et `idx_checks_component_checked_at`. Les métriques Freebox y sont nommées `down_mbps` et `up_mbps` (le débit de ligne n'y figure pas) ; celles de Home Assistant `entities`, celles de Tapo `online` et `total`.
+
+## Formes de l'API de statistiques
+
+Lecture seule, jeton Bearer. `days` : entier >= 1 (sinon 422), 60 par défaut, plafonné à `keep_days` ; la réponse porte la valeur effective. `/stats/entities` : `limit` 500 par défaut et 1000 au plus (au-delà : 422), `offset` >= 0. `/stats/components` liste `freebox`, `home_assistant` et `tapo`, jamais `agent` (libellés lus dans `components`) ; `/stats/box` reprend la disponibilité de la Freebox et ajoute les vitesses. Sans service de statistiques : 503 `{"error": "stats_unavailable"}`. Entité inconnue : 404 `{"error": "entity_not_found"}`. Les horodatages de ces réponses sont au format `…Z` ; `/status` garde l'ISO 8601 avec décalage de la v1. Entités triées par disponibilité croissante (`null` en dernier, puis `entity_id`).

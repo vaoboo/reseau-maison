@@ -2,7 +2,7 @@
 
 Service Windows (Python 3.12) qui, toutes les 60 s, vérifie Home Assistant, la
 Freebox et les prises/lampes Tapo, stocke les résultats dans SQLite, expose une
-API HTTP (`/status`, `/entities`) protégée par jeton, et envoie une alerte ntfy
+API HTTP (`/status`, `/entities`, `/stats/*`) protégée par jeton, et envoie une alerte ntfy
 si Home Assistant reste hors ligne.
 
 ## Installation
@@ -89,7 +89,30 @@ Migration automatique : au premier démarrage de cette version, l'agent converti
 la base v1 existante au schéma v2 (intervalles de coupure, périodes
 d'observation et échantillons de débit recalculés à partir de l'historique). La
 table `checks` est conservée intacte. Aucune action manuelle n'est nécessaire ;
-il est prudent de copier `reseau.db` avant la mise à jour.
+il est prudent de copier `reseau.db` avant la mise à jour. La base v1 porte
+`user_version` 0 (la v1 ne le fixait pas) ; après migration il vaut 2. L'agent
+dépend du paquet `tzdata` (installé avec `pip install -e .`) : sous Windows,
+sans lui, le fuseau `Europe/Paris` est introuvable.
+
+L'historique ne compte que le temps pendant lequel l'agent tourne : après un
+arrêt ou une veille du PC de plus de 3 minutes, la période est fermée et les
+coupures ouvertes sont closes avec le motif `agent_stopped`.
+
+### API de statistiques
+
+Lecture seule, même jeton Bearer. `days` : entier >= 1 (sinon 422), 60 par
+défaut, plafonné à `keep_days`.
+
+- `GET /stats/components` : `freebox`, `home_assistant` et `tapo` (pas `agent`).
+- `GET /stats/box` : disponibilité de la Freebox et vitesses par jour.
+- `GET /stats/entities?limit&offset` : `limit` 500 par défaut, 1000 au plus.
+- `GET /stats/entities/{entity_id}` : coupures et série par jour ; 404
+  `{"error": "entity_not_found"}` si l'entité est inconnue.
+
+Sans service de statistiques, ces routes répondent 503
+`{"error": "stats_unavailable"}`. Le débit de ligne de la Freebox est lu dans
+les champs `bandwidth_down` et `bandwidth_up` : à confirmer sur la box réelle
+(absent, il reste vide sans mettre la Freebox en panne).
 
 ## Service Windows (NSSM)
 
@@ -126,4 +149,5 @@ curl -H "Authorization: Bearer <jeton>" http://<ip-pc>:8765/status
 ```
 
 La réponse contient 4 composants : `freebox`, `home_assistant`, `tapo`, `agent`.
-Sans jeton, l'agent répond 401.
+Sans jeton, l'agent répond 401. Statistiques : même commande avec
+`/stats/components` (3 composants).

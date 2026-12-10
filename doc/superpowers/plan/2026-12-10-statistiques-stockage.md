@@ -8,13 +8,32 @@ Ces points prévalent sur toute hypothèse de nom ou de signature écrite plus b
 
 - **Dossiers de documentation.** Le dépôt utilise `doc/superpowers/specs/` et `doc/superpowers/plan/` (sans « s » final ni « docs »). Les trois documents v2 vont dans ces dossiers, par exemple `doc/superpowers/plan/2026-12-10-statistiques-stockage.md`.
 - **Table `checks` v1.** Colonnes : `id` INTEGER PK AUTOINCREMENT, `component` TEXT, `ok` INTEGER, `detail` TEXT, `metrics_json` TEXT, `checked_at` TEXT. Index `idx_checks_checked_at` et `idx_checks_component_checked_at`. Les dates y sont au format `AAAA-MM-JJThh:mm:ss.ffffff+00:00` (microsecondes), différent du format v2 `…Z` : la migration (modèle de données validé) convertit chaque date au format `…Z` et recalcule les intervalles à partir de `checks`, qui reste intacte. Les lignes du composant `agent`, toujours `ok`, servent à déduire les périodes d'observation (trou de plus de 3 minutes = arrêt) ; `metrics_json` de la Freebox fournit `down_mbps` et `up_mbps` pour les échantillons de vitesse (pas de débit de ligne dans l'historique v1).
-- **`Store` v1.** `Store(path)` exécute `executescript(_SCHEMA)` sans `user_version` ni `PRAGMA foreign_keys`. Méthodes : `record(results)`, `latest()`, `purge_older_than(cutoff)`, `get_kv`, `set_kv`. La tâche 1 ajoute `user_version` et `foreign_keys = ON` ; la tâche 2 remplace `record`/`latest`, et la tâche 6 remplace `purge_older_than`. Les tests `test_store.py` (record, latest, purge, kv, index) sont à adapter, pas à supprimer. `kv` et `AlertTracker(store, alert_after=...)` ne changent pas.
+- **`Store` v1.** `Store(path)` exécute `executescript(_SCHEMA)` sans jamais fixer `user_version` (il vaut 0 sur une base v1, et non 1) ni `PRAGMA foreign_keys`. Méthodes : `record(results)`, `latest()`, `purge_older_than(cutoff)`, `get_kv`, `set_kv`. La tâche 1 ajoute `user_version` et `foreign_keys = ON` ; la tâche 2 remplace `record`/`latest`, et la tâche 6 remplace `purge_older_than`. Les tests `test_store.py` (record, latest, purge, kv, index) sont à adapter, pas à supprimer. `kv` et `AlertTracker(store, alert_after=...)` ne changent pas.
 - **Modèle de collecte.** `CheckResult(component, ok, detail, metrics, checked_at)` est un dataclass figé. Composants : `freebox`, `home_assistant`, `tapo`, `agent`. Le composant `agent` renvoie toujours `ok=True` : il ne produit jamais de coupure, les arrêts de l'agent sont couverts par `observation_periods`.
-- **Freebox.** `FreeboxCollector.check(now)` lit `/connection/` et renvoie `metrics = {"down_mbps", "up_mbps"}` calculés par `rate_down * 8 / 1e6` (débit instantané, octets/s). Le débit de la ligne (`bandwidth_down`, `bandwidth_up`, en bits/s) n'est pas lu. Tâche 4 : les lire avec `.get` (un champ absent ne doit pas passer la Freebox en panne, alors que le code actuel traite toute `KeyError` comme « injoignable »), et ajouter `line_down_mbps`, `line_up_mbps` aux métriques. Les colonnes `rate_*` de `speed_samples` viennent de `down_mbps`/`up_mbps`.
-- **Home Assistant.** `HomeAssistantClient.check(now)` renseigne `last_states` (liste de dicts `entity_id`, `state`, `attributes`) ou `None` si injoignable. `normalize_entity` (domaine, `friendly_name`) vit dans `api.py` : `entities.py` doit réutiliser sa logique plutôt que la dupliquer. Une entité est « coupée » dans la même définition que `tapo.py` : état dans `{"unavailable", "unknown"}`.
+- **Freebox.** `FreeboxCollector.check(now)` lit `/connection/` et renvoie `metrics = {"down_mbps", "up_mbps"}` calculés par `rate_down * 8 / 1e6` (débit instantané, octets/s). Le débit de la ligne (`bandwidth_down`, `bandwidth_up`, en bits/s) n'est pas lu. Tâche 4 : les lire avec `.get` (un champ absent ne doit pas passer la Freebox en panne, alors que le code actuel traite toute `KeyError` comme « injoignable »), et ajouter `line_down_mbps`, `line_up_mbps` aux métriques. Les colonnes `rate_*` de `speed_samples` viennent de `down_mbps`/`up_mbps`. Les champs `bandwidth_down` et `bandwidth_up` de `/connection/` sont ceux de la documentation de l'API Freebox : l'essai de bout en bout se faisant avec un faux serveur, ils restent à confirmer sur la box réelle (absents, le débit de ligne est simplement vide).
+- **Home Assistant.** `HomeAssistantClient.check(now)` renseigne `last_states` (liste de dicts `entity_id`, `state`, `attributes`) ou `None` si injoignable. `normalize_entity` (domaine, `friendly_name`) vivait dans `api.py` : il a été déplacé dans `entities.py` (seule implémentation, `api.py` l'importe). Une entité est « coupée » seulement si son état vaut exactement `unavailable` (la définition de `tapo.py`, `{unavailable, unknown}`, ne vaut que pour le composant Tapo).
 - **Cycle.** `Deps` est un dataclass à six champs positionnels (`store, ha, freebox, tracker, notifier, tapo_entities`) et `test_cycle.py::make_deps` l'appelle en positionnel : tout nouveau champ prend une valeur par défaut. `run_cycle(deps, now)` appelle `store.record([...])` puis `tracker.update`. `purge_loop(store, keep_days)` dort jusqu'à 03:00 en heure locale du PC (`datetime.now()` naïf) et appelle `purge_older_than`.
 - **Configuration.** `Config` est un dataclass figé construit par `Config(**data)` : une clé inconnue du TOML lève `ValueError`. `entity_exclude` et `timezone` s'ajoutent donc comme champs avec valeur par défaut, avec validation dans `_validate_types` ; `keep_days` passe de 60 à 65 (défaut et `config.example.toml`).
 - **API.** `create_app(token, get_latest, get_states)` : la tâche 8 ajoute un quatrième paramètre pour le service de statistiques (avec valeur par défaut, pour ne pas casser `test_api.py`). Authentification : `Authorization: Bearer <jeton>`, réponse 401 `{"error": "unauthorized"}`.
+
+## Écarts constatés à la réalisation
+
+Rulings du contrôleur (S1 à S14) et constats des tâches 1 à 9. Le modèle de données fait foi ; ces points sont reportés dans la conception et le modèle.
+
+- **S1/S10 : secrets.** Aucun `config.toml` ni jeton réel n'est lu. L'essai de bout en bout (Task 9) tourne sur une copie de la base v1 (API de sauvegarde `sqlite3`, source en lecture seule), avec une configuration factice, un faux serveur Home Assistant local et une Freebox et un ntfy injoignables. Le service Windows n'est ni arrêté ni redémarré : sa mise à niveau reste à faire par la personne.
+- **S3 : commits.** `git add <chemins> && git commit -m ...`, jamais `-am` (les nouveaux fichiers seraient omis) ; le dossier est `doc`, non `docs`.
+- **S4 : entité en coupure.** État `unavailable` seulement ; `unknown` n'en est pas une.
+- **S5 : normalisation des entités.** Une seule implémentation, dans `entities.py`.
+- **S6 : `user_version`.** La v1 ne le fixait pas : il vaut 0. `ensure_schema` migre dès que la table `checks` existe et que `user_version` < 2 ; une base neuve (sans `checks`) reçoit directement le schéma v2. Le SQL du modèle (sans `IF NOT EXISTS`, avec l'insertion dans `components`) ne s'exécute que si `user_version` < 2, dans la même transaction que la migration ; `kv` est créée avec `IF NOT EXISTS`.
+- **S7/S7b : veille et horloge pendant l'exécution.** La règle de redémarrage s'applique aussi pendant une exécution : si `last_seen_at` de la période courante date de plus de 3 minutes (veille ou hibernation du PC), ou est postérieur à `now` (horloge reculée), la période est fermée à `last_seen_at`, les coupures ouvertes (composants et entités) sont fermées en `agent_stopped` à `MAX(started_at, MIN(last_seen_at, now))`, et une nouvelle période s'ouvre à `now` avant l'écriture du cycle. Sans période, `record_cycle` en ouvre une. `last_seen_at` vaut `now` sans `MAX`. Coût : une correction d'horloge scinde une période.
+- **S8 : fuseau horaire.** `zoneinfo` exige le paquet `tzdata` sous Windows : il est ajouté aux dépendances d'exécution de l'agent.
+- **S9 : composants des statistiques.** `/stats/components` liste `freebox`, `home_assistant` et `tapo`, jamais `agent` ; `/stats/box` reprend la disponibilité de la Freebox et ajoute les vitesses. Les libellés viennent de la table `components`.
+- **S11 : paramètres.** `days` : entier >= 1 (sinon 422), 60 par défaut, plafonné à `keep_days` ; la réponse porte la valeur effective. `limit` : 500 par défaut, 1000 au plus (au-delà : 422). `offset` >= 0. Sans service de statistiques : 503 `{"error": "stats_unavailable"}` ; entité inconnue : 404 `{"error": "entity_not_found"}`.
+- **S12 : horodatages.** Tout ce qu'écrit le code v2 passe par `timeutil.to_iso` (UTC, secondes, `Z`) ; les microsecondes sont tronquées. `/status` garde l'ISO 8601 avec décalage de la v1.
+- **S13 : sémantique des statistiques.** Fenêtre = [maintenant - `days`, maintenant]. Temps observé d'une période = [`started_at`, `last_seen_at`], sauf la dernière qui va jusqu'à maintenant si l'écart est d'au plus 3 minutes. Fin effective d'une coupure = `ended_at` ou maintenant. `total_downtime_s` et `longest_outage_s` portent sur coupure ∩ fenêtre ∩ temps observé ; `outage_count` compte les coupures qui chevauchent la fenêtre (les fermetures `agent_stopped` de durée nulle sont exclues). Disponibilité nulle (`null`) si aucun temps observé. Série par jour : chaque date `Europe/Paris` touchée par la fenêtre, par ordre croissant, `null` sans temps observé. Temps observé d'une entité = temps observé ∩ [`first_seen_at`, `last_seen_at` prolongé jusqu'à maintenant] moins les coupures de `home_assistant`. Pourcentages arrondis à 3 décimales, vitesses à 2, durées en secondes entières. Entités triées par disponibilité croissante (`null` en dernier, puis `entity_id`) ; `currently_down` = coupure ouverte.
+- **Noms Freebox.** Débit de ligne lu dans `bandwidth_down` / `bandwidth_up` (bits/s, via `.get`) ; à confirmer sur la box réelle.
+- **Essai de bout en bout (Task 9, 10 décembre 2026).** Copie de la base v1 (932 lignes de `checks`, `user_version` 0) : après 3 cycles, `user_version` = 2, `current_status` = 4 lignes, `observation_periods` >= 1, `checks` intacte, `/stats/components` renvoie `freebox`, `home_assistant`, `tapo`. Redémarrage après 200 s d'arrêt avec une coupure d'entité ouverte : période fermée à `last_seen_at`, coupures de composants et d'entité fermées en `agent_stopped`, nouvelle période et nouvelles coupures ouvertes pour ce qui était encore indisponible. Les champs Freebox `bandwidth_down` / `bandwidth_up` n'ont pas pu être confirmés (faux serveur) : à confirmer sur la box réelle.
+- **S14.** Tests réduits : ceux nommés par chaque tâche, plus au plus deux cas limites.
 
 **Goal :** l'agent enregistre les coupures des composants et des entités, ses périodes de présence et les vitesses de la box dans le modèle SQLite v2, puis expose des statistiques sur deux mois par son API.
 
@@ -156,7 +175,7 @@ def test_restart_after_gap_closes_period_and_open_outages_agent_stopped(tmp_path
 - [ ] **Step 2 : lancer** `pytest agent/tests/test_store_components.py -v`, attendu : FAIL.
 - [ ] **Step 3 : implémenter** `Store`. `record_cycle` ouvre une transaction (`with self.conn:`) qui écrit `current_status`, les coupures de composants, la période d'observation en cours, l'échantillon de vitesse et, quand `entities` n'est pas `None`, délègue aux tables d'entités (Task 3).
 - [ ] **Step 4 : lancer** les tests de la tâche et `pytest agent -v`, attendu : PASS (les anciens tests de la v1 qui dépendaient de `checks` sont adaptés au nouveau comportement, `latest()` incluse).
-- [ ] **Step 5 : commit** `git commit -am "feat(agent): cycle ecrit coupures, periodes et vitesses"`
+- [ ] **Step 5 : commit** `git add agent && git commit -m "feat(agent): cycle ecrit coupures, periodes et vitesses"`
 
 ### Task 3 : Entités : lecture, exclusion et coupures
 
@@ -180,7 +199,7 @@ def parse_states(raw: list[dict], exclude: list[str]) -> list[EntityState]
 - [ ] **Step 2 : lancer** les deux fichiers, attendu : FAIL.
 - [ ] **Step 3 : implémenter** `parse_states` et la partie entités de `record_cycle` : insertion ou mise à jour de `entities` (`first_seen_at` conservé, `last_seen_at` mis à jour pour toute la liste), ouverture et fermeture des `entity_outages`. Une entité absente de la liste ferme sa coupure ouverte avec `entity_removed`.
 - [ ] **Step 4 : lancer** les tests, attendu : PASS.
-- [ ] **Step 5 : commit** `git commit -am "feat(agent): suivi des entites et de leurs coupures"`
+- [ ] **Step 5 : commit** `git add agent && git commit -m "feat(agent): suivi des entites et de leurs coupures"`
 
 ### Task 4 : Freebox : débit de la ligne et échantillon de vitesse
 
@@ -204,7 +223,7 @@ def speed_from_result(result: CheckResult) -> SpeedSample | None   # None si res
 - [ ] **Step 2 : lancer** `pytest agent/tests/test_freebox_line.py -v`, attendu : FAIL.
 - [ ] **Step 3 : implémenter** en lisant `bandwidth_down` et `bandwidth_up` (bits/s) dans la réponse de `connection/`. Les noms exacts sont à confirmer sur la réponse réelle de la box (documentation Freebox OS).
 - [ ] **Step 4 : lancer** les tests, attendu : PASS.
-- [ ] **Step 5 : commit** `git commit -am "feat(agent): debit de ligne freebox et echantillons de vitesse"`
+- [ ] **Step 5 : commit** `git add agent && git commit -m "feat(agent): debit de ligne freebox et echantillons de vitesse"`
 
 ### Task 5 : Calcul des statistiques
 
@@ -268,7 +287,7 @@ def test_daily_series_uses_paris_days(tmp_path):
 - [ ] **Step 2 : lancer** `pytest agent/tests/test_stats.py -v`, attendu : FAIL.
 - [ ] **Step 3 : implémenter.** Formule : disponibilité = 1 − (coupures ∩ fenêtre ∩ temps observé) / (temps observé ∩ fenêtre). Temps observé d'une entité = périodes d'observation moins les coupures du composant `home_assistant`. `StatsService` assemble les formes JSON décrites en Task 8.
 - [ ] **Step 4 : lancer** les tests, attendu : PASS.
-- [ ] **Step 5 : commit** `git commit -am "feat(agent): calcul des statistiques de disponibilite"`
+- [ ] **Step 5 : commit** `git add agent && git commit -m "feat(agent): calcul des statistiques de disponibilite"`
 
 ### Task 6 : Purge à 65 jours
 
@@ -297,7 +316,7 @@ def Store.purge(self, limit: datetime) -> PurgeReport   # dans l'ordre fixé par
 - [ ] **Step 2 : lancer** `pytest agent/tests/test_purge.py -v`, attendu : FAIL.
 - [ ] **Step 3 : implémenter** `Store.purge` dans une transaction, et brancher `purge_loop(store, keep_days)` dessus (03:00 heure locale, `keep_days` = 65 par défaut).
 - [ ] **Step 4 : lancer** les tests, attendu : PASS.
-- [ ] **Step 5 : commit** `git commit -am "feat(agent): purge a 65 jours dans l'ordre des contraintes"`
+- [ ] **Step 5 : commit** `git add agent && git commit -m "feat(agent): purge a 65 jours dans l'ordre des contraintes"`
 
 ### Task 7 : Cycle de collecte, configuration et démarrage
 
@@ -315,7 +334,7 @@ def Store.purge(self, limit: datetime) -> PurgeReport   # dans l'ordre fixé par
 * [ ] **Step 2 : lancer** `pytest agent/tests/test_cycle.py -v`, attendu : FAIL.
 * [ ] **Step 3 : implémenter** les changements de `run_cycle`, du démarrage et de la config, et décrire dans le README les nouvelles clés (`entity_exclude`, `keep_days`, `timezone`) et la migration au premier démarrage.
 * [ ] **Step 4 : lancer** `pytest agent -v`, attendu : tout PASS.
-* [ ] **Step 5 : commit** `git commit -am "feat(agent): cycle v2, configuration et demarrage"`
+* [ ] **Step 5 : commit** `git add agent && git commit -m "feat(agent): cycle v2, configuration et demarrage"`
 
 ### Task 8 : API de statistiques
 
@@ -337,7 +356,7 @@ def Store.purge(self, limit: datetime) -> PurgeReport   # dans l'ordre fixé par
 * [ ] **Step 2 : lancer** `pytest agent/tests/test_api_stats.py -v`, attendu : FAIL.
 * [ ] **Step 3 : implémenter** les routes (la dépendance de jeton existante est réutilisée) et brancher `StatsService` dans le démarrage de l'agent.
 * [ ] **Step 4 : lancer** `pytest agent -v`, attendu : tout PASS.
-* [ ] **Step 5 : commit** `git commit -am "feat(agent): api /stats"`
+* [ ] **Step 5 : commit** `git add agent && git commit -m "feat(agent): api /stats"`
 
 ### Task 9 : Vérification de bout en bout et documentation
 
@@ -346,7 +365,7 @@ def Store.purge(self, limit: datetime) -> PurgeReport   # dans l'ordre fixé par
 - Modify : `doc/superpowers/specs/2026-12-10-statistiques-stockage-design.md`, `doc/superpowers/specs/2026-12-10-statistiques-modele-de-donnees.md`, `doc/superpowers/plan/2026-12-10-statistiques-stockage.md`, `agent/README.md`
 
 * [ ] **Step 1 : lancer** `pytest agent -v`, attendu : tout PASS, dont `test_schema_matches_documented_model`.
-* [ ] **Step 2 : essai sur une copie de la base v1** : copier la base, démarrer l'agent dessus, attendre 3 cycles, puis `sqlite3 <base> "PRAGMA user_version; SELECT COUNT(*) FROM current_status; SELECT COUNT(*) FROM observation_periods;"`, attendu : `2`, `4`, au moins `1`. Appeler `curl -H "Authorization: Bearer <jeton>" http://<ip-pc>:<port>/stats/components`, attendu : 3 composants avec leur disponibilité.
+* [x] **Step 2 (amendé S10, fait) : essai sur une copie de la base v1** : copier la base, démarrer l'agent dessus, attendre 3 cycles, puis `sqlite3 <base> "PRAGMA user_version; SELECT COUNT(*) FROM current_status; SELECT COUNT(*) FROM observation_periods;"`, attendu : `2`, `4`, au moins `1`. Appeler `curl -H "Authorization: Bearer <jeton>" http://<ip-pc>:<port>/stats/components`, attendu : 3 composants avec leur disponibilité.
 * [ ] **Step 3 : essai de redémarrage** : arrêter le service 5 minutes pendant qu'une coupure d'entité est ouverte, le relancer, attendu : une période fermée, la coupure fermée avec `agent_stopped`, une nouvelle période ouverte.
 * [ ] **Step 4 : mettre la documentation à jour** : copier les trois documents (conception, modèle de données, ce plan) à jour dans `doc/superpowers/`, y reporter tout écart rencontré pendant la réalisation (noms réels des colonnes de `checks`, noms des champs de la Freebox, formes JSON de l'API), et mettre à jour `agent/README.md`.
-* [ ] **Step 5 : commit** `git add docs agent && git commit -m "docs: conception, modele de donnees et plan a jour"`
+* [ ] **Step 5 : commit** `git add doc agent && git commit -m "docs: conception, modele de donnees et plan a jour"`
