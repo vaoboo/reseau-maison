@@ -4,7 +4,27 @@ from datetime import datetime
 
 import httpx
 
-from reseau_agent.models import CheckResult
+from reseau_agent.models import CheckResult, SpeedSample
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def speed_from_result(result: CheckResult) -> SpeedSample | None:
+    if not result.ok:
+        return None
+    down = result.metrics.get("down_mbps")
+    up = result.metrics.get("up_mbps")
+    if down is None or up is None:
+        return None
+    return SpeedSample(
+        sampled_at=result.checked_at,
+        rate_down_mbps=down,
+        rate_up_mbps=up,
+        line_down_mbps=result.metrics.get("line_down_mbps"),
+        line_up_mbps=result.metrics.get("line_up_mbps"),
+    )
 
 
 class _FreeboxError(Exception):
@@ -77,6 +97,11 @@ class FreeboxCollector:
                 "down_mbps": result["rate_down"] * 8 / 1e6,
                 "up_mbps": result["rate_up"] * 8 / 1e6,
             }
+            # Débit de la ligne (bits/s) : absent ou invalide => clé omise, sans panne.
+            for field, key in (("bandwidth_down", "line_down_mbps"), ("bandwidth_up", "line_up_mbps")):
+                raw = result.get(field)
+                if _is_number(raw):
+                    metrics[key] = raw / 1e6
         except (httpx.HTTPError, _FreeboxError, KeyError, ValueError, TypeError):
             self._session_token = None
             return CheckResult("freebox", False, "injoignable", {}, now)
