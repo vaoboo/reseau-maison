@@ -68,11 +68,15 @@ async def run_cycle(deps: Deps, now: datetime) -> None:
             "tapo", False, "inconnu (Home Assistant injoignable)",
             {"online": 0, "total": len(deps.tapo_entities)}, now,
         )
-    entities = parse_states(states, deps.entity_exclude) if states is not None else None
-    deps.store.record_cycle(
-        now, [ha_result, freebox_result, tapo_result, CheckResult("agent", True, None, {}, now)],
-        speed_from_result(freebox_result), entities,
-    )
+    try:
+        entities = parse_states(states, deps.entity_exclude) if states is not None else None
+        deps.store.record_cycle(
+            now, [ha_result, freebox_result, tapo_result, CheckResult("agent", True, None, {}, now)],
+            speed_from_result(freebox_result), entities,
+        )
+    except Exception:
+        # Une panne de stockage ne doit jamais empêcher l'évaluation de l'alerte.
+        log.exception("échec de l'enregistrement du cycle")
 
     alert = deps.tracker.update(now, ha_result.ok)
     if alert is None:

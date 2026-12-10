@@ -245,3 +245,18 @@ async def test_status_endpoint_still_reads_latest_state():
     client = TestClient(create_app("tok", deps.store.latest, no_states))
     body = client.get("/status", headers={"Authorization": "Bearer tok"}).json()
     assert {c["id"] for c in body["components"]} == {"freebox", "home_assistant", "tapo", "agent"}
+
+
+async def test_storage_failure_does_not_block_the_down_alert():
+    notifier = FakeNotifier()
+    deps, ha = make_recording_deps()
+    deps.notifier = notifier
+    ha.up = False
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("disk full")
+
+    deps.store.record_cycle = boom
+    for minutes in range(0, 62):
+        await run_cycle(deps, T0 + timedelta(minutes=minutes))
+    assert [t for t, _ in notifier.sent] == ["Home Assistant hors ligne"]
