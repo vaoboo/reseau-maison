@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
                 // opening, and survives rotation because both this counter and the ViewModel survive.
                 var entitiesOpening by rememberSaveable { mutableIntStateOf(0) }
                 var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+                var detailOpening by rememberSaveable { mutableIntStateOf(0) }
                 val configured = url.isNotBlank() && token.isNotBlank()
                 BackHandler(enabled = screen != Screen.Main && configured) {
                     screen = if (screen == Screen.EntityDetail) Screen.Entities else Screen.Main
@@ -136,15 +137,19 @@ class MainActivity : ComponentActivity() {
                                     factory = EntityListViewModel.Factory(AgentApi(url, token)),
                                 )
                                 val listState by vm.state.collectAsStateWithLifecycle()
-                                val e = (listState as? EntityListState.Data)?.entities?.firstOrNull { it.entityId == selectedId }
+                                val e = (listState as? EntityListState.Data)?.rows?.map { it.entity }?.firstOrNull { it.entityId == selectedId }
                                 if (screen == Screen.EntityDetail && e != null) {
-                                    EntityDetailScreen(e) { screen = Screen.Entities }
+                                    val detailVm: EntityDetailViewModel = viewModel(
+                                        key = "detail:$url:$token:${e.entityId}:$detailOpening",
+                                        factory = EntityDetailViewModel.Factory(AgentApi(url, token), e),
+                                    )
+                                    EntityDetailScreen(detailVm) { screen = Screen.Entities }
                                 } else {
                                     EntityListScreen(
                                         vm,
                                         entitiesOpening,
                                         onBack = { screen = Screen.Main },
-                                        onOpenEntity = { selectedId = it.entityId; screen = Screen.EntityDetail },
+                                        onOpenEntity = { selectedId = it.entityId; detailOpening++; screen = Screen.EntityDetail },
                                     )
                                 }
                             }

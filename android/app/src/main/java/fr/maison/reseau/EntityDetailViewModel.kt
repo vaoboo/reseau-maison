@@ -1,0 +1,85 @@
+package fr.maison.reseau
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import fr.maison.reseau.ui.Thresholds
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+const val MAX_OUTAGES_SHOWN = 10
+
+fun endReasonText(reason: String?): String? = when (reason) {
+    null -> null
+    "recovered" -> "rétablie"
+    "agent_stopped" -> "agent arrêté, suite inconnue"
+    "entity_removed" -> "entité supprimée de Home Assistant"
+    else -> reason
+}
+
+data class OutageItem(val outage: Outage, val ongoing: Boolean, val durationS: Long)
+
+sealed interface StatsPart {
+    data object Loading : StatsPart
+    data class Data(
+        val availabilityPct: Double?,
+        val outageCount: Int,
+        val totalDowntimeS: Long,
+        /** Most recent first, at most [MAX_OUTAGES_SHOWN]. */
+        val outages: List<OutageItem>,
+        val daily: List<DayPoint>,
+    ) : StatsPart
+    /** No statistics (agent without /stats, entity unknown or agent unreachable). */
+    data object Absent : StatsPart
+}
+
+data class EntityDetailState(val entity: Entity, val stats: StatsPart)
+
+class EntityDetailViewModel(
+    private val api: StatsSource,
+    entity: Entity,
+    private val clock: Clock = Clock.systemUTC(),
+) : ViewModel() {
+    private val entityId = entity.entityId
+    private val _state = MutableStateFlow(EntityDetailState(entity, StatsPart.Loading))
+    val state: StateFlow<EntityDetailState> = _state.asStateFlow()
+
+    private var job: Job? = null
+
+    /** Loads once per view model (one view model per opening of the detail window). */
+    fun load(): Job = job ?: viewModelScope.launch {
+        val part = when (val r = api.statsEntity(entityId, Thresholds.DEFAULT_PERIOD)) {
+            is ApiResult.Ok -> toData(r.value, clock.instant())
+            else -> StatsPart.Absent
+        }
+        _state.value = _state.value.copy(stats = part)
+    }.also { job = it }
+
+    class Factory(private val api: StatsSource, private val entity: Entity) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = EntityDetailViewModel(api, entity) as T
+    }
+}
+
+internal fun toData(d: EntityDetailStats, now: Instant): StatsPart.Data {
+    val items = d.outages.map { o ->
+        val start = parseInstantOrNull(o.startedAt)
+        val end = o.endedAt?.let(::parseInstantOrNull) ?: now.takeIf { o.endedAt == null }
+        val secs = if (start != null && end != null) Duration.between(start, end).seconds.coerceAtLeast(0) else 0L
+        OutageItem(o, ongoing = o.endedAt == null, durationS = secs)
+    }
+    val recent = items.sortedByDescending { parseInstantOrNull(it.outage.startedAt) ?: Instant.MIN }
+    return StatsPart.Data(
+        availabilityPct = d.availabilityPct,
+        outageCount = items.size,
+        totalDowntimeS = items.sumOf { it.durationS },
+        outages = recent.take(MAX_OUTAGES_SHOWN),
+        daily = d.daily,
+    )
+}
