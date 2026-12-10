@@ -29,12 +29,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun EntityListScreen(
     viewModel: EntityListViewModel,
+    opening: Int,
     onBack: () -> Unit,
     onOpenEntity: (Entity) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.loadOnce() }
+    LaunchedEffect(viewModel, opening) { viewModel.loadForOpening(opening) }
 
     Scaffold(
         topBar = {
@@ -52,6 +53,14 @@ fun EntityListScreen(
                         stringResource(R.string.main_unauthorized),
                         Modifier.padding(16.dp),
                         color = MaterialTheme.colorScheme.error,
+                    )
+                    TextButton(onClick = { viewModel.retry() }) { Text(stringResource(R.string.entities_retry)) }
+                }
+                EntityListState.HaUnavailable -> {
+                    Text(
+                        stringResource(R.string.main_ha_unavailable),
+                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.errorContainer).padding(12.dp),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
                     )
                     TextButton(onClick = { viewModel.retry() }) { Text(stringResource(R.string.entities_retry)) }
                 }

@@ -24,12 +24,17 @@ fun SettingsScreen(initialUrl: String, initialToken: String, onSave: (url: Strin
     var url by remember { mutableStateOf(initialUrl) }
     var token by remember { mutableStateOf(initialToken) }
     var saved by remember { mutableStateOf(false) }
+    var invalid by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text(stringResource(R.string.settings_title))
         OutlinedTextField(
             value = url,
-            onValueChange = { url = it; saved = false },
+            onValueChange = { url = it; saved = false; invalid = false },
+            isError = invalid,
+            supportingText = if (invalid) {
+                { Text(stringResource(R.string.settings_url_invalid)) }
+            } else null,
             label = { Text(stringResource(R.string.settings_url_label)) },
             placeholder = { Text(stringResource(R.string.settings_url_hint)) },
             singleLine = true,
@@ -46,7 +51,16 @@ fun SettingsScreen(initialUrl: String, initialToken: String, onSave: (url: Strin
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
         Button(
-            onClick = { onSave(url.trim(), token.trim()); saved = true },
+            onClick = {
+                if (isValidAgentUrl(url)) {
+                    invalid = false
+                    onSave(url.trim(), token.trim())
+                    saved = true
+                } else {
+                    invalid = true
+                    saved = false
+                }
+            },
             modifier = Modifier.padding(top = 16.dp),
         ) { Text(stringResource(R.string.settings_save)) }
         if (saved) Text(stringResource(R.string.settings_saved), Modifier.padding(top = 8.dp))

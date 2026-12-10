@@ -31,3 +31,7 @@ fun rowAppearance(c: ComponentStatus, now: Instant, unreachable: Boolean): RowAp
     val grey = unreachable || isStaleTimestamp(c.checkedAt, now)
     return RowAppearance(grey, if (grey) RowDot.Grey else if (c.ok) RowDot.Green else RowDot.Red)
 }
+
+/** Newest parseable check time among the components; null when there is none. */
+fun newestCheckedAt(components: List<ComponentStatus>): Instant? =
+    components.mapNotNull { parseInstantOrNull(it.checkedAt) }.maxOrNull()

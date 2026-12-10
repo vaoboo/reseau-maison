@@ -36,22 +36,42 @@ class EntityListViewModelTest {
     private fun vm() = EntityListViewModel(AgentApi(server.url("/").toString(), "secret"))
 
     @Test
-    fun loadOnce_loads_a_single_time() = runTest {
+    fun loadForOpening_loads_once_per_opening_number() = runTest {
         server.enqueue(MockResponse().setBody(body))
         val vm = vm()
         assertEquals(EntityListState.Loading, vm.state.value)
-        vm.loadOnce().join()
-        vm.loadOnce().join()
+        vm.loadForOpening(1).join()
+        vm.loadForOpening(1).join() // same opening (e.g. after rotation): no reload
         val s = vm.state.value as EntityListState.Data
         assertEquals("light.a", s.entities.single().entityId)
         assertEquals(1, server.requestCount)
     }
 
     @Test
+    fun a_new_opening_forces_a_fresh_load_even_after_an_old_result() = runTest {
+        server.enqueue(MockResponse().setResponseCode(500))
+        val vm = vm()
+        vm.loadForOpening(1).join()
+        assertEquals(EntityListState.Unreachable, vm.state.value)
+        server.enqueue(MockResponse().setBody(body))
+        vm.loadForOpening(2).join()
+        assertTrue(vm.state.value is EntityListState.Data)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun ha_503_maps_to_HaUnavailable_state() = runTest {
+        server.enqueue(MockResponse().setResponseCode(503))
+        val vm = vm()
+        vm.loadForOpening(1).join()
+        assertEquals(EntityListState.HaUnavailable, vm.state.value)
+    }
+
+    @Test
     fun errors_are_mapped_and_retry_reloads() = runTest {
         server.enqueue(MockResponse().setResponseCode(500))
         val vm = vm()
-        vm.loadOnce().join()
+        vm.loadForOpening(1).join()
         assertEquals(EntityListState.Unreachable, vm.state.value)
         server.enqueue(MockResponse().setResponseCode(401))
         vm.retry().join()

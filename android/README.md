@@ -18,6 +18,8 @@ cd android
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
+Dans PowerShell ou cmd, utiliser `gradlew.bat` à la place de `./gradlew`.
+
 L'APK (signé avec la clé de debug, suffisant pour un usage personnel) est produit ici :
 `app/build/outputs/apk/debug/app-debug.apk`. Il n'est pas versionné.
 
@@ -32,8 +34,9 @@ L'APK (signé avec la clé de debug, suffisant pour un usage personnel) est prod
 
 Ouvrir les réglages de l'application et renseigner :
 
-- URL de l'agent : `http://<ip-du-pc>:<port>` (adresse du PC qui exécute l'agent) ;
-- jeton : la valeur `api_token` de `agent/config.toml`.
+- « Adresse de l'agent » : `http://<ip-du-pc>:<port>` (adresse du PC qui exécute l'agent,
+  la même que `bind_host` dans la config de l'agent ; le schéma `http://` est obligatoire) ;
+- « Jeton » : la valeur `api_token` de `agent/config.toml`.
 
 Le jeton circule en HTTP simple, uniquement à l'intérieur du réseau local ou du
 VPN (le trafic en clair est donc autorisé dans l'application pour cette raison).
@@ -52,8 +55,8 @@ Ces étapes nécessitent le téléphone, le VPN et le vrai Home Assistant.
    la fenêtre des entités liste les entités et la recherche fonctionne.
 2. VPN coupé : le bandeau « VPN coupé ou agent injoignable » apparaît.
 3. Essai de l'alerte :
-   - mettre `alert_after_minutes = 2` dans `agent/config.toml` et redémarrer le service ;
+   - mettre `alert_after_minutes = 2` dans `agent/config.toml` et redémarrer le service (`nssm restart ReseauAgent`) ;
    - invalider temporairement le jeton Home Assistant de l'agent ;
    - attendre environ 5 minutes : une notification « hors ligne » arrive via ntfy ;
    - rétablir le jeton : exactement une notification « de nouveau en ligne » arrive ;
-   - remettre `alert_after_minutes = 60` et redémarrer le service.
+   - remettre `alert_after_minutes = 60` et redémarrer le service (`nssm restart ReseauAgent`).

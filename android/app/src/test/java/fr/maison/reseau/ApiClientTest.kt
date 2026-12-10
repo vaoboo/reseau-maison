@@ -142,10 +142,40 @@ class ApiClientTest {
     }
 
     @Test
-    fun entities_503_returns_Unreachable() = runTest {
+    fun entities_503_returns_HaUnavailable() = runTest {
         server.enqueue(
             MockResponse().setResponseCode(503).setBody("""{"error":"home_assistant_unreachable"}"""),
         )
-        assertEquals(ApiResult.Unreachable, api().entities())
+        assertEquals(ApiResult.HaUnavailable, api().entities())
+    }
+
+    @Test
+    fun status_503_stays_Unreachable() = runTest {
+        server.enqueue(MockResponse().setResponseCode(503))
+        assertEquals(ApiResult.Unreachable, api().status())
+    }
+
+    private class Recorded(var readMs: Int = -1, var callMs: Long = -1)
+
+    private fun recordingClient(rec: Recorded) = AgentApi.defaultClient().newBuilder()
+        .addInterceptor { chain ->
+            rec.readMs = chain.readTimeoutMillis()
+            rec.callMs = TimeUnit.NANOSECONDS.toMillis(chain.call().timeout().timeoutNanos())
+            chain.proceed(chain.request())
+        }
+        .build()
+
+    @Test
+    fun entities_uses_15_second_timeouts_and_status_keeps_5() = runTest {
+        val rec = Recorded()
+        server.enqueue(MockResponse().setBody("""{"generated_at":"t","entities":[]}"""))
+        api(client = recordingClient(rec)).entities()
+        assertEquals(15_000, rec.readMs)
+        assertEquals(15_000L, rec.callMs)
+
+        server.enqueue(MockResponse().setBody("""{"generated_at":"x","components":[]}"""))
+        api(client = recordingClient(rec)).status()
+        assertEquals(5_000, rec.readMs)
+        assertEquals(5_000L, rec.callMs)
     }
 }

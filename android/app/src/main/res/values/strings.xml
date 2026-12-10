@@ -6,6 +6,7 @@
     <string name="settings_url_hint">http://192.168.1.10:8765</string>
     <string name="settings_token_label">Jeton</string>
     <string name="settings_save">Enregistrer</string>
+    <string name="settings_url_invalid">Adresse invalide (ex. http://192.168.1.10:8765)</string>
     <string name="settings_saved">Réglages enregistrés</string>
     <string name="main_title">Réseau maison</string>
     <string name="main_refresh">Actualiser</string>
@@ -13,6 +14,7 @@
     <string name="main_back">Retour</string>
     <string name="main_loading">Chargement…</string>
     <string name="main_banner_unreachable">VPN coupé ou agent injoignable</string>
+    <string name="main_ha_unavailable">Home Assistant injoignable</string>
     <string name="main_unauthorized">Jeton refusé : vérifiez le jeton dans les réglages</string>
     <string name="main_last_update">Dernière mise à jour : %1$s</string>
     <string name="main_checked_at">à %1$s</string>

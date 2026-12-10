@@ -13,6 +13,7 @@ sealed interface EntityListState {
     data object Loading : EntityListState
     data class Data(val entities: List<Entity>) : EntityListState
     data object Unreachable : EntityListState
+    data object HaUnavailable : EntityListState
     data object Unauthorized : EntityListState
 }
 
@@ -29,8 +30,19 @@ class EntityListViewModel(private val api: AgentApi) : ViewModel() {
         _query.value = q
     }
 
-    /** Loads only the first time it is called; later calls return the same job. */
-    fun loadOnce(): Job = job ?: start()
+    private var loadedOpening: Int? = null
+
+    /**
+     * Loads once per [opening] number: calling again with the same number (recomposition, rotation)
+     * keeps the current result; a new number discards any old result and reloads.
+     */
+    fun loadForOpening(opening: Int): Job {
+        job?.takeIf { loadedOpening == opening }?.let { return it }
+        job?.cancel()
+        loadedOpening = opening
+        _state.value = EntityListState.Loading
+        return start()
+    }
 
     /** Manual reload after an error. */
     fun retry(): Job {
@@ -44,6 +56,7 @@ class EntityListViewModel(private val api: AgentApi) : ViewModel() {
             is ApiResult.Ok -> EntityListState.Data(r.value)
             ApiResult.Unreachable -> EntityListState.Unreachable
             ApiResult.Unauthorized -> EntityListState.Unauthorized
+            ApiResult.HaUnavailable -> EntityListState.HaUnavailable
         }
     }.also { job = it }
 

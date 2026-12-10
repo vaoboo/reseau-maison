@@ -10,6 +10,17 @@ class StalenessTest {
     private val now = Instant.parse("2026-12-10T08:05:00Z")
 
     @Test
+    fun newestCheckedAt_is_the_latest_component_time_ignoring_unparseable() {
+        fun c(at: String) = ComponentStatus("x", "X", true, null, emptyMap(), at)
+        val list = listOf(
+            c("2026-12-10T08:00:00+00:00"), c("garbage"), c("2026-12-10T09:30:00+01:00"),
+        )
+        assertEquals(Instant.parse("2026-12-10T08:30:00Z"), newestCheckedAt(list))
+        assertEquals(null, newestCheckedAt(emptyList()))
+        assertEquals(null, newestCheckedAt(listOf(c("garbage"))))
+    }
+
+    @Test
     fun isStale_false_at_exactly_5_minutes() {
         assertFalse(isStale(Instant.parse("2026-12-10T08:00:00Z"), now))
     }

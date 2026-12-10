@@ -46,6 +46,9 @@ sealed interface ApiResult<out T> {
     data class Ok<T>(val value: T) : ApiResult<T>
     data object Unreachable : ApiResult<Nothing>
     data object Unauthorized : ApiResult<Nothing>
+
+    /** The agent answered 503: it is reachable but Home Assistant is not (/entities only). */
+    data object HaUnavailable : ApiResult<Nothing>
 }
 
 class AgentApi(
@@ -56,16 +59,28 @@ class AgentApi(
     private val base = baseUrl.trim().trimEnd('/')
 
     suspend fun status(): ApiResult<StatusResponse> =
-        get("/status", StatusResponse.serializer())
+        get("/status", StatusResponse.serializer(), client, unavailableOn503 = false)
 
-    suspend fun entities(): ApiResult<List<Entity>> =
-        when (val r = get("/entities", EntitiesResponse.serializer())) {
+    /** Longer timeouts than status(): the agent itself waits up to 10 s for Home Assistant. */
+    suspend fun entities(): ApiResult<List<Entity>> {
+        val slowClient = client.newBuilder()
+            .readTimeout(ENTITIES_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .callTimeout(ENTITIES_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .build()
+        return when (val r = get("/entities", EntitiesResponse.serializer(), slowClient, unavailableOn503 = true)) {
             is ApiResult.Ok -> ApiResult.Ok(r.value.entities)
             ApiResult.Unauthorized -> ApiResult.Unauthorized
             ApiResult.Unreachable -> ApiResult.Unreachable
+            ApiResult.HaUnavailable -> ApiResult.HaUnavailable
         }
+    }
 
-    private suspend fun <T> get(path: String, serializer: KSerializer<T>): ApiResult<T> =
+    private suspend fun <T> get(
+        path: String,
+        serializer: KSerializer<T>,
+        client: OkHttpClient,
+        unavailableOn503: Boolean,
+    ): ApiResult<T> =
         withContext(Dispatchers.IO) {
             try {
                 val request = Request.Builder()
@@ -75,6 +90,7 @@ class AgentApi(
                 client.newCall(request).execute().use { response ->
                     when {
                         response.code == 401 -> ApiResult.Unauthorized
+                        response.code == 503 && unavailableOn503 -> ApiResult.HaUnavailable
                         response.isSuccessful ->
                             ApiResult.Ok(json.decodeFromString(serializer, response.body.string()))
                         else -> ApiResult.Unreachable
@@ -87,6 +103,7 @@ class AgentApi(
         }
 
     companion object {
+        const val ENTITIES_TIMEOUT_SECONDS = 15L
         private val json = Json { ignoreUnknownKeys = true }
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()

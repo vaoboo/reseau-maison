@@ -117,7 +117,7 @@ fun MainScreen(
 @Composable
 private fun StatusList(status: StatusResponse, now: Instant, forceGrey: Boolean, onOpenEntities: () -> Unit) {
     Text(
-        stringResource(R.string.main_last_update, formatTime(status.generatedAt)),
+        stringResource(R.string.main_last_update, newestCheckedAt(status.components)?.let { timeFormat.format(it) } ?: "—"),
         Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         style = MaterialTheme.typography.bodySmall,
     )

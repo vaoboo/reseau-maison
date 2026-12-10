@@ -37,7 +37,8 @@ class MainViewModel(private val api: AgentApi, val clock: Clock) : ViewModel() {
                 lastKnown = r.value
                 MainUiState.Data(r.value)
             }
-            ApiResult.Unreachable -> MainUiState.Unreachable(lastKnown)
+            // HaUnavailable only comes from /entities; for the status it means the same as unreachable.
+            ApiResult.Unreachable, ApiResult.HaUnavailable -> MainUiState.Unreachable(lastKnown)
             ApiResult.Unauthorized -> MainUiState.Unauthorized
         }
     }
