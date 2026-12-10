@@ -65,6 +65,7 @@ class StatsViewModelTest {
         vm.refresh(); advanceUntilIdle()
         val old = vm.uiState.value
         vm.selectPeriod(7)
+        assertEquals(7, vm.selectedPeriod.value)
         assertEquals(old, vm.uiState.value)
         advanceUntilIdle()
         assertEquals(7, (vm.uiState.value as StatsUiState.Data).period)
@@ -78,6 +79,7 @@ class StatsViewModelTest {
         val vm = StatsViewModel(f)
         vm.selectPeriod(10)
         advanceUntilIdle()
+        assertEquals(60, vm.selectedPeriod.value)
         assertTrue(f.componentCalls.isEmpty())
         assertEquals(StatsUiState.Loading, vm.uiState.value)
     }

@@ -7,7 +7,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -18,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fr.maison.reseau.ui.AppIcons
 import fr.maison.reseau.ui.VaoHomeTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -114,10 +114,22 @@ class MainActivity : ComponentActivity() {
                                     },
                                 )
                             }
-                            Screen.Stats -> Text(
-                            stringResource(R.string.tab_stats),
-                            Modifier.statusBarsPadding().padding(16.dp),
-                        )
+                            Screen.Stats -> {
+                                val statsVm: StatsViewModel = viewModel(
+                                    key = "stats:$url:$token",
+                                    factory = StatsViewModel.Factory(AgentApi(url, token)),
+                                )
+                                val statsState by statsVm.uiState.collectAsStateWithLifecycle()
+                                val period by statsVm.selectedPeriod.collectAsStateWithLifecycle()
+                                LaunchedEffect(statsVm) { statsVm.refresh() }
+                                StatsScreen(
+                                    statsState,
+                                    period,
+                                    onSelectPeriod = { statsVm.selectPeriod(it) },
+                                    onRetry = { statsVm.refresh() },
+                                    onOpenSettings = { screen = Screen.Settings },
+                                )
+                            }
                             Screen.Entities, Screen.EntityDetail -> {
                                 val vm: EntityListViewModel = viewModel(
                                     key = "entities:$url:$token",

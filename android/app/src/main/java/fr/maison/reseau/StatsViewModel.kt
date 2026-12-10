@@ -29,7 +29,10 @@ class StatsViewModel(private val api: StatsSource) : ViewModel() {
     private val _homeKpis = MutableStateFlow<HomeKpis?>(null)
     val homeKpis: StateFlow<HomeKpis?> = _homeKpis.asStateFlow()
 
-    private var period = Thresholds.DEFAULT_PERIOD
+    private val _selectedPeriod = MutableStateFlow(Thresholds.DEFAULT_PERIOD)
+    /** The period the user picked, even while its fetch is pending or has failed. */
+    val selectedPeriod: StateFlow<Int> = _selectedPeriod.asStateFlow()
+
     private var lastKnown: StatsUiState.Data? = null
     private var refreshJob: Job? = null
 
@@ -42,13 +45,13 @@ class StatsViewModel(private val api: StatsSource) : ViewModel() {
     /** Ignores periods outside [Thresholds.PERIODS]; keeps the old content while loading. */
     fun selectPeriod(days: Int): Job? {
         if (days !in Thresholds.PERIODS) return null
-        period = days
+        _selectedPeriod.value = days
         refreshJob?.cancel()
         return refresh()
     }
 
     private suspend fun doRefresh() = coroutineScope {
-        val days = period
+        val days = _selectedPeriod.value
         val components = async { api.statsComponents(days) }
         val box = async { api.statsBox(days) }
         val kpiBox = async { api.statsBox(Thresholds.HOME_BOX_DAYS) }
