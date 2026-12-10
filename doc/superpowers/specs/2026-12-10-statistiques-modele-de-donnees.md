@@ -228,7 +228,7 @@ La limite est « maintenant moins 65 jours ». La purge a lieu chaque nuit, dans
 | 1 | `entity_outages` | Coupures fermées dont `ended_at` est antérieur à la limite |
 | 2 | `component_outages` | Coupures fermées dont `ended_at` est antérieur à la limite |
 | 3 | `speed_samples` | Échantillons dont `sampled_at` est antérieur à la limite |
-| 4 | `observation_periods` | Périodes dont `last_seen_at` est antérieur à la limite |
+| 4 | `observation_periods` | Périodes dont `last_seen_at` est antérieur à la limite (jamais la dernière période) |
 | 5 | `entities` | Entités non vues depuis la limite et sans aucune coupure restante |
 
 Les coupures en cours ne sont jamais purgées. Une coupure qui chevauche la limite est conservée entière, et les calculs la tronquent à la fenêtre demandée. Les tables `components`, `current_status` et `kv` ne sont jamais purgées.

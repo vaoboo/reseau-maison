@@ -111,8 +111,8 @@ async def purge_loop(store: Store, keep_days: int) -> None:
         await asyncio.sleep(seconds_until_next_run(datetime.now()))
         try:
             cutoff = datetime.now(timezone.utc) - timedelta(days=keep_days)
-            removed = store.purge_older_than(cutoff)
-            log.info("purge : %d lignes supprimées", removed)
+            report = store.purge(cutoff)
+            log.info("purge : %s", report)
         except Exception:
             log.exception("échec de la purge")
 

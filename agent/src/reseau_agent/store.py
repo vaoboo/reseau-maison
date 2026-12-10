@@ -1,4 +1,5 @@
 import json
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from reseau_agent.models import CheckResult, EntityState, SpeedSample
@@ -6,6 +7,15 @@ from reseau_agent.schema import OUTAGE_COMPONENTS, connect, ensure_schema
 from reseau_agent.timeutil import from_iso, to_iso
 
 RESTART_GAP = timedelta(minutes=3)  # a longer silence means the agent was stopped (or the PC asleep)
+
+
+@dataclass(frozen=True)
+class PurgeReport:
+    entity_outages: int
+    component_outages: int
+    speed_samples: int
+    observation_periods: int
+    entities: int
 
 
 class Store:
@@ -128,9 +138,27 @@ class Store:
             for comp, ok, detail, mj, at in rows
         }
 
-    def purge_older_than(self, cutoff: datetime) -> int:
-        """Placeholder, replaced by Store.purge in Task 6: deletes nothing."""
-        return 0
+    def purge(self, limit: datetime) -> PurgeReport:
+        """Delete data older than `limit`, in one transaction, in foreign-key order (outages before entities).
+        Only closed outages ended before the limit go (straddling ones are kept whole, open ones never);
+        the latest observation period is never deleted. components, current_status and kv are untouched."""
+        lim = to_iso(limit)
+        with self.conn:
+            counts = [
+                self.conn.execute("DELETE FROM entity_outages WHERE ended_at IS NOT NULL AND ended_at < ?",
+                                  (lim,)).rowcount,
+                self.conn.execute("DELETE FROM component_outages WHERE ended_at IS NOT NULL AND ended_at < ?",
+                                  (lim,)).rowcount,
+                self.conn.execute("DELETE FROM speed_samples WHERE sampled_at < ?", (lim,)).rowcount,
+                self.conn.execute(
+                    "DELETE FROM observation_periods WHERE last_seen_at < ? "
+                    "AND id != (SELECT MAX(id) FROM observation_periods)", (lim,)).rowcount,
+                self.conn.execute(
+                    "DELETE FROM entities WHERE last_seen_at < ? "
+                    "AND NOT EXISTS (SELECT 1 FROM entity_outages o WHERE o.entity_id = entities.entity_id)",
+                    (lim,)).rowcount,
+            ]
+        return PurgeReport(*counts)
 
     def get_kv(self, key: str) -> str | None:
         row = self.conn.execute("SELECT value FROM kv WHERE key = ?", (key,)).fetchone()

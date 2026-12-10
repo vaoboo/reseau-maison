@@ -19,18 +19,6 @@ def test_record_cycle_and_latest_returns_most_recent_per_component(tmp_path):
     assert set(latest) == {"freebox", "tapo"}
 
 
-def test_purge_older_than_is_a_noop_until_task_6(tmp_path):
-    store = Store(str(tmp_path / "t.db"))
-    store.record_cycle(NOW, [check("freebox", NOW)])
-    assert store.purge_older_than(NOW + timedelta(days=1)) == 0
-    assert store.latest()["freebox"].checked_at == NOW
-
-
-def test_purge_on_empty_database_returns_zero(tmp_path):
-    store = Store(str(tmp_path / "t.db"))
-    assert store.purge_older_than(NOW) == 0
-
-
 def test_kv_roundtrip(tmp_path):
     store = Store(str(tmp_path / "t.db"))
     assert store.get_kv("k") is None
