@@ -3,7 +3,10 @@ package fr.maison.reseau
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import fr.maison.reseau.ui.Thresholds
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,7 +14,7 @@ import kotlinx.coroutines.launch
 
 sealed interface EntityListState {
     data object Loading : EntityListState
-    data class Data(val entities: List<Entity>) : EntityListState
+    data class Data(val rows: List<EntityRow>) : EntityListState
     data object Unreachable : EntityListState
     data object HaUnavailable : EntityListState
     data object Unauthorized : EntityListState
@@ -24,10 +27,17 @@ class EntityListViewModel(private val api: AgentApi) : ViewModel() {
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
+    private val _filter = MutableStateFlow<EntityFilter>(EntityFilter.All)
+    val filter: StateFlow<EntityFilter> = _filter.asStateFlow()
+
     private var job: Job? = null
 
     fun setQuery(q: String) {
         _query.value = q
+    }
+
+    fun setFilter(f: EntityFilter) {
+        _filter.value = f
     }
 
     private var loadedOpening: Int? = null
@@ -40,6 +50,7 @@ class EntityListViewModel(private val api: AgentApi) : ViewModel() {
         job?.takeIf { loadedOpening == opening }?.let { return it }
         job?.cancel()
         loadedOpening = opening
+        _filter.value = EntityFilter.All
         _state.value = EntityListState.Loading
         return start()
     }
@@ -52,8 +63,16 @@ class EntityListViewModel(private val api: AgentApi) : ViewModel() {
     }
 
     private fun start(): Job = viewModelScope.launch {
-        _state.value = when (val r = api.entities()) {
-            is ApiResult.Ok -> EntityListState.Data(r.value)
+        // Both calls in parallel; a /stats failure (404, unreachable) only drops the availability.
+        val (entities, stats) = coroutineScope {
+            val e = async { api.entities() }
+            val s = async { api.statsEntities(Thresholds.DEFAULT_PERIOD, Thresholds.ENTITIES_LIMIT) }
+            e.await() to s.await()
+        }
+        _state.value = when (val r = entities) {
+            is ApiResult.Ok -> EntityListState.Data(
+                mergeAvailability(r.value, (stats as? ApiResult.Ok)?.value?.entities.orEmpty()),
+            )
             ApiResult.Unreachable, ApiResult.NotFound -> EntityListState.Unreachable
             ApiResult.Unauthorized -> EntityListState.Unauthorized
             ApiResult.HaUnavailable -> EntityListState.HaUnavailable

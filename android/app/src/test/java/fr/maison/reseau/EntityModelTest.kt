@@ -80,4 +80,63 @@ class EntityModelTest {
             attributePairs(attrs),
         )
     }
+
+    private fun st(id: String, pct: Double?, down: Boolean = false) =
+        EntityStats(entityId = id, availabilityPct = pct, currentlyDown = down)
+
+    private fun rows() = mergeAvailability(
+        listOf(
+            e("light.salon", "Salon"), e("light.chambre", "Chambre"), e("sensor.temp", "Température"),
+            e("switch.prise", "Prise bureau", state = "unavailable"), e("switch.tv", "TV"),
+        ),
+        listOf(st("light.salon", 100.0), st("switch.tv", 90.0, down = true)),
+    )
+
+    @Test
+    fun merge_availability_matches_by_entity_id_and_leaves_null_otherwise() {
+        val r = rows()
+        assertEquals(100.0, r.first { it.entity.entityId == "light.salon" }.availabilityPct!!, 0.0)
+        assertEquals(null, r.first { it.entity.entityId == "sensor.temp" }.availabilityPct)
+        assertTrue(r.first { it.entity.entityId == "switch.tv" }.currentlyDown)
+    }
+
+    @Test
+    fun unavailable_filter_keeps_unavailable_unknown_or_currently_down_and_matches_chip_count() {
+        val r = rows()
+        val ids = filterRows(r, EntityFilter.Unavailable, "").map { it.entity.entityId }
+        assertEquals(listOf("switch.prise", "switch.tv"), ids)
+        assertEquals(ids.size, unavailableCount(r))
+        val unknown = mergeAvailability(listOf(e("sensor.u", state = "unknown")), emptyList())
+        assertEquals(1, filterRows(unknown, EntityFilter.Unavailable, "").size)
+    }
+
+    @Test
+    fun domain_filter_combines_with_search_on_name_and_id() {
+        val r = rows()
+        assertEquals(
+            listOf("light.chambre"),
+            filterRows(r, EntityFilter.Domain("light"), "CHAM").map { it.entity.entityId },
+        )
+        assertEquals(
+            listOf("switch.prise"),
+            filterRows(r, EntityFilter.Domain("switch"), "switch.pri").map { it.entity.entityId },
+        )
+        assertEquals(1, filterRows(r, EntityFilter.Domain("sensor"), "").size)
+    }
+
+    @Test
+    fun domain_chips_list_frequent_domains_with_french_labels_and_group_the_rest_in_autres() {
+        val chips = domainChips(rows())
+        assertEquals(listOf("Lumières", "Prises", "Capteurs"), chips.map { it.label })
+        val many = mergeAvailability(
+            listOf("a", "b", "c", "d", "light", "light", "x").mapIndexed { i, d -> e("$d.$i") },
+            emptyList(),
+        )
+        val c = domainChips(many)
+        assertEquals("Autres", c.last().label)
+        assertEquals(
+            many.size - c.dropLast(1).sumOf { it.count },
+            filterRows(many, EntityFilter.Domain(c.last().domain), "").size,
+        )
+    }
 }

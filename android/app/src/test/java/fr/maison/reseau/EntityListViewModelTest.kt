@@ -6,7 +6,9 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -19,11 +21,21 @@ class EntityListViewModelTest {
     private lateinit var server: MockWebServer
     private val body = """{"entities":[{"entity_id":"light.a","domain":"light","state":"on",
         "friendly_name":null,"unit":null,"last_changed":"2026-12-10T08:00:00+00:00","attributes":{}}]}"""
+    private val statsBody = """{"total":1,"entities":[{"entity_id":"light.a","domain":"light",
+        "availability_pct":98.5,"outage_count":1,"longest_outage_s":60,"currently_down":false}]}"""
+
+    // Routes by path: the two calls run in parallel, so request order is not deterministic.
+    private var entitiesResponse = { MockResponse().setBody(body) }
+    private var statsResponse = { MockResponse().setBody(statsBody) }
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                if (request.path!!.startsWith("/stats/entities")) statsResponse() else entitiesResponse()
+        }
         server.start()
     }
 
@@ -36,32 +48,44 @@ class EntityListViewModelTest {
     private fun vm() = EntityListViewModel(AgentApi(server.url("/").toString(), "secret"))
 
     @Test
-    fun loadForOpening_loads_once_per_opening_number() = runTest {
-        server.enqueue(MockResponse().setBody(body))
+    fun loadForOpening_loads_both_calls_once_per_opening_and_merges_availability() = runTest {
         val vm = vm()
         assertEquals(EntityListState.Loading, vm.state.value)
         vm.loadForOpening(1).join()
         vm.loadForOpening(1).join() // same opening (e.g. after rotation): no reload
-        val s = vm.state.value as EntityListState.Data
-        assertEquals("light.a", s.entities.single().entityId)
-        assertEquals(1, server.requestCount)
-    }
-
-    @Test
-    fun a_new_opening_forces_a_fresh_load_even_after_an_old_result() = runTest {
-        server.enqueue(MockResponse().setResponseCode(500))
-        val vm = vm()
-        vm.loadForOpening(1).join()
-        assertEquals(EntityListState.Unreachable, vm.state.value)
-        server.enqueue(MockResponse().setBody(body))
-        vm.loadForOpening(2).join()
-        assertTrue(vm.state.value is EntityListState.Data)
+        val r = (vm.state.value as EntityListState.Data).rows.single()
+        assertEquals("light.a", r.entity.entityId)
+        assertEquals(98.5, r.availabilityPct!!, 0.0)
         assertEquals(2, server.requestCount)
     }
 
     @Test
+    fun stats_failure_keeps_data_without_availability() = runTest {
+        statsResponse = { MockResponse().setResponseCode(404) }
+        val vm = vm()
+        vm.loadForOpening(1).join()
+        assertEquals(null, (vm.state.value as EntityListState.Data).rows.single().availabilityPct)
+        statsResponse = { MockResponse().setResponseCode(500) }
+        vm.loadForOpening(2).join()
+        assertEquals(null, (vm.state.value as EntityListState.Data).rows.single().availabilityPct)
+    }
+
+    @Test
+    fun a_new_opening_forces_a_fresh_load_and_resets_the_filter() = runTest {
+        entitiesResponse = { MockResponse().setResponseCode(500) }
+        val vm = vm()
+        vm.loadForOpening(1).join()
+        assertEquals(EntityListState.Unreachable, vm.state.value)
+        entitiesResponse = { MockResponse().setBody(body) }
+        vm.setFilter(EntityFilter.Unavailable)
+        vm.loadForOpening(2).join()
+        assertTrue(vm.state.value is EntityListState.Data)
+        assertEquals(EntityFilter.All, vm.filter.value)
+    }
+
+    @Test
     fun ha_503_maps_to_HaUnavailable_state() = runTest {
-        server.enqueue(MockResponse().setResponseCode(503))
+        entitiesResponse = { MockResponse().setResponseCode(503) }
         val vm = vm()
         vm.loadForOpening(1).join()
         assertEquals(EntityListState.HaUnavailable, vm.state.value)
@@ -69,23 +93,24 @@ class EntityListViewModelTest {
 
     @Test
     fun errors_are_mapped_and_retry_reloads() = runTest {
-        server.enqueue(MockResponse().setResponseCode(500))
+        entitiesResponse = { MockResponse().setResponseCode(500) }
         val vm = vm()
         vm.loadForOpening(1).join()
         assertEquals(EntityListState.Unreachable, vm.state.value)
-        server.enqueue(MockResponse().setResponseCode(401))
+        entitiesResponse = { MockResponse().setResponseCode(401) }
         vm.retry().join()
         assertEquals(EntityListState.Unauthorized, vm.state.value)
-        server.enqueue(MockResponse().setBody(body))
+        entitiesResponse = { MockResponse().setBody(body) }
         vm.retry().join()
         assertTrue(vm.state.value is EntityListState.Data)
-        assertEquals(3, server.requestCount)
     }
 
     @Test
-    fun query_is_kept_in_the_view_model() {
+    fun query_and_filter_are_kept_and_combine() {
         val vm = vm()
         vm.setQuery("abc")
+        vm.setFilter(EntityFilter.Domain("light"))
         assertEquals("abc", vm.query.value)
+        assertEquals(EntityFilter.Domain("light"), vm.filter.value)
     }
 }
