@@ -73,8 +73,8 @@ Prérequis : T3, T4, T5 du plan v2 faites (modèles, `ApiClient`, `Format.kt`, `
 
 ### V3-5 : Accueil
 
-- [ ] Test d'abord pour `HomeBanner(statuses, vpn, agentReachable)` : tout en ligne, un composant en panne, plusieurs en panne, agent injoignable, VPN coupé. Il retourne niveau, titre et détail exacts du tableau de la spécification.
-- [ ] `HomeScreen` : barre « VaoHome » avec Actualiser et Plus d'options (menu : Réglages), bannière avec pastille VPN dedans, deux cartes de chiffres, section « Composants » en une carte de quatre lignes.
+- [x] Test d'abord pour `homeBanner(statuses, vpn, agentReachable, now)` (ajout : VPN coupé mais agent joignable = bannière normale, données de plus de 5 min = « Données périmées ») : tout en ligne, un composant en panne, plusieurs en panne, agent injoignable, VPN coupé. Il retourne niveau, titre et détail exacts du tableau de la spécification.
+- [x] `HomeScreen` : barre « VaoHome » avec Actualiser et Plus d'options (menu : Réglages), bannière avec pastille VPN dedans, deux cartes de chiffres, section « Composants » en une carte de quatre lignes.
 
 ### V3-6 : Statistiques
 

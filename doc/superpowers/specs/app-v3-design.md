@@ -110,6 +110,8 @@ De haut en bas, comme la maquette :
 | Un composant en panne | « 1 composant indisponible » (ou « N composants indisponibles »), icône avertissement | « Hors ligne », avertissement | errorContainer |
 | Agent injoignable ou VPN coupé | « Impossible de joindre l'agent », icône avertissement | pastille « Inconnu », fond `neutralChip` | errorContainer sur la bannière |
 
+Précisions : « Impossible de joindre l'agent » s'affiche dès que l'agent est injoignable, quel que soit l'état du VPN (détail : « Le VPN est coupé ou l'agent est arrêté » si le VPN est inactif, sinon « Le PC ou l'agent est peut-être arrêté ») ; avec le VPN coupé mais l'agent joignable (wifi maison), la bannière suit l'état des composants. Si le dernier contrôle date de plus de 5 minutes, la bannière est neutre « Données périmées » et les lignes affichent « Inconnu ». /status est relu toutes les 30 s tant que l'écran est visible ; /stats n'est lu qu'à l'ouverture, au bouton Actualiser et au tirer pour rafraîchir.
+
 La pastille VPN affiche « VPN actif » quand Android signale un réseau de type VPN, sinon « VPN inactif » avec le fond `errorContainer`.
 
 Sources des chiffres : « mis à jour à » vient de l'heure de la dernière réponse de `/status` ; la disponibilité de la box vient de `/stats/box` sur 30 jours ; le débit moyen de `/stats/box` sur 7 jours ; les lignes de composants de `/status` (la ligne Freebox utilise les débits mesurés, la ligne Home Assistant le nombre d'entités suivies, la ligne Tapo le décompte en ligne sur total, la ligne Agent l'ancienneté du dernier contrôle). Tirer pour rafraîchir est possible en plus du bouton. Un chiffre inconnu s'affiche « — ».

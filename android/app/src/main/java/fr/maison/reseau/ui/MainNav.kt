@@ -45,7 +45,6 @@ import fr.maison.reseau.EntityDetailViewModel
 import fr.maison.reseau.EntityListScreen
 import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
-import fr.maison.reseau.MainScreen
 import fr.maison.reseau.MainViewModel
 import fr.maison.reseau.R
 import fr.maison.reseau.SettingsScreen
@@ -119,7 +118,7 @@ fun MainNav(store: SettingsStore) {
                         key = "stats:$url:$token",
                         factory = StatsViewModel.Factory(AgentApi(url, token)),
                     )
-                    MainScreen(vm, statsVm, onOpenSettings = ::openSettings, onOpenEntities = { go(Screen.Entities) })
+                    HomeScreen(vm, statsVm, onOpenSettings = ::openSettings, onOpenEntities = { go(Screen.Entities) })
                 }
                 Screen.Stats -> {
                     val statsVm: StatsViewModel = viewModel(
