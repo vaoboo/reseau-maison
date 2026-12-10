@@ -140,7 +140,7 @@ Une ligne par composant, écrasée à chaque cycle. C'est ce que lit `/status`.
 | `component` | TEXT | non | Composant concerné (clé primaire et étrangère vers `components.code`) | Un des quatre codes | `freebox` |
 | `ok` | INTEGER | non | 1 si le dernier contrôle a réussi, 0 sinon | 0 ou 1 | 1 |
 | `detail` | TEXT | oui | Texte court sur l'état | Texte libre | 7/8 en ligne |
-| `metrics_json` | TEXT | non | Mesures du dernier contrôle | Objet JSON. Freebox : `down_mbps`, `up_mbps`. Home Assistant : `entities`. Tapo : `online`, `total`. Agent : vide | `{"online":7,"total":8}` |
+| `metrics_json` | TEXT | non | Mesures du dernier contrôle | Objet JSON. Freebox : `down_mbps`, `up_mbps`, et `line_down_mbps`, `line_up_mbps` (présentes si la box les fournit). Home Assistant : `entities`. Tapo : `online`, `total`. Agent : vide | `{"online":7,"total":8}` |
 | `checked_at` | TEXT | non | Heure du dernier contrôle | UTC | `2026-12-10T14:02:11Z` |
 
 ### component\_outages

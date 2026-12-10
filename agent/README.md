@@ -83,7 +83,7 @@ Trois clés optionnelles de `config.toml` pilotent l'historique :
 - `keep_days` (entier > 0, 65 par défaut) : nombre de jours d'historique
   conservés ; la purge tourne chaque nuit à 03:00.
 - `timezone` (nom IANA, `Europe/Paris` par défaut) : fuseau utilisé pour les
-  statistiques par jour et par heure ; un nom inconnu empêche le démarrage.
+  statistiques par jour ; un nom inconnu empêche le démarrage.
 
 Migration automatique : au premier démarrage de cette version, l'agent convertit
 la base v1 existante au schéma v2 (intervalles de coupure, périodes
@@ -113,6 +113,25 @@ Sans service de statistiques, ces routes répondent 503
 `{"error": "stats_unavailable"}`. Le débit de ligne de la Freebox est lu dans
 les champs `bandwidth_down` et `bandwidth_up` : à confirmer sur la box réelle
 (absent, il reste vide sans mettre la Freebox en panne).
+
+## Mise à niveau v1 → v2
+
+À suivre dans cet ordre :
+
+1. Ne rien arrêter encore. Sauvegarder `reseau.db` (une simple copie du fichier).
+2. Juste après la fusion, dans `agent/`, lancer
+   `.venv\Scripts\python -m pip install -e .` AVANT tout redémarrage : cela
+   installe `tzdata`, sans quoi le service ne démarre plus
+   (`ZoneInfo('Europe/Paris')` échoue au chargement de la configuration).
+3. Dans votre `config.toml`, mettre `keep_days = 65` ou retirer la ligne (une
+   valeur 60 explicite garde 60 jours). C'est à vous de le faire : rien ne
+   modifie ce fichier à votre place.
+4. Redémarrer le service : `nssm restart ReseauAgent` (console administrateur).
+5. Vérifier les journaux, `PRAGMA user_version` = 2, `/status` et
+   `/stats/components`.
+
+Le premier démarrage migre les données v1 (quelques secondes) et conserve la
+table `checks`.
 
 ## Service Windows (NSSM)
 
