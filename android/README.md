@@ -1,0 +1,59 @@
+# Application Android « Réseau maison »
+
+Application en lecture seule : affiche l'état des composants du réseau maison
+(fourni par l'agent Python, voir `../agent/README.md`) et la fenêtre des entités
+Home Assistant.
+
+## Prérequis
+
+- JDK 17 (`JAVA_HOME` défini).
+- Android SDK (plateforme 36, build-tools 36.0.0). Son chemin se déclare dans
+  `android/local.properties` (fichier ignoré par git) :
+  `sdk.dir=C\:\\Users\\<utilisateur>\\AppData\\Local\\Android\\Sdk`
+
+## Construire
+
+```
+cd android
+./gradlew testDebugUnitTest assembleDebug
+```
+
+L'APK (signé avec la clé de debug, suffisant pour un usage personnel) est produit ici :
+`app/build/outputs/apk/debug/app-debug.apk`. Il n'est pas versionné.
+
+## Installer
+
+- Avec adb (téléphone en mode débogage USB) :
+  `adb install -r app/build/outputs/apk/debug/app-debug.apk`
+- Ou copier le fichier sur le téléphone et l'ouvrir ; autoriser au préalable
+  l'installation depuis des « sources inconnues » pour l'application utilisée.
+
+## Premier lancement
+
+Ouvrir les réglages de l'application et renseigner :
+
+- URL de l'agent : `http://<ip-du-pc>:<port>` (adresse du PC qui exécute l'agent) ;
+- jeton : la valeur `api_token` de `agent/config.toml`.
+
+Le jeton circule en HTTP simple, uniquement à l'intérieur du réseau local ou du
+VPN (le trafic en clair est donc autorisé dans l'application pour cette raison).
+
+## Notifications (ntfy)
+
+Installer l'application ntfy sur le téléphone et s'abonner au canal
+`ntfy_topic` de la config de l'agent (serveur par défaut : `https://ntfy.sh`,
+ou la valeur de `ntfy_server`).
+
+## Essai de bout en bout (manuel)
+
+Ces étapes nécessitent le téléphone, le VPN et le vrai Home Assistant.
+
+1. Hors du wifi maison, VPN actif : l'écran principal montre les 4 composants ;
+   la fenêtre des entités liste les entités et la recherche fonctionne.
+2. VPN coupé : le bandeau « VPN coupé ou agent injoignable » apparaît.
+3. Essai de l'alerte :
+   - mettre `alert_after_minutes = 2` dans `agent/config.toml` et redémarrer le service ;
+   - invalider temporairement le jeton Home Assistant de l'agent ;
+   - attendre environ 5 minutes : une notification « hors ligne » arrive via ntfy ;
+   - rétablir le jeton : exactement une notification « de nouveau en ligne » arrive ;
+   - remettre `alert_after_minutes = 60` et redémarrer le service.
