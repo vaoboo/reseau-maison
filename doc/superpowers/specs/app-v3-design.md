@@ -51,6 +51,7 @@ Les couleurs ne sont jamais écrites dans les écrans : chaque écran lit des je
 | errorContainer | bannière et icône indisponible | #F9DEDC | #8C1D18 |
 | onErrorContainer | texte sur errorContainer | #8C1D18 | #F9DEDC |
 | error | barre de jour en coupure, texte d'alerte | #B3261C | #F2B8B5 |
+| warning | texte d'avertissement (pourcentage entre 95,0 et 99,0 %) ; absent de la maquette, valeurs proposées | #8A5A00 | #FDD663 |
 
 Règles :
 

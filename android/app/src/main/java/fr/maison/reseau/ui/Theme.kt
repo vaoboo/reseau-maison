@@ -38,6 +38,7 @@ class AppColors(
     val errorContainer: Color,
     val onErrorContainer: Color,
     val error: Color,
+    val warning: Color,
 )
 
 val LightColors = AppColors(
@@ -60,6 +61,7 @@ val LightColors = AppColors(
     errorContainer = Color(0xFFF9DEDC),
     onErrorContainer = Color(0xFF8C1D18),
     error = Color(0xFFB3261C),
+    warning = Color(0xFF8A5A00),
 )
 
 val DarkColors = AppColors(
@@ -82,6 +84,7 @@ val DarkColors = AppColors(
     errorContainer = Color(0xFF8C1D18),
     onErrorContainer = Color(0xFFF9DEDC),
     error = Color(0xFFF2B8B5),
+    warning = Color(0xFFFDD663),
 )
 
 val LocalAppColors = staticCompositionLocalOf { LightColors }

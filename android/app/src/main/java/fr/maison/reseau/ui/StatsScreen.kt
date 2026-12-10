@@ -184,7 +184,7 @@ private fun Figure(label: String, value: String, modifier: Modifier) {
 private fun pctColor(pct: Double?): Color {
     val c = LocalAppColors.current
     return when (Thresholds.level(pct)) {
-        Thresholds.Level.Warn -> if (c === DarkColors) Color(0xFFFDD663) else Color(0xFF8A5A00)
+        Thresholds.Level.Warn -> c.warning
         Thresholds.Level.Bad -> c.error
         else -> c.onSurface
     }

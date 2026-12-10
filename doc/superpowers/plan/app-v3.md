@@ -50,7 +50,7 @@ Prérequis : T3, T4, T5 du plan v2 faites (modèles, `ApiClient`, `Format.kt`, `
 
 - [x] Écrire d'abord `ThemePrefsTest` : par défaut `system` ; écrire `dark` puis relire donne `dark` ; une valeur inconnue relue donne `system`.
 - [x] Créer `ThemePrefs` (SharedPreferences, clé `theme_mode`) et `enum ThemeMode { System, Light, Dark }`.
-- [x] Dans `Theme.kt`, déclarer une classe `AppColors` avec les 19 jetons du tableau de la section « Thème clair et sombre » de la spécification (valeurs exactes), deux instances `LightColors` et `DarkColors`, un `CompositionLocal` `LocalAppColors`, et `AppTheme(mode, content)` qui choisit sombre si `mode == Dark` ou si `mode == System` et `isSystemInDarkTheme()`.
+- [x] Dans `Theme.kt`, déclarer une classe `AppColors` avec les 20 jetons du tableau de la section « Thème clair et sombre » de la spécification (valeurs exactes), deux instances `LightColors` et `DarkColors`, un `CompositionLocal` `LocalAppColors`, et `AppTheme(mode, content)` qui choisit sombre si `mode == Dark` ou si `mode == System` et `isSystemInDarkTheme()`.
 - [x] `AppTheme` construit aussi `lightColorScheme` / `darkColorScheme` Material 3 (primary, primaryContainer, background, surface) à partir des mêmes jetons, et règle les barres système (`enableEdgeToEdge`, icônes claires ou sombres).
 - [x] `MainActivity` lit `ThemePrefs` dans un `StateFlow` et enveloppe l'application dans `AppTheme`.
 
