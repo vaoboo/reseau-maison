@@ -178,4 +178,88 @@ class ApiClientTest {
         assertEquals(5_000, rec.readMs)
         assertEquals(5_000L, rec.callMs)
     }
+
+    private val componentsJson = """{"generated_at":"2026-12-10T10:00:00Z","days":30,"observed_pct":99.5,"components":[
+      {"id":"freebox","label":"Freebox","availability_pct":99.812,"outage_count":1,"total_downtime_s":300,"longest_outage_s":300,
+       "daily":[{"date":"2026-12-09","availability_pct":100.0},{"date":"2026-12-10","availability_pct":99.5}]},
+      {"id":"home_assistant","label":"Home Assistant","availability_pct":98.0,"outage_count":2,"total_downtime_s":7200,"longest_outage_s":6600,"daily":[]},
+      {"id":"tapo","label":"Tapo","availability_pct":null,"daily":[]},
+      {"id":"x","label":"X","availability_pct":100.0,"daily":[]}]}"""
+
+    @Test
+    fun statsComponents_builds_request_and_parses() = runTest {
+        server.enqueue(MockResponse().setBody(componentsJson))
+        val ok = api().statsComponents(days = 30) as ApiResult.Ok
+        val req = server.takeRequest()
+        assertEquals("/stats/components?days=30", req.path)
+        assertEquals("Bearer secret", req.getHeader("Authorization"))
+        assertEquals(4, ok.value.components.size)
+        assertEquals(2, ok.value.components[0].daily.size)
+        assertNull(ok.value.components[2].availabilityPct)
+    }
+
+    @Test
+    fun statsBox_reads_availability_object_and_missing_range_is_null() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"generated_at":"2026-12-10T10:00:00Z","days":7,
+                "availability":{"id":"freebox","label":"Freebox","availability_pct":99.9,"outage_count":0,"daily":[]},
+                "speeds":{"summary":{"rate_down_mbps":{"avg":41.3,"min":10.0,"max":90.5},"rate_up_mbps":null,
+                  "line_down_mbps":{"avg":500.0,"min":400.0,"max":600.0}},
+                 "daily":[{"date":"2026-12-10","rate_up_mbps":{"avg":5.0,"min":1.0,"max":9.0}}]}}""",
+            ),
+        )
+        val box = (api().statsBox(7) as ApiResult.Ok).value
+        assertEquals("/stats/box?days=7", server.takeRequest().path)
+        assertEquals(99.9, box.availability!!.availabilityPct!!, 0.0)
+        assertEquals(41.3, box.speeds.summary!!.rateDown!!.avg!!, 0.0)
+        assertNull(box.speeds.summary!!.rateUp)
+        assertNull(box.speeds.summary!!.lineUp)
+        val day = box.speeds.daily.single()
+        assertNull(day.rateDown)
+        assertEquals(5.0, day.rateUp!!.avg!!, 0.0)
+    }
+
+    @Test
+    fun statsEntities_builds_request() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"total":1,"entities":[{"entity_id":"light.a","friendly_name":null,"domain":"light",
+                "availability_pct":97.5,"outage_count":2,"longest_outage_s":60,"currently_down":true}]}""",
+            ),
+        )
+        val ok = api().statsEntities(60, limit = 500) as ApiResult.Ok
+        assertEquals("/stats/entities?days=60&limit=500&offset=0", server.takeRequest().path)
+        assertTrue(ok.value.entities.single().currentlyDown)
+    }
+
+    @Test
+    fun statsEntity_encodes_id_parses_outages_and_404_is_NotFound() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"entity_id":"switch.prise_bureau","friendly_name":"Prise","availability_pct":99.0,"observed_pct":100.0,
+                "outages":[{"started_at":"2026-12-10T08:00:00Z","ended_at":null,"end_reason":null}],"daily":[]}""",
+            ),
+        )
+        val ok = api().statsEntity("switch.prise_bureau", 60) as ApiResult.Ok
+        assertEquals("/stats/entities/switch.prise_bureau?days=60", server.takeRequest().path)
+        assertNull(ok.value.outages.single().endedAt)
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"entity_id":"a/b"}"""))
+        api().statsEntity("a/b", 7)
+        assertEquals("/stats/entities/a%2Fb?days=7", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":"entity_not_found"}"""))
+        assertEquals(ApiResult.NotFound, api().statsEntity("nope.x", 7))
+    }
+
+    @Test
+    fun stats_401_unauthorized_bad_json_and_dead_server_unreachable() = runTest {
+        server.enqueue(MockResponse().setResponseCode(401))
+        assertEquals(ApiResult.Unauthorized, api().statsBox(7))
+        server.enqueue(MockResponse().setBody("not json"))
+        assertEquals(ApiResult.Unreachable, api().statsBox(7))
+        server.shutdown()
+        assertEquals(ApiResult.Unreachable, api().statsComponents(7))
+    }
 }

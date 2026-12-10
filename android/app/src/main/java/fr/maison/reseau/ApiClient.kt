@@ -46,16 +46,25 @@ sealed interface ApiResult<out T> {
     data class Ok<T>(val value: T) : ApiResult<T>
     data object Unreachable : ApiResult<Nothing>
     data object Unauthorized : ApiResult<Nothing>
+    data object NotFound : ApiResult<Nothing>
 
     /** The agent answered 503: it is reachable but Home Assistant is not (/entities only). */
     data object HaUnavailable : ApiResult<Nothing>
+}
+
+/** The stats endpoints used by [StatsViewModel] (faked in tests). */
+interface StatsSource {
+    suspend fun statsComponents(days: Int): ApiResult<ComponentsStats>
+    suspend fun statsBox(days: Int): ApiResult<BoxStats>
+    suspend fun statsEntities(days: Int, limit: Int = 500, offset: Int = 0): ApiResult<EntitiesStats>
+    suspend fun statsEntity(entityId: String, days: Int): ApiResult<EntityDetailStats>
 }
 
 class AgentApi(
     baseUrl: String,
     private val token: String,
     private val client: OkHttpClient = defaultClient(),
-) {
+) : StatsSource {
     private val base = baseUrl.trim().trimEnd('/')
 
     suspend fun status(): ApiResult<StatusResponse> =
@@ -70,26 +79,62 @@ class AgentApi(
         return when (val r = get("/entities", EntitiesResponse.serializer(), slowClient, unavailableOn503 = true)) {
             is ApiResult.Ok -> ApiResult.Ok(r.value.entities)
             ApiResult.Unauthorized -> ApiResult.Unauthorized
-            ApiResult.Unreachable -> ApiResult.Unreachable
+            ApiResult.Unreachable, ApiResult.NotFound -> ApiResult.Unreachable
             ApiResult.HaUnavailable -> ApiResult.HaUnavailable
         }
     }
+
+    override suspend fun statsComponents(days: Int): ApiResult<ComponentsStats> =
+        get("/stats/components?days=$days", ComponentsStats.serializer(), client, unavailableOn503 = false)
+
+    override suspend fun statsBox(days: Int): ApiResult<BoxStats> =
+        get("/stats/box?days=$days", BoxStats.serializer(), client, unavailableOn503 = false)
+
+    override suspend fun statsEntities(days: Int, limit: Int, offset: Int): ApiResult<EntitiesStats> =
+        get(
+            "/stats/entities?days=$days&limit=$limit&offset=$offset",
+            EntitiesStats.serializer(),
+            client.newBuilder().readTimeout(ENTITIES_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .callTimeout(ENTITIES_TIMEOUT_SECONDS, TimeUnit.SECONDS).build(),
+            unavailableOn503 = false,
+        )
+
+    override suspend fun statsEntity(entityId: String, days: Int): ApiResult<EntityDetailStats> =
+        get(
+            "/stats/entities/{id}?days=$days",
+            EntityDetailStats.serializer(),
+            client,
+            unavailableOn503 = false,
+            entityId = entityId,
+        )
 
     private suspend fun <T> get(
         path: String,
         serializer: KSerializer<T>,
         client: OkHttpClient,
         unavailableOn503: Boolean,
+        entityId: String? = null,
     ): ApiResult<T> =
         withContext(Dispatchers.IO) {
             try {
+                val url = if (entityId == null) {
+                    "$base$path".toHttpUrl()
+                } else {
+                    // The entity id goes in a path segment (encoded by HttpUrl), then the query.
+                    val (_, query) = path.split("?", limit = 2)
+                    "$base/stats/entities".toHttpUrl().newBuilder()
+                        .addPathSegment(entityId)
+                        .encodedQuery(query)
+                        .build()
+                }
                 val request = Request.Builder()
-                    .url("$base$path".toHttpUrl())
+                    .url(url)
                     .header("Authorization", "Bearer $token")
                     .build()
                 client.newCall(request).execute().use { response ->
                     when {
                         response.code == 401 -> ApiResult.Unauthorized
+                        response.code == 404 -> ApiResult.NotFound
                         response.code == 503 && unavailableOn503 -> ApiResult.HaUnavailable
                         response.isSuccessful ->
                             ApiResult.Ok(json.decodeFromString(serializer, response.body.string()))

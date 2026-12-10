@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Entités de Home Assistant</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+input::placeholder{color:#444746}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F8FAFD;font-family:Roboto,system-ui,sans-serif;color:#1F1F1F;display:flex;flex-direction:column;overflow:hidden">
+
+  <div style="height:64px;flex:none;display:flex;align-items:center;padding:0 24px">
+    <h1 style="margin:0;font-size:22px;line-height:28px;font-weight:400">Entités</h1>
+  </div>
+
+  <div style="margin:0 16px;height:56px;flex:none;box-sizing:border-box;border-radius:28px;background:#E9EEF6;padding:0 20px;display:flex;align-items:center;gap:12px;color:#444746">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+    <input type="search" aria-label="Rechercher une entité" placeholder="Rechercher parmi 186 entités" style="flex:1;min-width:0;border:none;background:none;outline:none;font-family:inherit;font-size:16px;color:#1F1F1F">
+  </div>
+
+  <div style="margin:12px 16px 0;flex:none;display:flex;gap:8px;overflow:hidden">
+    <button type="button" aria-pressed="true" style="flex:none;height:40px;box-sizing:border-box;padding:0 14px 0 10px;border:none;border-radius:10px;background:#D3E3FD;color:#041E49;font-size:14px;font-weight:500;display:flex;align-items:center;gap:6px">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Toutes
+    </button>
+    <button type="button" style="flex:none;height:40px;box-sizing:border-box;padding:0 14px 0 10px;border:1px solid #747775;border-radius:10px;background:none;color:#1F1F1F;font-size:14px;font-weight:500;display:flex;align-items:center;gap:6px">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B3261C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 19.5h18.4z"></path><path d="M12 10v4.5M12 17.2v.01"></path></svg>Indisponibles · 3
+    </button>
+    <button type="button" style="flex:none;height:40px;box-sizing:border-box;padding:0 14px;border:1px solid #747775;border-radius:10px;background:none;color:#1F1F1F;font-size:14px;font-weight:500">Lumières</button>
+    <button type="button" style="flex:none;height:40px;box-sizing:border-box;padding:0 14px;border:1px solid #747775;border-radius:10px;background:none;color:#1F1F1F;font-size:14px;font-weight:500">Capteurs</button>
+  </div>
+
+  <div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column">
+
+    <div style="margin:16px 24px 8px;font-size:14px;line-height:20px;font-weight:500;color:#444746">Lumières · 12</div>
+    <div style="margin:0 16px;background:#FFFFFF;border:1px solid #E3E8EF;border-radius:24px;overflow:hidden;display:flex;flex-direction:column">
+      <button type="button" style="width:100%;height:64px;box-sizing:border-box;padding:0 16px;border:none;background:none;text-align:left;display:flex;align-items:center;gap:16px;color:#1F1F1F">
+        <span style="flex:none;width:40px;height:40px;border-radius:20px;background:#D3E3FD;color:#0B57D0;display:flex;align-items:center;justify-content:center">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"></path></svg>
+        </span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:16px;line-height:24px">Salon</span><span style="font-size:14px;line-height:20px;color:#444746">Allumée · 80 %</span></span>
+        <span style="flex:none;display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:14px;line-height:20px;font-weight:500">100 %</span><span style="font-size:12px;line-height:16px;color:#5F6368">60 jours</span></span>
+      </button>
+      <div style="height:1px;background:#EEF1F5;margin:0 16px"></div>
+      <button type="button" style="width:100%;height:64px;box-sizing:border-box;padding:0 16px;border:none;background:none;text-align:left;display:flex;align-items:center;gap:16px;color:#1F1F1F">
+        <span style="flex:none;width:40px;height:40px;border-radius:20px;background:#E9EEF6;color:#444746;display:flex;align-items:center;justify-content:center">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"></path></svg>
+        </span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:16px;line-height:24px">Chambre</span><span style="font-size:14px;line-height:20px;color:#444746">Éteinte</span></span>
+        <span style="flex:none;display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:14px;line-height:20px;font-weight:500">99,9 %</span><span style="font-size:12px;line-height:16px;color:#5F6368">60 jours</span></span>
+      </button>
+    </div>
+
+    <div style="margin:16px 24px 8px;font-size:14px;line-height:20px;font-weight:500;color:#444746">Capteurs · 64</div>
+    <div style="margin:0 16px;background:#FFFFFF;border:1px solid #E3E8EF;border-radius:24px;overflow:hidden;display:flex;flex-direction:column">
+      <button type="button" style="width:100%;height:64px;box-sizing:border-box;padding:0 16px;border:none;background:none;text-align:left;display:flex;align-items:center;gap:16px;color:#1F1F1F">
+        <span style="flex:none;width:40px;height:40px;border-radius:20px;background:#D3E3FD;color:#0B57D0;display:flex;align-items:center;justify-content:center">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"></path></svg>
+        </span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:16px;line-height:24px">Température du salon</span><span style="font-size:14px;line-height:20px;color:#444746">21,5 °C</span></span>
+        <span style="flex:none;display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:14px;line-height:20px;font-weight:500">100 %</span><span style="font-size:12px;line-height:16px;color:#5F6368">60 jours</span></span>
+      </button>
+      <div style="height:1px;background:#EEF1F5;margin:0 16px"></div>
+      <button type="button" style="width:100%;height:64px;box-sizing:border-box;padding:0 16px;border:none;background:none;text-align:left;display:flex;align-items:center;gap:16px;color:#1F1F1F">
+        <span style="flex:none;width:40px;height:40px;border-radius:20px;background:#D3E3FD;color:#0B57D0;display:flex;align-items:center;justify-content:center">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z"></path></svg>
+        </span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:16px;line-height:24px">Humidité salle de bain</span><span style="font-size:14px;line-height:20px;color:#444746">58 %</span></span>
+        <span style="flex:none;display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:14px;line-height:20px;font-weight:500">99,7 %</span><span style="font-size:12px;line-height:16px;color:#5F6368">60 jours</span></span>
+      </button>
+      <div style="height:1px;background:#EEF1F5;margin:0 16px"></div>
+      <button type="button" style="width:100%;height:64px;box-sizing:border-box;padding:0 16px;border:none;background:none;text-align:left;display:flex;align-items:center;gap:16px;color:#1F1F1F">
+        <span style="flex:none;width:40px;height:40px;border-radius:20px;background:#D3E3FD;color:#0B57D0;display:flex;align-items:center;justify-content:center">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M4 21h16M14.5 12v.01"></path></svg>
+        </span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:16px;line-height:24px">Porte d'entrée</span><span style="font-size:14px;line-height:20px;color:#444746">Fermée</span></span>
+        <span style="flex:none;display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:14px;line-height:20px;font-weight:500">100 %</span><span style="font-size:12px;line-height:16px;color:#5F6368">60 jours</span></span>
+      </button>
+    </div>
+
+    <div style="margin:16px 24px 8px;font-size:14px;line-height:20px;font-weight:500;color:#444746">Prises · 8</div>
+    <div style="margin:0 16px;background:#FFFFFF;border:1px solid #E3E8EF;border-radius:24px;overflow:hidden;display:flex;flex-direction:column">
+      <button type="button" style="width:100%;height:64px;box-sizing:border-box;padding:0 16px;border:none;background:none;text-align:left;display:flex;align-items:center;gap:16px;color:#1F1F1F">
+        <span style="flex:none;width:40px;height:40px;border-radius:20px;background:#F9DEDC;color:#8C1D18;display:flex;align-items:center;justify-content:center">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8M6.5 6.8a8 8 0 1 0 11 0"></path></svg>
+        </span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:16px;line-height:24px">Prise du bureau</span><span style="font-size:14px;line-height:20px;color:#8C1D18">Indisponible depuis 3 h</span></span>
+        <span style="flex:none;display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:14px;line-height:20px;font-weight:500">94,2 %</span><span style="font-size:12px;line-height:16px;color:#5F6368">60 jours</span></span>
+      </button>
+    </div>
+  </div>
+
+  <div style="flex:none;height:80px;box-sizing:border-box;background:#F0F4F9;padding:12px 8px 16px;display:flex">
+    <button type="button" style="flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;color:#444746">
+      <span style="width:64px;height:32px;display:flex;align-items:center;justify-content:center">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"></path></svg>
+      </span>
+      <span style="font-size:12px;line-height:16px;font-weight:500">Accueil</span>
+    </button>
+    <button type="button" style="flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;color:#444746">
+      <span style="width:64px;height:32px;display:flex;align-items:center;justify-content:center">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-8M12 20V4M19 20v-5"></path></svg>
+      </span>
+      <span style="font-size:12px;line-height:16px;font-weight:500">Statistiques</span>
+    </button>
+    <button type="button" aria-current="page" style="flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;color:#1F1F1F">
+      <span style="width:64px;height:32px;border-radius:16px;background:#D3E3FD;color:#041E49;display:flex;align-items:center;justify-content:center">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="M8 9h8M8 12h8M8 15h5"></path></svg>
+      </span>
+      <span style="font-size:12px;line-height:16px;font-weight:500">Entités</span>
+    </button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

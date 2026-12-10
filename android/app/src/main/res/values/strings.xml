@@ -20,7 +20,19 @@
     <string name="main_checked_at">à %1$s</string>
     <string name="main_freebox_rates">↓ %1$s Mb/s · ↑ %2$s Mb/s</string>
     <string name="entities_title">Entités Home Assistant</string>
-    <string name="entities_search">Rechercher</string>
+    <string name="entities_search">Rechercher parmi %1$d entités</string>
+    <string name="entities_chip_all">Toutes</string>
+    <string name="entities_chip_unavailable">Indisponibles · %1$d</string>
+    <string name="entities_group_header">%1$s · %2$d</string>
+    <string name="entities_availability_period">60 jours</string>
+    <string name="entity_availability_title">Disponibilité sur 60 jours</string>
+    <string name="entity_availability_summary">%1$s · %2$s au total</string>
+    <string name="entity_outages_title">Dernières coupures</string>
+    <string name="entity_outage_ongoing">En cours · %1$s</string>
+    <string name="entity_outage_range">De %1$s à %2$s</string>
+    <string name="entity_outage_since">Depuis %1$s</string>
+    <string name="entity_down_since">Indisponible depuis %1$s</string>
+    <string name="entity_strip_description">Disponibilité par jour sur 60 jours</string>
     <string name="entities_retry">Réessayer</string>
     <string name="entities_empty">Aucune entité</string>
     <string name="entity_name">Nom</string>
@@ -29,4 +41,52 @@
     <string name="entity_last_changed">Dernier changement</string>
     <string name="entity_attributes">Attributs</string>
     <string name="entity_no_attributes">Aucun attribut</string>
+    <string name="home_title">VaoHome</string>
+    <string name="tab_home">Accueil</string>
+    <string name="tab_stats">Statistiques</string>
+    <string name="tab_entities">Entités</string>
+    <string name="vpn_active">VPN actif</string>
+    <string name="vpn_inactive">VPN inactif</string>
+    <string name="stats_unavailable">Statistiques indisponibles</string>
+    <string name="all_online">Tout est en ligne</string>
+    <string name="component_freebox">Freebox</string>
+    <string name="component_home_assistant">Home Assistant</string>
+    <string name="component_tapo">Appareils Tapo</string>
+    <string name="component_agent">Agent sur le PC</string>
+    <string name="agent_unreachable">Agent injoignable</string>
+    <string name="data_stale">Données périmées</string>
+    <string name="kpi_availability">Disponibilité box (30 j)</string>
+    <string name="kpi_speed">Débit moyen (7 j)</string>
+    <string name="detail_entities">%1$d entités</string>
+    <string name="detail_tapo">%1$d sur %2$d</string>
+    <string name="detail_checked">contrôle il y a %1$s</string>
+    <plurals name="components_offline">
+        <item quantity="one">%1$d composant hors ligne</item>
+        <item quantity="other">%1$d composants hors ligne</item>
+    </plurals>
+    <string name="stats_period_days">%1$d j</string>
+    <string name="stats_speed_title">Débit</string>
+    <string name="stats_speed_current">Débit en cours</string>
+    <string name="stats_speed_line">Débit de la ligne</string>
+    <string name="stats_observed">Mesures disponibles sur %1$s de la période</string>
+    <string name="stats_outages_line">%1$s, la plus longue %2$s</string>
+    <string name="stats_no_outage">Aucune coupure</string>
+    <string name="stats_empty">Pas encore de mesures</string>
+    <string name="stats_agent_outdated">Statistiques indisponibles : l\'agent doit être mis à jour</string>
+    <string name="stats_unreachable">Agent injoignable : dernières données connues</string>
+    <string name="stats_unauthorized_settings">Ouvrir les réglages</string>
+    <string name="stats_retry">Réessayer</string>
+    <string name="stats_strip_description">%1$s, %2$s</string>
+    <plurals name="stats_outage_count">
+        <item quantity="one">%1$d coupure</item>
+        <item quantity="other">%1$d coupures</item>
+    </plurals>
+    <plurals name="entity_outage_count">
+        <item quantity="one">%1$d coupure</item>
+        <item quantity="other">%1$d coupures</item>
+    </plurals>
+    <plurals name="stats_days_without_outage">
+        <item quantity="one">%1$d jour sans panne</item>
+        <item quantity="other">%1$d jours sans panne</item>
+    </plurals>
 </resources>

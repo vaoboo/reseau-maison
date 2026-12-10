@@ -1,0 +1,37 @@
+package fr.maison.reseau.ui
+
+import java.time.LocalDate
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class FormatTest {
+    private val paris = ZoneId.of("Europe/Paris")
+    private val today = LocalDate.of(2026, 12, 10)
+
+    @Test
+    fun durations() {
+        assertEquals("45 s", formatDuration(45))
+        assertEquals("5 min", formatDuration(300))
+        assertEquals("1 h", formatDuration(3600))
+        assertEquals("1 h 50", formatDuration(6600))
+        assertEquals("3 j 12 h", formatDuration(302400))
+        assertEquals("0 s", formatDuration(0))
+    }
+
+    @Test
+    fun percentages_and_rates() {
+        assertEquals("99,8 %", formatPct(99.8))
+        assertEquals("94,2 %", formatPct(94.2))
+        assertEquals("—", formatPct(null))
+        assertEquals("41 Mb/s", formatMbps(41.3))
+        assertEquals("—", formatMbps(null))
+    }
+
+    @Test
+    fun since_today_and_yesterday() {
+        assertEquals("11:04", formatSince("2026-12-10T10:04:00Z", paris, today))
+        assertEquals("hier 23:10", formatSince("2026-12-09T22:10:00Z", paris, today))
+        assertEquals("—", formatSince("garbage", paris, today))
+    }
+}

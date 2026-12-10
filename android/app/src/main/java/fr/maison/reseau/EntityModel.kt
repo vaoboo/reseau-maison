@@ -1,5 +1,7 @@
 package fr.maison.reseau
 
+import java.time.Duration
+import java.time.Instant
 import java.util.Locale
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -38,3 +40,80 @@ fun renderAttributeValue(v: JsonElement): String = when (v) {
 
 fun attributePairs(attributes: JsonObject): List<Pair<String, String>> =
     attributes.entries.sortedBy { it.key }.map { it.key to renderAttributeValue(it.value) }
+
+/** An entity with its availability (null when /stats is missing or does not know it). */
+data class EntityRow(val entity: Entity, val availabilityPct: Double?, val currentlyDown: Boolean)
+
+sealed interface EntityFilter {
+    data object All : EntityFilter
+    data object Unavailable : EntityFilter
+    /** [name] is a Home Assistant domain, or [OTHERS_DOMAIN] for the "Autres" chip. */
+    data class Domain(val name: String) : EntityFilter
+}
+
+const val OTHERS_DOMAIN = "*others*"
+private const val MAX_DOMAIN_CHIPS = 4
+
+private val DOMAIN_LABELS = mapOf(
+    "light" to "Lumières",
+    "sensor" to "Capteurs",
+    "switch" to "Prises",
+    "binary_sensor" to "Détecteurs",
+    "climate" to "Climatisation",
+    "cover" to "Volets",
+    "media_player" to "Lecteurs",
+    "automation" to "Automatisations",
+)
+
+fun domainLabel(domain: String): String =
+    if (domain == OTHERS_DOMAIN) "Autres" else DOMAIN_LABELS[domain] ?: domain
+
+fun mergeAvailability(entities: List<Entity>, stats: List<EntityStats>): List<EntityRow> {
+    val byId = stats.associateBy { it.entityId }
+    return entities.map { e ->
+        val s = byId[e.entityId]
+        EntityRow(e, s?.availabilityPct, s?.currentlyDown ?: false)
+    }
+}
+
+fun isUnavailable(r: EntityRow): Boolean =
+    r.currentlyDown || r.entity.state == "unavailable" || r.entity.state == "unknown"
+
+data class DomainChip(val domain: String, val label: String, val count: Int)
+
+/** The most frequent domains (ties by name), then "Autres" when others remain. */
+fun domainChips(rows: List<EntityRow>): List<DomainChip> {
+    val counts = rows.groupingBy { it.entity.domain }.eachCount()
+    val ranked = counts.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+    val chips = ranked.take(MAX_DOMAIN_CHIPS).map { DomainChip(it.key, domainLabel(it.key), it.value) }
+    val rest = ranked.drop(MAX_DOMAIN_CHIPS).sumOf { it.value }
+    return if (rest > 0) chips + DomainChip(OTHERS_DOMAIN, domainLabel(OTHERS_DOMAIN), rest) else chips
+}
+
+/** Filter chip and search box combined; search covers display name and entity id. */
+fun filterRows(rows: List<EntityRow>, filter: EntityFilter, query: String): List<EntityRow> {
+    val byChip = when (filter) {
+        EntityFilter.All -> rows
+        EntityFilter.Unavailable -> rows.filter(::isUnavailable)
+        is EntityFilter.Domain -> if (filter.name == OTHERS_DOMAIN) {
+            val named = domainChips(rows).filter { it.domain != OTHERS_DOMAIN }.map { it.domain }.toSet()
+            rows.filter { it.entity.domain !in named }
+        } else rows.filter { it.entity.domain == filter.name }
+    }
+    val kept = filterEntities(byChip.map { it.entity }, query).map { it.entityId }.toSet()
+    return byChip.filter { it.entity.entityId in kept }
+}
+
+fun unavailableCount(rows: List<EntityRow>): Int = rows.count(::isUnavailable)
+
+fun groupRowsByDomain(rows: List<EntityRow>): Map<String, List<EntityRow>> =
+    rows.groupBy { it.entity.domain }.toSortedMap().mapValues { (_, list) ->
+        list.sortedWith(compareBy<EntityRow> { sortKey(it.entity) }.thenBy { it.entity.entityId })
+    }
+
+/** "Indisponible depuis 3 h" for a down entity (since its last change), else the usual state. */
+fun rowStateText(r: EntityRow, now: Instant, formatDuration: (Long) -> String): String {
+    if (!isUnavailable(r)) return displayState(r.entity)
+    val since = parseInstantOrNull(r.entity.lastChanged) ?: return "Indisponible"
+    return "Indisponible depuis " + formatDuration(Duration.between(since, now).seconds)
+}

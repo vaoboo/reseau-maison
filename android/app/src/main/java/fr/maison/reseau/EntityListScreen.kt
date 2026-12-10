@@ -3,7 +3,20 @@ package fr.maison.reseau
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import fr.maison.reseau.ui.AppIcons
+import fr.maison.reseau.ui.StatusColors
+import fr.maison.reseau.ui.Thresholds
+import fr.maison.reseau.ui.color
+import fr.maison.reseau.ui.formatDuration
+import fr.maison.reseau.ui.formatPct
+import java.time.Instant
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +48,7 @@ fun EntityListScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
+    val filter by viewModel.filter.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel, opening) { viewModel.loadForOpening(opening) }
 
     Scaffold(
@@ -72,46 +86,97 @@ fun EntityListScreen(
                     )
                     TextButton(onClick = { viewModel.retry() }) { Text(stringResource(R.string.entities_retry)) }
                 }
-                is EntityListState.Data -> {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = viewModel::setQuery,
-                        label = { Text(stringResource(R.string.entities_search)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                    val groups = groupByDomain(filterEntities(s.entities, query))
-                    if (groups.isEmpty()) {
-                        Text(stringResource(R.string.entities_empty), Modifier.padding(16.dp))
-                    } else {
-                        LazyColumn(Modifier.fillMaxSize()) {
-                            groups.forEach { (domain, list) ->
-                                item(key = "domain:$domain") {
-                                    Text(
-                                        domain,
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                                        style = MaterialTheme.typography.titleSmall,
-                                    )
-                                }
-                                items(list, key = { it.entityId }) { e ->
-                                    Row(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .clickable { onOpenEntity(e) }
-                                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    ) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text(displayName(e), style = MaterialTheme.typography.titleMedium)
-                                            Text(e.entityId, style = MaterialTheme.typography.bodySmall)
-                                        }
-                                        Text(displayState(e), style = MaterialTheme.typography.bodyMedium)
-                                    }
-                                }
-                            }
+                is EntityListState.Data -> DataContent(s.rows, query, filter, viewModel, onOpenEntity)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DataContent(
+    rows: List<EntityRow>,
+    query: String,
+    filter: EntityFilter,
+    viewModel: EntityListViewModel,
+    onOpenEntity: (Entity) -> Unit,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = viewModel::setQuery,
+        placeholder = { Text(stringResource(R.string.entities_search, rows.size)) },
+        leadingIcon = { Icon(AppIcons.Search, null) },
+        singleLine = true,
+        shape = RoundedCornerShape(28.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    )
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterChip(
+            selected = filter == EntityFilter.All,
+            onClick = { viewModel.setFilter(EntityFilter.All) },
+            label = { Text(stringResource(R.string.entities_chip_all)) },
+        )
+        FilterChip(
+            selected = filter == EntityFilter.Unavailable,
+            onClick = { viewModel.setFilter(EntityFilter.Unavailable) },
+            label = { Text(stringResource(R.string.entities_chip_unavailable, unavailableCount(rows))) },
+        )
+        domainChips(rows).forEach { chip ->
+            FilterChip(
+                selected = filter == EntityFilter.Domain(chip.domain),
+                onClick = { viewModel.setFilter(EntityFilter.Domain(chip.domain)) },
+                label = { Text(chip.label) },
+            )
+        }
+    }
+    val groups = groupRowsByDomain(filterRows(rows, filter, query))
+    if (groups.isEmpty()) {
+        Text(stringResource(R.string.entities_empty), Modifier.padding(16.dp))
+        return
+    }
+    val now = Instant.now()
+    LazyColumn(Modifier.fillMaxSize()) {
+        groups.forEach { (domain, list) ->
+            item(key = "domain:$domain") {
+                Text(
+                    stringResource(R.string.entities_group_header, domainLabel(domain), list.size),
+                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            items(list, key = { it.entity.entityId }) { r ->
+                val down = isUnavailable(r)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenEntity(r.entity) }
+                        .padding(horizontal = 24.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(displayName(r.entity), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            rowStateText(r, now) { formatDuration(it) },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (down) StatusColors.Bad else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (r.availabilityPct != null) {
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                formatPct(r.availabilityPct),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Thresholds.level(r.availabilityPct).color(),
+                            )
+                            Text(
+                                stringResource(R.string.entities_availability_period),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
                         }
                     }
                 }
