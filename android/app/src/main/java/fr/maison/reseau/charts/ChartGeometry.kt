@@ -2,10 +2,16 @@ package fr.maison.reseau.charts
 
 import fr.maison.reseau.DayPoint
 import fr.maison.reseau.ui.Thresholds
+import fr.maison.reseau.parseInstantOrNull
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** Pure chart maths, kept apart from drawing so it can be unit-tested. */
 object ChartGeometry {
+    /** Agent day buckets are Paris days: UTC timestamp -> Paris calendar date (null if unparseable). */
+    fun parisDate(iso: String): LocalDate? =
+        parseInstantOrNull(iso)?.atZone(ZoneId.of("Europe/Paris"))?.toLocalDate()
+
     fun scaleX(index: Int, count: Int, width: Float): Float =
         if (count <= 1) 0f else width * index / (count - 1)
 

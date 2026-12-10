@@ -35,4 +35,9 @@ class ChartGeometryTest {
         assertEquals(listOf(Level.Unknown, Level.Good, Level.Unknown, Level.Warn), cells)
         assertEquals(7, ChartGeometry.stripCells(emptyList(), 7).size)
     }
+
+    @Test
+    fun parisDate_rolls_over_after_utc_evening() {
+        assertEquals(java.time.LocalDate.of(2026, 12, 10), ChartGeometry.parisDate("2026-12-09T23:30:00Z"))
+    }
 }

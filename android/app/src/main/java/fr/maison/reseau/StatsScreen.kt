@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -106,7 +107,7 @@ private fun StatsContent(data: StatsUiState.Data) {
         )
     }
     SpeedCard(data.box)
-    val end = data.components.generatedAt.take(10).let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val end = ChartGeometry.parisDate(data.components.generatedAt)
     data.components.components.forEach { ComponentCard(it, data.period, end) }
 }
 
@@ -122,12 +123,12 @@ private fun SpeedCard(box: BoxStats) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.stats_speed_title), style = MaterialTheme.typography.titleMedium)
             if (hasLine) {
-                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(!line, { useLine = false }, { Text(stringResource(R.string.stats_speed_current)) })
                     FilterChip(line, { useLine = true }, { Text(stringResource(R.string.stats_speed_line)) })
                 }
             }
-            SpeedChart(series, summary, daily.firstOrNull()?.date.orEmpty(), daily.lastOrNull()?.date.orEmpty())
+            SpeedChart(series, summary, dayMonth(daily.firstOrNull()?.date), dayMonth(daily.lastOrNull()?.date))
         }
     }
 }
@@ -163,3 +164,7 @@ private fun ComponentCard(c: ComponentStats, days: Int, end: LocalDate?) {
         }
     }
 }
+
+/** "2026-12-10" -> "10/12"; empty when absent or unparseable. */
+private fun dayMonth(date: String?): String =
+    runCatching { LocalDate.parse(date).let { "%02d/%02d".format(it.dayOfMonth, it.monthValue) } }.getOrDefault("")
