@@ -56,9 +56,9 @@ Prérequis : T3, T4, T5 du plan v2 faites (modèles, `ApiClient`, `Format.kt`, `
 
 ### V3-2 : icônes et composants communs
 
-- [ ] Dans `Icons.kt`, dessiner en `ImageVector` : coche, avertissement, cadenas, actualiser, trois points, retour, maison, graphique, liste, ampoule, capteur, prise, engrenage, recherche, serveur, Wi-Fi, ordinateur.
-- [ ] Dans `Components.kt`, créer `AppCard`, `StatusBanner(level, title, subtitle, content)`, `StatusChip(level, text)`, `IconBadge(size, tint)`, `ListRow(height, ...)`, `DayStrip(days, down)`, `TopBar(title, actions, onBack)`. Tailles et rayons de la table « Composants communs » de la spécification, couleurs lues uniquement dans `LocalAppColors`.
-- [ ] Ajouter une `@Preview` clair et sombre par composant.
+- [x] Dans `Icons.kt`, dessiner en `ImageVector` : coche, avertissement, cadenas, actualiser, trois points, retour, maison, graphique, liste, ampoule, capteur, prise, engrenage, recherche, serveur, Wi-Fi, ordinateur.
+- [x] Dans `Components.kt`, créer `AppCard`, `StatusBanner(level, title, subtitle, content)`, `StatusChip(level, text)`, `IconBadge(size, tint)`, `ListRow(height, ...)`, `DayStrip(days, down)`, `TopBar(title, actions, onBack)`. Tailles et rayons de la table « Composants communs » de la spécification, couleurs lues uniquement dans `LocalAppColors`.
+- [x] Ajouter une `@Preview` clair et sombre par composant.
 
 ### V3-3 : icône B, nom et version
 

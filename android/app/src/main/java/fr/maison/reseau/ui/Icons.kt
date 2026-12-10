@@ -6,113 +6,81 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
-/** Hand-drawn 24x24 outline icons (no material-icons-extended dependency). */
+/** Hand-drawn 24x24 icons (no icon library). Shapes are the maquette SVG paths (stroke 2, round caps). */
 object AppIcons {
-    private fun icon(name: String, block: PathBuilder.() -> Unit): ImageVector =
-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
-            path(
-                fill = null,
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 2f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-                pathBuilder = block,
-            )
-        }.build()
+    private fun build(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply(block).build()
 
-    val Home: ImageVector by lazy {
-        icon("Home") {
-            moveTo(3f, 11f); lineTo(12f, 4f); lineTo(21f, 11f)
-            moveTo(5f, 10f); lineTo(5f, 20f); lineTo(19f, 20f); lineTo(19f, 10f)
-            moveTo(10f, 20f); lineTo(10f, 14f); lineTo(14f, 14f); lineTo(14f, 20f)
+    /** Outline icon from SVG path data strings; [width] is the stroke width. */
+    private fun outline(name: String, vararg d: String, width: Float = 2f): ImageVector =
+        build(name) {
+            d.forEach {
+                addPath(
+                    pathData = addPathNodes(it),
+                    stroke = SolidColor(Color.Black),
+                    strokeLineWidth = width,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                )
+            }
+        }
+
+    val Check: ImageVector by lazy { outline("Check", "M5 12.5 9.5 17 19 7.5", width = 2.4f) }
+    val CheckCircle: ImageVector by lazy {
+        outline("CheckCircle", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0", "M8 12.5 10.8 15.3 16.5 9.5", width = 1.8f)
+    }
+    val Warning: ImageVector by lazy { outline("Warning", "M12 4 2.8 19.5h18.4z", "M12 10v4.5M12 17.2v.01") }
+    val Lock: ImageVector by lazy {
+        outline("Lock", "M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z", "M8 11V8a4 4 0 0 1 8 0v3")
+    }
+    val Refresh: ImageVector by lazy { outline("Refresh", "M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5") }
+    val MoreVert: ImageVector by lazy {
+        build("MoreVert") {
+            listOf(5.5f, 12f, 18.5f).forEach { cy ->
+                path(fill = SolidColor(Color.Black)) {
+                    moveTo(12f, cy - 1.8f)
+                    arcToRelative(1.8f, 1.8f, 0f, true, false, 0f, 3.6f)
+                    arcToRelative(1.8f, 1.8f, 0f, true, false, 0f, -3.6f)
+                    close()
+                }
+            }
         }
     }
-    val Chart: ImageVector by lazy {
-        icon("Chart") {
-            moveTo(4f, 4f); lineTo(4f, 20f); lineTo(20f, 20f)
-            moveTo(8f, 16f); lineTo(8f, 11f)
-            moveTo(12f, 16f); lineTo(12f, 7f)
-            moveTo(16f, 16f); lineTo(16f, 13f)
-        }
-    }
+    val Back: ImageVector by lazy { outline("Back", "M19 12H5m0 0 6-6m-6 6 6 6") }
+    val Home: ImageVector by lazy { outline("Home", "M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z") }
+    val Chart: ImageVector by lazy { outline("Chart", "M5 20v-8M12 20V4M19 20v-5") }
     val List: ImageVector by lazy {
-        icon("List") {
-            moveTo(9f, 6f); lineTo(20f, 6f)
-            moveTo(9f, 12f); lineTo(20f, 12f)
-            moveTo(9f, 18f); lineTo(20f, 18f)
-            moveTo(4f, 6f); lineTo(5f, 6f)
-            moveTo(4f, 12f); lineTo(5f, 12f)
-            moveTo(4f, 18f); lineTo(5f, 18f)
-        }
+        outline("List", "M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z", "M8 9h8M8 12h8M8 15h5")
     }
+    val Bulb: ImageVector by lazy {
+        outline("Bulb", "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z")
+    }
+    val Sensor: ImageVector by lazy { outline("Sensor", "M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z") }
+    val Plug: ImageVector by lazy { outline("Plug", "M12 3v8M6.5 6.8a8 8 0 1 0 11 0") }
     val Gear: ImageVector by lazy {
-        icon("Gear") {
-            // Hub circle
-            moveTo(15f, 12f)
-            arcTo(3f, 3f, 0f, true, true, 9f, 12f)
-            arcTo(3f, 3f, 0f, true, true, 15f, 12f)
-            // Teeth
-            moveTo(12f, 2.5f); lineTo(12f, 5f)
-            moveTo(12f, 19f); lineTo(12f, 21.5f)
-            moveTo(2.5f, 12f); lineTo(5f, 12f)
-            moveTo(19f, 12f); lineTo(21.5f, 12f)
-            moveTo(5.3f, 5.3f); lineTo(7.1f, 7.1f)
-            moveTo(16.9f, 16.9f); lineTo(18.7f, 18.7f)
-            moveTo(5.3f, 18.7f); lineTo(7.1f, 16.9f)
-            moveTo(16.9f, 7.1f); lineTo(18.7f, 5.3f)
-        }
+        outline(
+            "Gear",
+            "M15 12a3 3 0 1 0-6 0a3 3 0 1 0 6 0",
+            "M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8",
+        )
     }
-    val Wifi: ImageVector by lazy {
-        icon("Wifi") {
-            moveTo(2f, 9f); curveTo(7f, 4.5f, 17f, 4.5f, 22f, 9f)
-            moveTo(5f, 12.5f); curveTo(9f, 9f, 15f, 9f, 19f, 12.5f)
-            moveTo(8.5f, 16f); curveTo(10.5f, 14.3f, 13.5f, 14.3f, 15.5f, 16f)
-            moveTo(12f, 19.5f); lineTo(12f, 19.6f)
-        }
-    }
+    val Search: ImageVector by lazy { outline("Search", "M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0", "m16 16 4.5 4.5") }
     val Server: ImageVector by lazy {
-        icon("Server") {
-            moveTo(4f, 4f); lineTo(20f, 4f); lineTo(20f, 10f); lineTo(4f, 10f); close()
-            moveTo(4f, 14f); lineTo(20f, 14f); lineTo(20f, 20f); lineTo(4f, 20f); close()
-            moveTo(8f, 7f); lineTo(8.1f, 7f)
-            moveTo(8f, 17f); lineTo(8.1f, 17f)
-        }
+        outline(
+            "Server",
+            "M5 13h14a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z",
+            "M7 16.5h.01M11 16.5h.01M8 13V9M16 13V9",
+        )
     }
-    val Plug: ImageVector by lazy {
-        icon("Plug") {
-            moveTo(9f, 3f); lineTo(9f, 8f)
-            moveTo(15f, 3f); lineTo(15f, 8f)
-            moveTo(6f, 8f); lineTo(18f, 8f); lineTo(18f, 12f)
-            curveTo(18f, 15.3f, 15.3f, 18f, 12f, 18f)
-            curveTo(8.7f, 18f, 6f, 15.3f, 6f, 12f); close()
-            moveTo(12f, 18f); lineTo(12f, 22f)
-        }
+    val Wifi: ImageVector by lazy { outline("Wifi", "M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.7 16a5 5 0 0 1 6.6 0", "M12 19.3h.01") }
+    val Computer: ImageVector by lazy {
+        outline("Computer", "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M9 20h6M12 16v4")
     }
-    val Back: ImageVector by lazy {
-        icon("Back") {
-            moveTo(20f, 12f); lineTo(4f, 12f)
-            moveTo(10f, 6f); lineTo(4f, 12f); lineTo(10f, 18f)
-        }
-    }
-    val Search: ImageVector by lazy {
-        icon("Search") {
-            moveTo(17f, 10f)
-            arcTo(7f, 7f, 0f, true, true, 3f, 10f)
-            arcTo(7f, 7f, 0f, true, true, 17f, 10f)
-            moveTo(15f, 15f); lineTo(21f, 21f)
-        }
-    }
-    val VpnKey: ImageVector by lazy {
-        icon("VpnKey") {
-            moveTo(11f, 8f)
-            arcTo(4f, 4f, 0f, true, true, 3f, 8f)
-            arcTo(4f, 4f, 0f, true, true, 11f, 8f)
-            moveTo(10f, 11f); lineTo(21f, 22f)
-            moveTo(16f, 17f); lineTo(19f, 14f)
-            moveTo(13f, 14f); lineTo(16f, 11f)
-        }
-    }
+
+    /** v2 screens only (removed with them, B5). */
+    val VpnKey: ImageVector get() = Lock
 }

@@ -21,10 +21,10 @@ class FormatTest {
 
     @Test
     fun percentages_and_rates() {
-        assertEquals("99,8 %", formatPct(99.8))
-        assertEquals("94,2 %", formatPct(94.2))
+        assertEquals("99,8\u00A0%", formatPct(99.8))
+        assertEquals("94,2\u00A0%", formatPct(94.2))
         assertEquals("—", formatPct(null))
-        assertEquals("41 Mb/s", formatMbps(41.3))
+        assertEquals("41\u00A0Mb/s", formatMbps(41.3))
         assertEquals("—", formatMbps(null))
     }
 

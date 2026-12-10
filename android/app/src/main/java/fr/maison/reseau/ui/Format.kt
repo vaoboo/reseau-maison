@@ -27,10 +27,10 @@ fun formatDuration(seconds: Long): String {
 fun formatDuration(seconds: Int): String = formatDuration(seconds.toLong())
 
 fun formatPct(value: Double?): String =
-    if (value == null) DASH else String.format(Locale.FRANCE, "%.1f %%", value)
+    if (value == null) DASH else String.format(Locale.FRANCE, "%.1f\u00A0%%", value)
 
 fun formatMbps(value: Double?): String =
-    if (value == null) DASH else String.format(Locale.FRANCE, "%.0f Mb/s", value)
+    if (value == null) DASH else String.format(Locale.FRANCE, "%.0f\u00A0Mb/s", value)
 
 /** "11:04" today, "hier 23:10" yesterday, "dd/MM HH:mm" otherwise; "—" when unparseable. */
 fun formatSince(iso: String, zone: ZoneId, today: LocalDate): String {

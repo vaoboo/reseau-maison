@@ -1,0 +1,257 @@
+package fr.maison.reseau.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import fr.maison.reseau.ThemeMode
+
+enum class StatusLevel { Ok, Error, Unknown }
+
+private fun AppColors.container(level: StatusLevel) = when (level) {
+    StatusLevel.Ok -> okContainer
+    StatusLevel.Error -> errorContainer
+    StatusLevel.Unknown -> neutralChip
+}
+
+private fun AppColors.onContainer(level: StatusLevel) = when (level) {
+    StatusLevel.Ok -> onOkContainer
+    StatusLevel.Error -> onErrorContainer
+    StatusLevel.Unknown -> onSurfaceVariant
+}
+
+private fun text(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color) =
+    TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, color = color)
+
+/** Card: surface, 1 dp outlineCard border, radius 24. The 16 dp side margin is the caller's. */
+@Composable
+fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val c = LocalAppColors.current
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        modifier.clip(shape).background(c.surface, shape).border(1.dp, c.outlineCard, shape),
+        content = content,
+    )
+}
+
+/** Status banner (radius 28, icon 44, title 28/36); [content] goes under the text block. */
+@Composable
+fun StatusBanner(
+    level: StatusLevel,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit = {},
+) {
+    val c = LocalAppColors.current
+    val fg = c.onContainer(level)
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.container(level)).padding(horizontal = 24.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Icon(if (level == StatusLevel.Ok) AppIcons.CheckCircle else AppIcons.Warning, null, Modifier.size(44.dp), tint = fg)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = text(28, 36, color = fg))
+                Text(subtitle, style = text(14, 20, color = fg))
+            }
+        }
+        content()
+    }
+}
+
+/** State pill: height 32, radius 8; check icon when Ok, warning when Error. */
+@Composable
+fun StatusChip(level: StatusLevel, text: String, modifier: Modifier = Modifier) {
+    val c = LocalAppColors.current
+    val fg = c.onContainer(level)
+    val icon = when (level) {
+        StatusLevel.Ok -> AppIcons.Check
+        StatusLevel.Error -> AppIcons.Warning
+        StatusLevel.Unknown -> null
+    }
+    Row(
+        modifier.height(32.dp).clip(RoundedCornerShape(8.dp)).background(c.container(level))
+            .padding(start = if (icon != null) 8.dp else 10.dp, end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = fg)
+        Text(text, style = text(13, 16, FontWeight.Medium, fg))
+    }
+}
+
+/** Round icon badge (40 for rows, 36 for outages). */
+@Composable
+fun IconBadge(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp,
+    tint: Color = LocalAppColors.current.primary,
+    background: Color = LocalAppColors.current.primaryContainer,
+) {
+    Box(modifier.size(size).clip(CircleShape).background(background), contentAlignment = Alignment.Center) {
+        Icon(icon, null, Modifier.size(if (size >= 40.dp) 22.dp else 20.dp), tint = tint)
+    }
+}
+
+/** List row (68 components, 64 entities, 56 outages): leading slot, title 16/24, subtitle 14/20, trailing slot. */
+@Composable
+fun ListRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    height: Dp = 68.dp,
+    subtitle: String? = null,
+    subtitleColor: Color = LocalAppColors.current.onSurfaceVariant,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val c = LocalAppColors.current
+    Row(
+        modifier.fillMaxWidth().height(height).let { if (onClick != null) it.clickable(onClick = onClick) else it }
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        leading?.invoke()
+        Column(Modifier.weight(1f)) {
+            Text(title, style = text(16, 24, color = c.onSurface), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, style = text(14, 20, color = subtitleColor), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        trailing?.invoke()
+    }
+}
+
+/** Day strip: [days] bars (60), full height 24 in okBar, half height 12 in error for the indexes in [down]. */
+@Composable
+fun DayStrip(days: Int, down: Set<Int>, modifier: Modifier = Modifier) {
+    val c = LocalAppColors.current
+    Canvas(modifier.fillMaxWidth().height(24.dp)) {
+        val gap = 2.dp.toPx()
+        val w = (size.width - gap * (days - 1)) / days
+        val radius = CornerRadius(2.dp.toPx())
+        for (i in 0 until days) {
+            val isDown = i in down
+            val h = if (isDown) 12.dp.toPx() else 24.dp.toPx()
+            drawRoundRect(
+                color = if (isDown) c.error else c.okBar,
+                topLeft = Offset(i * (w + gap), size.height - h),
+                size = Size(w, h),
+                cornerRadius = radius,
+            )
+        }
+    }
+}
+
+/** Top bar, 64 dp: title 22/28 plus [actions] on the right; with [onBack] a 48 dp back button leads. */
+@Composable
+fun TopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    val c = LocalAppColors.current
+    Row(
+        modifier.fillMaxWidth().height(64.dp).padding(start = if (onBack != null) 4.dp else 24.dp, end = if (onBack != null) 16.dp else 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (onBack != null) {
+            IconButton(onBack, Modifier.size(48.dp)) { Icon(AppIcons.Back, "Retour", tint = c.onSurface) }
+        }
+        Text(title, Modifier.weight(1f), style = text(22, 28, color = c.onSurface), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        actions()
+    }
+}
+
+/** 48 dp icon button for [TopBar] actions. */
+@Composable
+fun TopBarAction(icon: ImageVector, description: String, onClick: () -> Unit) {
+    IconButton(onClick, Modifier.size(48.dp)) { Icon(icon, description, tint = LocalAppColors.current.onSurfaceVariant) }
+}
+
+@Composable
+private fun PreviewBoth(content: @Composable () -> Unit) {
+    listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
+        AppTheme(mode) {
+            Column(Modifier.background(LocalAppColors.current.background).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                content()
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AppCardPreview() = PreviewBoth { AppCard { ListRow("Freebox", subtitle = "42 Mb/s") } }
+
+@Preview(showBackground = true)
+@Composable
+private fun StatusBannerPreview() = PreviewBoth {
+    StatusBanner(StatusLevel.Ok, "Tout est en ligne", "4 composants")
+    StatusBanner(StatusLevel.Error, "Indisponible", "depuis 11:04")
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun StatusChipPreview() = PreviewBoth {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        StatusChip(StatusLevel.Ok, "En ligne")
+        StatusChip(StatusLevel.Error, "Hors ligne")
+        StatusChip(StatusLevel.Unknown, "Inconnu")
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun IconBadgePreview() = PreviewBoth { IconBadge(AppIcons.Wifi) }
+
+@Preview(showBackground = true)
+@Composable
+private fun ListRowPreview() = PreviewBoth {
+    ListRow("Freebox", subtitle = "42 Mb/s", leading = { IconBadge(AppIcons.Wifi) }, trailing = { StatusChip(StatusLevel.Ok, "En ligne") })
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DayStripPreview() = PreviewBoth { DayStrip(60, setOf(10, 11, 40)) }
+
+@Preview(showBackground = true)
+@Composable
+private fun TopBarPreview() = PreviewBoth {
+    TopBar("VaoHome") { TopBarAction(AppIcons.Refresh, "Actualiser") {}; TopBarAction(AppIcons.MoreVert, "Plus d'options") {} }
+    TopBar("Prise du bureau", onBack = {})
+}
