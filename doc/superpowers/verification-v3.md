@@ -44,7 +44,7 @@ Contrôles communs à tous les écrans, à faire en clair puis en sombre (Régla
 - [ ] Apparence : carte « Thème » avec icône lune et la valeur actuelle en sous-titre ; sélecteur Système / Clair / Sombre, coche sur le choix actif ; un appui change le thème tout de suite et le choix survit à un redémarrage de l'application.
 - [ ] Connexion à l'agent : une adresse invalide affiche l'erreur ; l'adresse d'exemple est 192.0.2.10 ; le jeton est masqué ; Enregistrer ramène à l'écran d'origine.
 - [ ] À propos : « Version 3.0 ».
-- [ ] Premier lancement (données de l'application effacées) : Réglages s'ouvre sans flèche Retour et le geste Retour ne fait rien.
+- [ ] Premier lancement (données de l'application effacées) : Réglages s'ouvre sans flèche Retour et le geste Retour quitte l'application sans mener à l'Accueil.
 
 ## Icône
 
