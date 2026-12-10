@@ -42,7 +42,27 @@ object StatusColors {
     val WarnContainer = Color(0xFFFEEFC3)
     val BadContainer = Color(0xFFFAD2CF)
     val UnknownContainer = Color(0xFFE3E8EF)
+
+    // Variantes sombres des conteneurs.
+    val GoodContainerDark = Color(0xFF0F3D1C)
+    val WarnContainerDark = Color(0xFF4A3A00)
+    val BadContainerDark = Color(0xFF5C1A15)
+    val UnknownContainerDark = Color(0xFF2E3238)
 }
+
+@Composable
+fun Thresholds.Level.containerColor(): Color {
+    val dark = isSystemInDarkTheme()
+    return when (this) {
+        Thresholds.Level.Good -> if (dark) StatusColors.GoodContainerDark else StatusColors.GoodContainer
+        Thresholds.Level.Warn -> if (dark) StatusColors.WarnContainerDark else StatusColors.WarnContainer
+        Thresholds.Level.Bad -> if (dark) StatusColors.BadContainerDark else StatusColors.BadContainer
+        Thresholds.Level.Unknown -> if (dark) StatusColors.UnknownContainerDark else StatusColors.UnknownContainer
+    }
+}
+
+@Composable
+fun onContainerColor(): Color = if (isSystemInDarkTheme()) Color(0xFFE6E6E6) else Color(0xFF1F1F1F)
 
 fun Thresholds.Level.color(): Color = when (this) {
     Thresholds.Level.Good -> StatusColors.Good
