@@ -128,6 +128,7 @@ Titre de page « Statistiques », puis :
 Règles de calcul côté application :
 
 - Le nombre de barres de la bande suit la période (7, 30 ou 60), toujours remplissant toute la largeur de la carte.
+- Les trois dates sous l'axe sont le premier jour de la période, le jour du milieu et le dernier jour (60 jours finissant le 10 déc. : 12 oct., 11 nov., 10 déc. ; la maquette montre 11 oct. à titre d'exemple). L'échelle haute est le maximum arrondi à son premier chiffre (58 donne 60 Mb/s). Un jour compte comme coupure dès que sa disponibilité est sous 100 %, un jour sans mesure est gris.
 - Le graphique est dessiné au Canvas Compose à partir de `speeds.daily[].rate_down_mbps.avg` de /stats/box (une moyenne par jour) ; Moyenne, Minimum et Maximum viennent de speeds.summary ; les jours sans mesure créent un trou dans la ligne.
 - Format des nombres : virgule décimale, espace insécable avant % et avant l'unité (« 99,8 % », « 41 Mb/s ») ; durées « 1 h 50 », « 25 min », « 3 j 12 h » ; dates courtes françaises (« 10 déc. »), jour découpé en heure de Paris.
 - Couleur du pourcentage d'un composant : normale au-dessus de 99,0 %, `error` en dessous de 95,0 %, texte d'avertissement entre les deux.

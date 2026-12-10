@@ -34,4 +34,13 @@ class FormatTest {
         assertEquals("hier 23:10", formatSince("2026-12-09T22:10:00Z", paris, today))
         assertEquals("—", formatSince("garbage", paris, today))
     }
+
+    @Test
+    fun short_dates_and_outage_notes() {
+        assertEquals("10 déc.", formatShortDate(LocalDate.of(2026, 12, 10)))
+        assertEquals("1 mars", formatShortDate(LocalDate.of(2026, 3, 1)))
+        assertEquals("2 coupures · la plus longue : 1 h 50", outageNote(2, 6600))
+        assertEquals("1 coupure · 1 h 20", outageNote(1, 4800))
+        assertEquals("Aucune coupure", outageNote(0, 0))
+    }
 }

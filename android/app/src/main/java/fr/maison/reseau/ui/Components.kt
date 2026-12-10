@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -28,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -154,9 +157,12 @@ fun ListRow(
     }
 }
 
-/** Day strip: [days] bars (60), full height 24 in okBar, half height 12 in error for the indexes in [down]. */
+/**
+ * Day strip: [days] bars filling the width, full height 24 in okBar, half height 12 in error for the indexes
+ * in [down]; the indexes in [unknown] (no measure) are full height in neutralChip.
+ */
 @Composable
-fun DayStrip(days: Int, down: Set<Int>, modifier: Modifier = Modifier) {
+fun DayStrip(days: Int, down: Set<Int>, modifier: Modifier = Modifier, unknown: Set<Int> = emptySet()) {
     val c = LocalAppColors.current
     Canvas(modifier.fillMaxWidth().height(24.dp)) {
         val gap = 2.dp.toPx()
@@ -166,11 +172,34 @@ fun DayStrip(days: Int, down: Set<Int>, modifier: Modifier = Modifier) {
             val isDown = i in down
             val h = if (isDown) 12.dp.toPx() else 24.dp.toPx()
             drawRoundRect(
-                color = if (isDown) c.error else c.okBar,
+                color = if (isDown) c.error else if (i in unknown) c.neutralChip else c.okBar,
                 topLeft = Offset(i * (w + gap), size.height - h),
                 size = Size(w, h),
                 cornerRadius = radius,
             )
+        }
+    }
+}
+
+/** Period selector: height 40, radius 20, outline border; the active segment has a check on primaryContainer. */
+@Composable
+fun SegmentedSelector(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val c = LocalAppColors.current
+    val shape = RoundedCornerShape(20.dp)
+    Row(modifier.fillMaxWidth().height(40.dp).clip(shape).border(1.dp, c.outline, shape)) {
+        options.forEachIndexed { i, label ->
+            val active = i == selected
+            if (i > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(c.outline))
+            Row(
+                Modifier.weight(1f).fillMaxHeight()
+                    .background(if (active) c.primaryContainer else Color.Transparent)
+                    .clickable(role = Role.RadioButton, onClick = { onSelect(i) }),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            ) {
+                if (active) Icon(AppIcons.Check, null, Modifier.size(16.dp), tint = c.onPrimaryContainer)
+                Text(label, style = text(14, 20, FontWeight.Medium, if (active) c.onPrimaryContainer else c.onSurface))
+            }
         }
     }
 }

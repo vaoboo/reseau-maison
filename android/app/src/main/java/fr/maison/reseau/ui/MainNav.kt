@@ -49,7 +49,6 @@ import fr.maison.reseau.MainViewModel
 import fr.maison.reseau.R
 import fr.maison.reseau.SettingsScreen
 import fr.maison.reseau.SettingsStore
-import fr.maison.reseau.StatsScreen
 import fr.maison.reseau.StatsViewModel
 import fr.maison.reseau.isUnavailable
 import java.time.Clock
@@ -132,7 +131,7 @@ fun MainNav(store: SettingsStore) {
                         statsState,
                         period,
                         onSelectPeriod = { statsVm.selectPeriod(it) },
-                        onRetry = { statsVm.refresh() },
+                        onRefresh = { statsVm.refresh() },
                         onOpenSettings = ::openSettings,
                     )
                 }

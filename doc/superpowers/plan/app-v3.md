@@ -32,7 +32,7 @@ Chemins sous `app/src/main/java/fr/maison/reseau/` sauf mention contraire.
 | `res/values/strings.xml`, `app/build.gradle.kts` | modifier : nom « Réseau maison », version 3.0 / 3 | V3-3 |
 | `ui/MainNav.kt` | créer : barre du bas, `Screen`, routage | V3-4 |
 | `ui/HomeScreen.kt` | créer : Accueil, `HomeBanner` | V3-5 |
-| `ui/StatsScreen.kt`, `ui/SpeedChart.kt`, `ui/DailyStrip.kt` | créer : Statistiques | V3-6 |
+| `ui/StatsScreen.kt`, `ui/SpeedChart.kt`, `ui/ChartGeometry.kt` | créer : Statistiques (la bande de jours est `DayStrip` de `ui/Components.kt`, pas de `ui/DailyStrip.kt`) | V3-6 |
 | `ui/EntitiesScreen.kt` | créer : liste, recherche, filtres | V3-7 |
 | `ui/EntityDetailScreen.kt` | créer : Détail | V3-8 |
 | `ui/SettingsScreen.kt` | créer ou modifier : Réglages et Apparence | V3-9 |
@@ -78,8 +78,8 @@ Prérequis : T3, T4, T5 du plan v2 faites (modèles, `ApiClient`, `Format.kt`, `
 
 ### V3-6 : Statistiques
 
-- [ ] Test d'abord pour la géométrie du graphique : points répartis sur la largeur, trous pour les jours sans mesure, échelle haute arrondie (60 Mb/s pour un maximum de 58).
-- [ ] `StatsScreen` : sélecteur 7 / 30 / 60 jours, carte « Vitesse descendante » avec pastille de disponibilité et trois chiffres, carte « Disponibilité, jour par jour » avec une bande par composant et la note de coupures. États chargement, erreur, non autorisé comme dans le plan v2.
+- [x] Test d'abord pour la géométrie du graphique : points répartis sur la largeur, trous pour les jours sans mesure, échelle haute arrondie (60 Mb/s pour un maximum de 58).
+- [x] `StatsScreen` : sélecteur 7 / 30 / 60 jours, carte « Vitesse descendante » avec pastille de disponibilité et trois chiffres, carte « Disponibilité, jour par jour » avec une bande par composant et la note de coupures. États chargement, erreur, non autorisé comme dans le plan v2.
 
 ### V3-7 : Entités
 

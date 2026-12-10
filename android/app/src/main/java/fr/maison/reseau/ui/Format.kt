@@ -41,3 +41,15 @@ fun formatSince(iso: String, zone: ZoneId, today: LocalDate): String {
         else -> local.format(DAY_MONTH_HOUR_MINUTE)
     }
 }
+
+private val SHORT_MONTHS = listOf("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.")
+
+/** "10 déc.", "1 mars". */
+fun formatShortDate(date: LocalDate): String = "${date.dayOfMonth} ${SHORT_MONTHS[date.monthValue - 1]}"
+
+/** "2 coupures · la plus longue : 1 h 50", "1 coupure · 1 h 20", "Aucune coupure". */
+fun outageNote(count: Int, longestSeconds: Long): String = when (count) {
+    0 -> "Aucune coupure"
+    1 -> "1 coupure · ${formatDuration(longestSeconds)}"
+    else -> "$count coupures · la plus longue : ${formatDuration(longestSeconds)}"
+}

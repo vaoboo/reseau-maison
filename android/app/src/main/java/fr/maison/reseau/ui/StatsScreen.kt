@@ -1,0 +1,214 @@
+package fr.maison.reseau.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import fr.maison.reseau.BoxStats
+import fr.maison.reseau.ComponentStats
+import fr.maison.reseau.R
+import fr.maison.reseau.StatsUiState
+import java.time.LocalDate
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color) =
+    TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, color = color)
+
+/** Statistics tab. [onRefresh] (retry, pull-to-refresh) returns the load so the pull indicator can follow it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StatsScreen(
+    state: StatsUiState,
+    selectedPeriod: Int,
+    onSelectPeriod: (Int) -> Unit,
+    onRefresh: () -> Job,
+    onOpenSettings: () -> Unit,
+) {
+    val c = LocalAppColors.current
+    val scope = rememberCoroutineScope()
+    var refreshing by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding()) {
+        TopBar(stringResource(R.string.tab_stats))
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { scope.launch { refreshing = true; onRefresh().join(); refreshing = false } },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 0.dp)) {
+                SegmentedSelector(
+                    Thresholds.PERIODS.map { stringResource(R.string.stats_period_days, it) },
+                    Thresholds.PERIODS.indexOf(selectedPeriod),
+                    { onSelectPeriod(Thresholds.PERIODS[it]) },
+                )
+                Column(Modifier.padding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    when (state) {
+                        StatsUiState.Loading -> {
+                            LoadingCard(stringResource(R.string.stats_speed_title))
+                            LoadingCard(stringResource(R.string.stats_availability_title))
+                        }
+                        StatsUiState.Unavailable -> Message(stringResource(R.string.stats_agent_outdated))
+                        StatsUiState.Unauthorized -> {
+                            Message(stringResource(R.string.main_unauthorized), c.error)
+                            Button(onClick = onOpenSettings) { Text(stringResource(R.string.stats_unauthorized_settings)) }
+                        }
+                        is StatsUiState.Unreachable -> {
+                            Message(stringResource(R.string.stats_load_error))
+                            Button(onClick = { onRefresh() }) { Text(stringResource(R.string.stats_retry)) }
+                        }
+                        is StatsUiState.Data -> StatsContent(state)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Message(text: String, color: Color = LocalAppColors.current.onSurface) {
+    Text(text, Modifier.padding(horizontal = 8.dp, vertical = 12.dp), style = style(16, 24, color = color))
+}
+
+@Composable
+private fun CardTitle(text: String) {
+    Text(text, style = style(14, 20, FontWeight.Medium, LocalAppColors.current.onSurfaceVariant))
+}
+
+@Composable
+private fun LoadingCard(title: String) {
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CardTitle(title)
+            Box(Modifier.fillMaxWidth().height(96.dp), Alignment.Center) { CircularProgressIndicator() }
+        }
+    }
+}
+
+@Composable
+private fun StatsContent(data: StatsUiState.Data) {
+    val empty = data.components.components.all { it.availabilityPct == null } && data.box.speeds.daily.isEmpty()
+    if (empty) {
+        Message(stringResource(R.string.stats_empty))
+        return
+    }
+    val end = ChartGeometry.parisDate(data.components.generatedAt) ?: LocalDate.now()
+    SpeedCard(data.box, data.period, end)
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CardTitle(stringResource(R.string.stats_availability_title))
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                data.components.components.forEach { ComponentStrip(it, data.period, end) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpeedCard(box: BoxStats, days: Int, end: LocalDate) {
+    val c = LocalAppColors.current
+    val summary = box.speeds.summary?.rateDown
+    val values = ChartGeometry.dailyAverages(box.speeds.daily, days, end)
+    val top = ChartGeometry.axisTop(values.filterNotNull().maxOrNull())
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                CardTitle(stringResource(R.string.stats_speed_title))
+                box.availability?.availabilityPct?.let {
+                    Box(
+                        Modifier.height(28.dp).clip(RoundedCornerShape(8.dp)).background(c.primaryContainer).padding(horizontal = 10.dp),
+                        Alignment.Center,
+                    ) {
+                        Text(
+                            stringResource(R.string.stats_pill_available, formatPct(it)),
+                            style = style(12, 16, FontWeight.Medium, c.onPrimaryContainer),
+                        )
+                    }
+                }
+            }
+            SpeedChart(
+                values,
+                top,
+                formatMbps(top),
+                ChartGeometry.axisDates(end, days).map(::formatShortDate),
+                stringResource(R.string.stats_chart_description, days),
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Figure(stringResource(R.string.stats_average), formatMbps(summary?.avg), Modifier.weight(1f))
+                Figure(stringResource(R.string.stats_minimum), formatMbps(summary?.min), Modifier.weight(1f))
+                Figure(stringResource(R.string.stats_maximum), formatMbps(summary?.max), Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Figure(label: String, value: String, modifier: Modifier) {
+    val c = LocalAppColors.current
+    Column(modifier) {
+        Text(label, style = style(12, 16, color = c.onSurfaceVariant))
+        Text(value, style = style(18, 24, color = c.onSurface))
+    }
+}
+
+/** Normal above 99,0 %, error under 95,0 %, a warning tone in between. */
+@Composable
+private fun pctColor(pct: Double?): Color {
+    val c = LocalAppColors.current
+    return when (Thresholds.level(pct)) {
+        Thresholds.Level.Warn -> if (c === DarkColors) Color(0xFFFDD663) else Color(0xFF8A5A00)
+        Thresholds.Level.Bad -> c.error
+        else -> c.onSurface
+    }
+}
+
+@Composable
+private fun ComponentStrip(comp: ComponentStats, days: Int, end: LocalDate) {
+    val c = LocalAppColors.current
+    val name = when (comp.id) {
+        "freebox" -> stringResource(R.string.component_freebox)
+        "home_assistant" -> stringResource(R.string.component_home_assistant)
+        "tapo" -> stringResource(R.string.component_tapo)
+        else -> comp.label.ifBlank { comp.id }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(name, style = style(14, 20, color = c.onSurface))
+            Text(formatPct(comp.availabilityPct), style = style(14, 20, FontWeight.Medium, pctColor(comp.availabilityPct)))
+        }
+        DayStrip(
+            days,
+            ChartGeometry.downDays(comp.daily, days, end),
+            unknown = ChartGeometry.unknownDays(comp.daily, days, end),
+        )
+        Text(outageNote(comp.outageCount, comp.longestOutageS), style = style(12, 16, color = c.onSurfaceVariant))
+    }
+}

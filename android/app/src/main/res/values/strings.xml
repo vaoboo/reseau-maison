@@ -71,29 +71,21 @@
         <item quantity="one">%1$d composant hors ligne</item>
         <item quantity="other">%1$d composants hors ligne</item>
     </plurals>
-    <string name="stats_period_days">%1$d j</string>
-    <string name="stats_speed_title">Débit</string>
-    <string name="stats_speed_current">Débit en cours</string>
-    <string name="stats_speed_line">Débit de la ligne</string>
-    <string name="stats_observed">Mesures disponibles sur %1$s de la période</string>
-    <string name="stats_outages_line">%1$s, la plus longue %2$s</string>
-    <string name="stats_no_outage">Aucune coupure</string>
+    <string name="stats_period_days">%1$d jours</string>
+    <string name="stats_speed_title">Vitesse descendante</string>
+    <string name="stats_pill_available">%1$s disponible</string>
+    <string name="stats_chart_description">Courbe de la vitesse moyenne par jour sur %1$d jours</string>
+    <string name="stats_average">Moyenne</string>
+    <string name="stats_minimum">Minimum</string>
+    <string name="stats_maximum">Maximum</string>
+    <string name="stats_availability_title">Disponibilité, jour par jour</string>
+    <string name="stats_load_error">Impossible de charger les statistiques</string>
     <string name="stats_empty">Pas encore de mesures</string>
     <string name="stats_agent_outdated">Statistiques indisponibles : l\'agent doit être mis à jour</string>
-    <string name="stats_unreachable">Agent injoignable : dernières données connues</string>
     <string name="stats_unauthorized_settings">Ouvrir les réglages</string>
     <string name="stats_retry">Réessayer</string>
-    <string name="stats_strip_description">%1$s, %2$s</string>
-    <plurals name="stats_outage_count">
-        <item quantity="one">%1$d coupure</item>
-        <item quantity="other">%1$d coupures</item>
-    </plurals>
     <plurals name="entity_outage_count">
         <item quantity="one">%1$d coupure</item>
         <item quantity="other">%1$d coupures</item>
-    </plurals>
-    <plurals name="stats_days_without_outage">
-        <item quantity="one">%1$d jour sans panne</item>
-        <item quantity="other">%1$d jours sans panne</item>
     </plurals>
 </resources>
