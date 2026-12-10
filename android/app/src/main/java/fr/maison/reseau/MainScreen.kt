@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -92,7 +93,7 @@ fun MainScreen(
     val vpn = remember(context) { VpnState(ConnectivityVpnProbe(context)) }
     val vpnActive = remember(now) { vpn.active }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Header(vpnActive, onOpenSettings)
         when (val s = state) {
             MainUiState.Loading -> Text(stringResource(R.string.main_loading))
@@ -218,7 +219,7 @@ private fun ComponentCard(c: ComponentStatus, appearance: RowAppearance, now: In
         RowDot.Red -> StatusColors.Bad
         RowDot.Grey -> StatusColors.Unknown
     }
-    val ago = parseInstantOrNull(c.checkedAt)?.let { formatDuration(Duration.between(it, now).seconds) }
+    val ago = parseInstantOrNull(c.checkedAt)?.let { formatDuration(Duration.between(it, now).seconds.coerceAtLeast(0)) }
     Card(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .alpha(if (appearance.grey) 0.6f else 1f),

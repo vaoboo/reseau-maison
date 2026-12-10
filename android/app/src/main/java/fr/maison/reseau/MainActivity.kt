@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -83,57 +84,60 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                 ) { outerPadding ->
-                // Inner screens bring their own top bars and insets: only the bottom bar offset is applied here.
-                Box(Modifier.fillMaxSize().padding(bottom = outerPadding.calculateBottomPadding())) {
-                when (screen) {
-                    Screen.Settings -> SettingsScreen(url, token) { newUrl, newToken ->
-                        store.baseUrl = newUrl
-                        store.token = newToken
-                        url = newUrl
-                        token = newToken
-                        if (newUrl.isNotBlank() && newToken.isNotBlank()) screen = Screen.Main
-                    }
-                    Screen.Main -> {
-                        // Key on credentials so saving new settings rebuilds the ViewModel and its AgentApi.
-                        val vm: MainViewModel = viewModel(
-                            key = "main:$url:$token",
-                            factory = MainViewModel.Factory(AgentApi(url, token), Clock.systemUTC()),
+                    // Inner screens bring their own top bars and insets: only the bottom bar offset is applied here.
+                    Box(Modifier.fillMaxSize().padding(bottom = outerPadding.calculateBottomPadding())) {
+                        when (screen) {
+                            Screen.Settings -> SettingsScreen(url, token) { newUrl, newToken ->
+                                store.baseUrl = newUrl
+                                store.token = newToken
+                                url = newUrl
+                                token = newToken
+                                if (newUrl.isNotBlank() && newToken.isNotBlank()) screen = Screen.Main
+                            }
+                            Screen.Main -> {
+                                // Key on credentials so saving new settings rebuilds the ViewModel and its AgentApi.
+                                val vm: MainViewModel = viewModel(
+                                    key = "main:$url:$token",
+                                    factory = MainViewModel.Factory(AgentApi(url, token), Clock.systemUTC()),
+                                )
+                                val statsVm: StatsViewModel = viewModel(
+                                    key = "stats:$url:$token",
+                                    factory = StatsViewModel.Factory(AgentApi(url, token)),
+                                )
+                                MainScreen(
+                                    vm,
+                                    statsVm,
+                                    onOpenSettings = { screen = Screen.Settings },
+                                    onOpenEntities = {
+                                        entitiesOpening++
+                                        screen = Screen.Entities
+                                    },
+                                )
+                            }
+                            Screen.Stats -> Text(
+                            stringResource(R.string.tab_stats),
+                            Modifier.statusBarsPadding().padding(16.dp),
                         )
-                        val statsVm: StatsViewModel = viewModel(
-                            key = "stats:$url:$token",
-                            factory = StatsViewModel.Factory(AgentApi(url, token)),
-                        )
-                        MainScreen(
-                            vm,
-                            statsVm,
-                            onOpenSettings = { screen = Screen.Settings },
-                            onOpenEntities = {
-                                entitiesOpening++
-                                screen = Screen.Entities
-                            },
-                        )
-                    }
-                    Screen.Stats -> Text(stringResource(R.string.tab_stats), Modifier.padding(16.dp))
-                    Screen.Entities, Screen.EntityDetail -> {
-                        val vm: EntityListViewModel = viewModel(
-                            key = "entities:$url:$token",
-                            factory = EntityListViewModel.Factory(AgentApi(url, token)),
-                        )
-                        val listState by vm.state.collectAsStateWithLifecycle()
-                        val e = (listState as? EntityListState.Data)?.entities?.firstOrNull { it.entityId == selectedId }
-                        if (screen == Screen.EntityDetail && e != null) {
-                            EntityDetailScreen(e) { screen = Screen.Entities }
-                        } else {
-                            EntityListScreen(
-                                vm,
-                                entitiesOpening,
-                                onBack = { screen = Screen.Main },
-                                onOpenEntity = { selectedId = it.entityId; screen = Screen.EntityDetail },
-                            )
+                            Screen.Entities, Screen.EntityDetail -> {
+                                val vm: EntityListViewModel = viewModel(
+                                    key = "entities:$url:$token",
+                                    factory = EntityListViewModel.Factory(AgentApi(url, token)),
+                                )
+                                val listState by vm.state.collectAsStateWithLifecycle()
+                                val e = (listState as? EntityListState.Data)?.entities?.firstOrNull { it.entityId == selectedId }
+                                if (screen == Screen.EntityDetail && e != null) {
+                                    EntityDetailScreen(e) { screen = Screen.Entities }
+                                } else {
+                                    EntityListScreen(
+                                        vm,
+                                        entitiesOpening,
+                                        onBack = { screen = Screen.Main },
+                                        onOpenEntity = { selectedId = it.entityId; screen = Screen.EntityDetail },
+                                    )
+                                }
+                            }
                         }
                     }
-                }
-                }
                 }
             }
         }
