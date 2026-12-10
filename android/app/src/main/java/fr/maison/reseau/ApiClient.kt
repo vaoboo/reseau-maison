@@ -52,11 +52,19 @@ sealed interface ApiResult<out T> {
     data object HaUnavailable : ApiResult<Nothing>
 }
 
+/** The stats endpoints used by [StatsViewModel] (faked in tests). */
+interface StatsSource {
+    suspend fun statsComponents(days: Int): ApiResult<ComponentsStats>
+    suspend fun statsBox(days: Int): ApiResult<BoxStats>
+    suspend fun statsEntities(days: Int, limit: Int = 500, offset: Int = 0): ApiResult<EntitiesStats>
+    suspend fun statsEntity(entityId: String, days: Int): ApiResult<EntityDetailStats>
+}
+
 class AgentApi(
     baseUrl: String,
     private val token: String,
     private val client: OkHttpClient = defaultClient(),
-) {
+) : StatsSource {
     private val base = baseUrl.trim().trimEnd('/')
 
     suspend fun status(): ApiResult<StatusResponse> =
@@ -76,13 +84,13 @@ class AgentApi(
         }
     }
 
-    suspend fun statsComponents(days: Int): ApiResult<ComponentsStats> =
+    override suspend fun statsComponents(days: Int): ApiResult<ComponentsStats> =
         get("/stats/components?days=$days", ComponentsStats.serializer(), client, unavailableOn503 = false)
 
-    suspend fun statsBox(days: Int): ApiResult<BoxStats> =
+    override suspend fun statsBox(days: Int): ApiResult<BoxStats> =
         get("/stats/box?days=$days", BoxStats.serializer(), client, unavailableOn503 = false)
 
-    suspend fun statsEntities(days: Int, limit: Int = 500, offset: Int = 0): ApiResult<EntitiesStats> =
+    override suspend fun statsEntities(days: Int, limit: Int, offset: Int): ApiResult<EntitiesStats> =
         get(
             "/stats/entities?days=$days&limit=$limit&offset=$offset",
             EntitiesStats.serializer(),
@@ -91,7 +99,7 @@ class AgentApi(
             unavailableOn503 = false,
         )
 
-    suspend fun statsEntity(entityId: String, days: Int): ApiResult<EntityDetailStats> =
+    override suspend fun statsEntity(entityId: String, days: Int): ApiResult<EntityDetailStats> =
         get(
             "/stats/entities/{id}?days=$days",
             EntityDetailStats.serializer(),

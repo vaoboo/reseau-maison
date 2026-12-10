@@ -1,0 +1,82 @@
+package fr.maison.reseau
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import fr.maison.reseau.ui.Thresholds
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+sealed interface StatsUiState {
+    data object Loading : StatsUiState
+    data class Data(val period: Int, val components: ComponentsStats, val box: BoxStats) : StatsUiState
+    data class Unreachable(val lastKnown: Data?) : StatsUiState
+    data object Unavailable : StatsUiState   // agent without /stats (404)
+    data object Unauthorized : StatsUiState
+}
+
+data class HomeKpis(val boxAvailability30: Double?, val avgDownMbps7: Double?)
+
+class StatsViewModel(private val api: StatsSource) : ViewModel() {
+    private val _uiState = MutableStateFlow<StatsUiState>(StatsUiState.Loading)
+    val uiState: StateFlow<StatsUiState> = _uiState.asStateFlow()
+
+    private val _homeKpis = MutableStateFlow<HomeKpis?>(null)
+    val homeKpis: StateFlow<HomeKpis?> = _homeKpis.asStateFlow()
+
+    private var period = Thresholds.DEFAULT_PERIOD
+    private var lastKnown: StatsUiState.Data? = null
+    private var refreshJob: Job? = null
+
+    /** Serialized: while a refresh is in flight, callers get that same job. */
+    fun refresh(): Job {
+        refreshJob?.takeIf { it.isActive }?.let { return it }
+        return viewModelScope.launch { doRefresh() }.also { refreshJob = it }
+    }
+
+    /** Ignores periods outside [Thresholds.PERIODS]; keeps the old content while loading. */
+    fun selectPeriod(days: Int): Job? {
+        if (days !in Thresholds.PERIODS) return null
+        period = days
+        refreshJob?.cancel()
+        return refresh()
+    }
+
+    private suspend fun doRefresh() = coroutineScope {
+        val days = period
+        val components = async { api.statsComponents(days) }
+        val box = async { api.statsBox(days) }
+        val kpiBox = async { api.statsBox(Thresholds.HOME_BOX_DAYS) }
+        val kpiSpeed = async { api.statsBox(Thresholds.HOME_SPEED_DAYS) }
+
+        val c = components.await()
+        val b = box.await()
+        _uiState.value = when {
+            c is ApiResult.Ok && b is ApiResult.Ok ->
+                StatsUiState.Data(days, c.value, b.value).also { lastKnown = it }
+            c is ApiResult.Unauthorized || b is ApiResult.Unauthorized -> StatsUiState.Unauthorized
+            c is ApiResult.NotFound || b is ApiResult.NotFound -> StatsUiState.Unavailable
+            else -> StatsUiState.Unreachable(lastKnown)
+        }
+
+        // A KPI failure leaves homeKpis unchanged and never touches uiState.
+        val k30 = kpiBox.await()
+        val k7 = kpiSpeed.await()
+        if (k30 is ApiResult.Ok && k7 is ApiResult.Ok) {
+            _homeKpis.value = HomeKpis(
+                boxAvailability30 = k30.value.availability?.availabilityPct,
+                avgDownMbps7 = k7.value.speeds.summary?.rateDown?.avg,
+            )
+        }
+    }
+
+    class Factory(private val api: StatsSource) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = StatsViewModel(api) as T
+    }
+}
