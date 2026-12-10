@@ -1,13 +1,14 @@
 import secrets
 from datetime import datetime, timezone
-from typing import Awaitable, Callable
+from typing import Annotated, Awaitable, Callable
 
-from fastapi import Depends, FastAPI, Header
+from fastapi import Depends, FastAPI, Header, Query
 from fastapi.responses import JSONResponse
 
 from reseau_agent.collectors.home_assistant import HaUnreachable
 from reseau_agent.entities import normalize_entity
 from reseau_agent.models import CheckResult
+from reseau_agent.stats import StatsService
 
 LABELS = {
     "freebox": "Freebox",
@@ -29,6 +30,8 @@ def create_app(
     token: str,
     get_latest: Callable[[], dict[str, CheckResult]],
     get_states: Callable[[], Awaitable[list[dict]]],
+    stats: StatsService | None = None,
+    keep_days: int = 65,
 ) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     expected = f"Bearer {token}".encode()
@@ -71,5 +74,37 @@ def create_app(
             if isinstance(s, dict) and isinstance(s.get("entity_id"), str)
         ]
         return {"generated_at": _now_iso(), "entities": entities}
+
+    # Async routes on purpose: they run on the event loop thread like the collector, which shares the
+    # SQLite connection with them, so the queries never interleave with a record_cycle transaction.
+    Days = Annotated[int, Query(ge=1)]
+
+    def _unavailable() -> JSONResponse:
+        return JSONResponse({"error": "stats_unavailable"}, status_code=503)
+
+    @app.get("/stats/components", dependencies=[Depends(require_token)])
+    async def stats_components(days: Days = 60):
+        return stats.components(days) if stats else _unavailable()
+
+    @app.get("/stats/box", dependencies=[Depends(require_token)])
+    async def stats_box(days: Days = 60):
+        return stats.box(days) if stats else _unavailable()
+
+    @app.get("/stats/entities", dependencies=[Depends(require_token)])
+    async def stats_entities(
+        days: Days = 60,
+        limit: Annotated[int, Query(ge=1, le=1000)] = 500,
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ):
+        return stats.entities(days, limit, offset) if stats else _unavailable()
+
+    @app.get("/stats/entities/{entity_id}", dependencies=[Depends(require_token)])
+    async def stats_entity(entity_id: str, days: Days = 60):
+        if stats is None:
+            return _unavailable()
+        result = stats.entity(entity_id, days)
+        if result is None:
+            return JSONResponse({"error": "entity_not_found"}, status_code=404)
+        return result
 
     return app

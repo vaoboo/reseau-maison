@@ -327,7 +327,7 @@ def Store.purge(self, limit: datetime) -> PurgeReport   # dans l'ordre fixé par
 **Interfaces :**
 
 - Consumes : `StatsService` (Task 5).
-- Produces : `create_app(token, get_latest, get_states, stats: StatsService, keep_days: int) -> FastAPI`, avec quatre routes en lecture seule, jeton Bearer, paramètre `days` :
+- Produces : `create_app(token, get_latest, get_states, stats: StatsService | None = None, keep_days: int = 65) -> FastAPI` (sans `stats`, les routes `/stats` répondent 503 `{"error": "stats_unavailable"}` ; entité inconnue : 404 `{"error": "entity_not_found"}`), avec quatre routes en lecture seule, jeton Bearer, paramètre `days` :
   - `GET /stats/components` : `{generated_at, days, observed_pct, components: [{id, label, availability_pct, outage_count, total_downtime_s, longest_outage_s, daily: [{date, availability_pct}]}]}`.
   - `GET /stats/box` : `{generated_at, days, availability: {...comme un composant}, speeds: {summary: {...}, daily: [{date, rate_down_mbps: {avg, min, max}, rate_up_mbps, line_down_mbps, line_up_mbps}]}}`.
   - `GET /stats/entities?limit&offset` : `{generated_at, days, total, entities: [{entity_id, friendly_name, domain, availability_pct, outage_count, longest_outage_s, currently_down}]}`, de la moins à la plus disponible. Le paramètre limit vaut 500 par défaut et 1000 au plus : l'application charge toutes les entités en une requête, puis les fusionne avec /entities par entity\_id.
