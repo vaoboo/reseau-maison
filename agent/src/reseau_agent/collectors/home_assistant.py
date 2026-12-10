@@ -6,7 +6,9 @@ from reseau_agent.models import CheckResult
 
 
 class HaUnreachable(Exception):
-    pass
+    def __init__(self, message: str = "", status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
 
 
 class HomeAssistantClient:
@@ -23,15 +25,24 @@ class HomeAssistantClient:
                 headers={"Authorization": f"Bearer {self._token}"},
             )
             response.raise_for_status()
-            return response.json()
+            states = response.json()
+        except httpx.HTTPStatusError as exc:
+            raise HaUnreachable(str(exc), exc.response.status_code) from exc
         except (httpx.HTTPError, ValueError) as exc:
             raise HaUnreachable(str(exc)) from exc
+        if not isinstance(states, list):
+            raise HaUnreachable("réponse inattendue : liste attendue")
+        return states
 
     async def check(self, now: datetime) -> CheckResult:
         try:
             states = await self.fetch_states()
-        except HaUnreachable:
+        except HaUnreachable as exc:
             self.last_states = None
-            return CheckResult("home_assistant", False, "injoignable", {}, now)
+            if exc.status_code in (401, 403):
+                detail = f"jeton refusé ({exc.status_code})"
+            else:
+                detail = "injoignable"
+            return CheckResult("home_assistant", False, detail, {}, now)
         self.last_states = states
         return CheckResult("home_assistant", True, None, {"entities": len(states)}, now)

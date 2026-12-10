@@ -44,11 +44,21 @@ def format_duration(delta: timedelta) -> str:
     return f"{hours} h" if rest == 0 else f"{hours} h {rest:02d}"
 
 
+async def _isolated(component: str, coro, now: datetime) -> CheckResult:
+    """Une exception inattendue d'un collecteur ne doit pas annuler tout le cycle."""
+    try:
+        return await coro
+    except Exception:
+        log.exception("collecteur %s en erreur", component)
+        return CheckResult(component, False, "erreur", {}, now)
+
+
 async def run_cycle(deps: Deps, now: datetime) -> None:
     ha_result, freebox_result = await asyncio.gather(
-        deps.ha.check(now), deps.freebox.check(now)
+        _isolated("home_assistant", deps.ha.check(now), now),
+        _isolated("freebox", deps.freebox.check(now), now),
     )
-    states = deps.ha.last_states
+    states = deps.ha.last_states if ha_result.ok else None
     if states is not None:
         tapo_result = tapo_check(states, deps.tapo_entities, now)
     else:

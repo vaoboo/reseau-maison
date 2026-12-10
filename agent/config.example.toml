@@ -1,6 +1,6 @@
 # Copier en config.toml (ignoré par git) et remplacer les valeurs.
 
-bind_host = "0.0.0.0"            # écoute sur toutes les interfaces ; limiter par le pare-feu
+bind_host = "192.168.1.10"       # adresse LAN du PC (à adapter) ; ne pas mettre 0.0.0.0
 port = 8765
 api_token = "REMPLACER_PAR_UN_JETON"   # python -c "import secrets; print(secrets.token_urlsafe(16))"
 

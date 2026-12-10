@@ -98,6 +98,37 @@ async def test_run_cycle_keeps_alert_pending_when_ntfy_fails():
     assert len(notifier.sent) == 3
 
 
+class ExplodingFreebox:
+    async def check(self, now):
+        raise RuntimeError("boom")
+
+
+async def test_run_cycle_isolates_a_crashing_collector(caplog):
+    deps, _ = make_deps()
+    deps.freebox = ExplodingFreebox()
+    caplog.set_level(logging.ERROR)
+    await run_cycle(deps, T0)
+    latest = deps.store.latest()
+    assert set(latest) == {"freebox", "home_assistant", "tapo", "agent"}
+    assert (latest["freebox"].ok, latest["freebox"].detail) == (False, "erreur")
+    assert latest["home_assistant"].ok and latest["tapo"].ok
+    assert "boom" in caplog.text
+    assert deps.tracker.update(T0 + timedelta(minutes=1), True) is None  # tracker was fed
+
+
+async def test_run_cycle_crashing_ha_counts_as_down_and_tapo_unknown():
+    deps, ha = make_deps()
+
+    async def boom(now):
+        raise RuntimeError("x")
+
+    ha.check = boom
+    await run_cycle(deps, T0)
+    latest = deps.store.latest()
+    assert (latest["home_assistant"].ok, latest["home_assistant"].detail) == (False, "erreur")
+    assert latest["tapo"].detail == "inconnu (Home Assistant injoignable)"
+
+
 def test_format_duration():
     assert format_duration(timedelta(minutes=45, seconds=20)) == "45 min"
     assert format_duration(timedelta(minutes=60)) == "1 h"

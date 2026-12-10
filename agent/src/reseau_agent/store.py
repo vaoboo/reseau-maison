@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS checks (
     checked_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_checks_checked_at ON checks(checked_at);
+CREATE INDEX IF NOT EXISTS idx_checks_component_checked_at ON checks(component, checked_at);
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 

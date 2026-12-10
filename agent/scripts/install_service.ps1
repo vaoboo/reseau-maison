@@ -37,6 +37,7 @@ New-Item -ItemType Directory -Force $LogDir | Out-Null
 & $Nssm set $ServiceName AppStdout (Join-Path $LogDir "agent.out.log")
 & $Nssm set $ServiceName AppStderr (Join-Path $LogDir "agent.err.log")
 & $Nssm set $ServiceName AppRotateFiles 1
+& $Nssm set $ServiceName AppRotateOnline 1
 & $Nssm set $ServiceName AppRotateBytes 5242880
 & $Nssm set $ServiceName Start SERVICE_AUTO_START
 

@@ -36,3 +36,17 @@ def test_kv_roundtrip(tmp_path):
     store.set_kv("k", "v1")
     store.set_kv("k", "v2")
     assert store.get_kv("k") == "v2"
+
+
+def test_component_checked_at_index_created_on_existing_db(tmp_path):
+    import sqlite3
+    path = str(tmp_path / "old.db")
+    raw = sqlite3.connect(path)
+    raw.execute("CREATE TABLE checks (id INTEGER PRIMARY KEY AUTOINCREMENT, component TEXT NOT NULL, "
+                "ok INTEGER NOT NULL, detail TEXT, metrics_json TEXT NOT NULL, checked_at TEXT NOT NULL)")
+    raw.commit()
+    raw.close()
+    Store(path)
+    names = {r[0] for r in sqlite3.connect(path).execute(
+        "SELECT name FROM sqlite_master WHERE type='index'")}
+    assert {"idx_checks_checked_at", "idx_checks_component_checked_at"} <= names

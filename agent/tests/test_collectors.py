@@ -4,6 +4,7 @@ import json
 from datetime import datetime, timezone
 
 import httpx
+import pytest
 
 from reseau_agent.collectors.freebox import FreeboxCollector
 from reseau_agent.collectors.home_assistant import HaUnreachable, HomeAssistantClient
@@ -88,8 +89,36 @@ async def test_ha_check_not_ok_on_401_and_resets_last_states():
         assert (await ha.check(NOW)).ok is True
         r = await ha.check(NOW)
     assert r.ok is False
-    assert r.detail == "injoignable"
+    assert r.detail == "jeton refusé (401)"
     assert ha.last_states is None
+
+
+async def test_ha_check_detail_403():
+    async with _client(lambda request: httpx.Response(403)) as http:
+        r = await HomeAssistantClient("http://ha:8123", "tok", http).check(NOW)
+    assert (r.ok, r.detail) == (False, "jeton refusé (403)")
+
+
+async def test_ha_check_500_is_still_injoignable():
+    async with _client(lambda request: httpx.Response(500)) as http:
+        r = await HomeAssistantClient("http://ha:8123", "tok", http).check(NOW)
+    assert (r.ok, r.detail) == (False, "injoignable")
+
+
+async def test_ha_fetch_states_raises_when_json_is_not_a_list():
+    async with _client(lambda request: httpx.Response(200, json={"message": "x"})) as http:
+        ha = HomeAssistantClient("http://ha:8123", "tok", http)
+        with pytest.raises(HaUnreachable):
+            await ha.fetch_states()
+        r = await ha.check(NOW)
+    assert (r.ok, r.detail) == (False, "injoignable")
+    assert ha.last_states is None
+
+
+def test_tapo_check_ignores_non_dict_items():
+    states = ["junk", None, 3, {"entity_id": "switch.a", "state": "on"}]
+    r = tapo_check(states, ["switch.a"], NOW)
+    assert r.ok is True and r.metrics == {"online": 1, "total": 1}
 
 
 async def test_ha_fetch_states_raises_on_timeout():

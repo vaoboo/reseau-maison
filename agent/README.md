@@ -17,6 +17,20 @@ copy config.example.toml config.toml   # puis éditer config.toml (jamais commit
 
 Lancement manuel : `.venv\Scripts\python -m reseau_agent.main --config config.toml`
 
+Au premier lancement manuel, Windows affiche une fenêtre de pare-feu pour
+`python.exe` : **refuser** (ou supprimer ensuite la règle « python.exe » créée
+dans le Pare-feu Windows Defender). Cette règle autoriserait l'agent depuis
+n'importe quel réseau et annulerait la règle LAN/VPN décrite plus bas.
+
+## Adresse d'écoute (`bind_host`)
+
+L'API ne doit écouter que sur l'adresse LAN du PC : mettre dans `bind_host`
+l'adresse IP du PC sur le réseau local (ex. `192.168.1.10`), pas `0.0.0.0`
+(l'agent journalise un avertissement dans ce cas). Pour que cette adresse ne
+change pas, réserver un bail DHCP fixe pour le PC dans Freebox OS
+(Paramètres de la Freebox, DHCP, baux statiques). Les clients VPN atteignent
+cette adresse via le routage de la Freebox.
+
 ## Générer le jeton de l'agent et le canal ntfy
 
 ```powershell
@@ -68,12 +82,18 @@ Installer [NSSM](https://nssm.cc), puis dans un PowerShell administrateur :
 nssm start ReseauAgent
 ```
 
-Les journaux sont écrits dans `agent\logs\agent.out.log` et `agent.err.log`.
+Les journaux sont écrits dans `agent\logs\agent.out.log` et `agent.err.log`
+(rotation en cours d'exécution à 5 Mo). Les journaux Python (module `logging`,
+alertes, erreurs de collecte) vont dans `agent.err.log`. Après un changement de
+`config.toml` : `nssm restart ReseauAgent`.
 
 ## Pare-feu Windows
 
-Autoriser le port uniquement depuis le LAN et le sous-réseau du VPN
-(remplacer les valeurs par les vôtres) :
+Autoriser le port uniquement depuis le LAN et le sous-réseau du VPN.
+Les valeurs ci-dessous sont des exemples à remplacer : le sous-réseau réel des
+clients OpenVPN est affiché dans Freebox OS (Paramètres de la Freebox, Serveur
+VPN, OpenVPN, plage d'adresses des clients) ; `10.8.0.0/24` n'est qu'un
+exemple.
 
 ```powershell
 New-NetFirewallRule -DisplayName "Agent reseau maison" -Direction Inbound `
