@@ -98,13 +98,14 @@ fun StatusBanner(
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
+    contentSpacing: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val c = LocalAppColors.current
     val fg = c.onContainer(level)
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.container(level)).padding(horizontal = 24.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(contentSpacing),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Icon(if (level == StatusLevel.Ok) AppIcons.CheckCircle else AppIcons.Warning, null, Modifier.size(44.dp), tint = fg)

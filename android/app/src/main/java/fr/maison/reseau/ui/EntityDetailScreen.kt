@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -34,9 +36,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.maison.reseau.Entity
 import fr.maison.reseau.EntityDetailViewModel
 import fr.maison.reseau.OutageItem
 import fr.maison.reseau.R
@@ -93,6 +97,7 @@ fun EntityDetailScreen(viewModel: EntityDetailViewModel, down: Boolean, onBack: 
                 level,
                 if (down) stringResource(R.string.entity_unavailable) else entityStateText(entity),
                 sinceLine(entity.lastChanged, zone, now),
+                contentSpacing = 12.dp,
             ) {
                 val tint = if (down) c.onErrorContainer else c.onOkContainer
                 Box(
@@ -194,7 +199,7 @@ private fun OutagesCard(outages: List<OutageItem>, zone: ZoneId, today: LocalDat
 }
 
 @Composable
-private fun AttributesCard(entity: fr.maison.reseau.Entity, zone: ZoneId, now: Instant) {
+private fun AttributesCard(entity: Entity, zone: ZoneId, now: Instant) {
     val c = LocalAppColors.current
     val first = listOf(
         stringResource(R.string.entity_name) to displayName(entity),
@@ -208,9 +213,16 @@ private fun AttributesCard(entity: fr.maison.reseau.Entity, zone: ZoneId, now: I
             CardTitle(stringResource(R.string.entity_attributes), Modifier.padding(bottom = 4.dp))
             (first + rest).forEachIndexed { i, (label, value) ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
-                Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(label, style = style(14, 20, color = c.onSurfaceVariant))
-                    Text(value, Modifier.weight(1f), style = style(14, 20, color = c.onSurface), textAlign = TextAlign.End, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text(label, Modifier.widthIn(max = 140.dp), style = style(14, 20, color = c.onSurfaceVariant))
+                    Text(
+                        value, Modifier.weight(1f), style = style(14, 20, color = c.onSurface),
+                        textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

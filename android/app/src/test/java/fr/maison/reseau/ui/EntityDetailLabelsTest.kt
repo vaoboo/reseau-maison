@@ -16,6 +16,7 @@ class EntityDetailLabelsTest {
     fun since_line_gives_the_local_time_and_the_elapsed_duration() {
         assertEquals("depuis 11:04 · il y a 3 h", sinceLine("2026-12-10T10:04:00Z", paris, now))
         assertEquals("—", sinceLine("n'importe quoi", paris, now))
+        assertEquals("depuis 15:04 · il y a 0 s", sinceLine("2026-12-10T14:04:00Z", paris, now))
     }
 
     @Test

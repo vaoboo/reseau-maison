@@ -13,7 +13,7 @@ private val HOUR_MINUTE = DateTimeFormatter.ofPattern("HH:mm")
 /** "depuis 11:04 · il y a 3 h" for a state change at [iso]; "—" when unparseable. */
 fun sinceLine(iso: String, zone: ZoneId, now: Instant): String {
     val start = parseInstantOrNull(iso) ?: return "—"
-    val elapsed = Duration.between(start, now).seconds
+    val elapsed = Duration.between(start, now).seconds.coerceAtLeast(0)
     return "depuis ${formatSince(iso, zone, now.atZone(zone).toLocalDate())} · il y a ${formatDuration(elapsed)}"
 }
 
