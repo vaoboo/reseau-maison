@@ -4,24 +4,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.Clock
 
-private enum class Screen { Main, Settings, Entities }
+private enum class Screen { Main, Settings, Entities, EntityDetail }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,8 +26,11 @@ class MainActivity : ComponentActivity() {
                 var screen by remember {
                     mutableStateOf(if (url.isBlank() || token.isBlank()) Screen.Settings else Screen.Main)
                 }
+                // Bumped each time the list is opened from the main screen, so it reloads once per opening.
+                var entitiesOpening by remember { mutableIntStateOf(0) }
+                var selected by remember { mutableStateOf<Entity?>(null) }
                 BackHandler(enabled = screen != Screen.Main && !(url.isBlank() || token.isBlank())) {
-                    screen = Screen.Main
+                    screen = if (screen == Screen.EntityDetail) Screen.Entities else Screen.Main
                 }
                 when (screen) {
                     Screen.Settings -> SettingsScreen(url, token) { newUrl, newToken ->
@@ -54,21 +49,30 @@ class MainActivity : ComponentActivity() {
                         MainScreen(
                             vm,
                             onOpenSettings = { screen = Screen.Settings },
-                            onOpenEntities = { screen = Screen.Entities },
+                            onOpenEntities = {
+                                entitiesOpening++
+                                screen = Screen.Entities
+                            },
                         )
                     }
-                    Screen.Entities -> EntitiesPlaceholder { screen = Screen.Main }
+                    Screen.Entities, Screen.EntityDetail -> {
+                        val vm: EntityListViewModel = viewModel(
+                            key = "entities:$url:$token:$entitiesOpening",
+                            factory = EntityListViewModel.Factory(AgentApi(url, token)),
+                        )
+                        val e = selected
+                        if (screen == Screen.EntityDetail && e != null) {
+                            EntityDetailScreen(e) { screen = Screen.Entities }
+                        } else {
+                            EntityListScreen(
+                                vm,
+                                onBack = { screen = Screen.Main },
+                                onOpenEntity = { selected = it; screen = Screen.EntityDetail },
+                            )
+                        }
+                    }
                 }
             }
         }
-    }
-}
-
-// Replaced by EntityListScreen in Task 8.
-@Composable
-private fun EntitiesPlaceholder(onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.main_back)) }
-        Text(stringResource(R.string.entities_placeholder_title))
     }
 }

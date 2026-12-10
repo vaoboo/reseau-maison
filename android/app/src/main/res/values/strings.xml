@@ -17,5 +17,14 @@
     <string name="main_last_update">Dernière mise à jour : %1$s</string>
     <string name="main_checked_at">à %1$s</string>
     <string name="main_freebox_rates">↓ %1$s Mb/s · ↑ %2$s Mb/s</string>
-    <string name="entities_placeholder_title">Entités Home Assistant</string>
+    <string name="entities_title">Entités Home Assistant</string>
+    <string name="entities_search">Rechercher</string>
+    <string name="entities_retry">Réessayer</string>
+    <string name="entities_empty">Aucune entité</string>
+    <string name="entity_name">Nom</string>
+    <string name="entity_id">Identifiant</string>
+    <string name="entity_state">État</string>
+    <string name="entity_last_changed">Dernier changement</string>
+    <string name="entity_attributes">Attributs</string>
+    <string name="entity_no_attributes">Aucun attribut</string>
 </resources>
