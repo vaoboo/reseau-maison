@@ -4,8 +4,7 @@
     android:height="108dp"
     android:viewportWidth="512"
     android:viewportHeight="512">
-    <group android:translateX="25.6" android:translateY="25.6" android:scaleX="0.9" android:scaleY="0.9">
-        <group android:translateX="25.6" android:translateY="25.6" android:scaleX="0.9" android:scaleY="0.9">
+    <group android:translateX="90.59" android:translateY="76.33" android:scaleX="0.633" android:scaleY="0.633">
             <group>
                 <clip-path android:pathData="M0,0H512V512H0ZM346,150A58,58 0 1 0 462,150A58,58 0 1 0 346,150Z"/>
                 <path
@@ -25,6 +24,5 @@
             <path
                 android:fillColor="#FF000000"
                 android:pathData="M398.5,168A5.5,5.5 0 1 0 409.5,168A5.5,5.5 0 1 0 398.5,168Z"/>
-        </group>
     </group>
 </vector>
