@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fr.maison.reseau.ui.AppIcons
-import fr.maison.reseau.ui.VaoHomeTheme
+import fr.maison.reseau.ui.AppTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,8 +42,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val store = SettingsStore(applicationContext)
+        val themePrefs = ThemePrefs.from(applicationContext)
         setContent {
-            VaoHomeTheme {
+            val themeMode by themePrefs.mode.collectAsStateWithLifecycle()
+            AppTheme(themeMode) {
                 var url by remember { mutableStateOf(store.baseUrl) }
                 var token by remember { mutableStateOf(store.token) }
                 var screen by rememberSaveable(stateSaver = ScreenSaver) {
