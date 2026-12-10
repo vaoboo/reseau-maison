@@ -75,20 +75,20 @@ class EntityDetailViewModelTest {
     }
 
     @Test
-    fun not_found_or_unreachable_hides_stats_and_keeps_the_entity() = runTest {
-        for (r in listOf(ApiResult.NotFound, ApiResult.Unreachable)) {
+    fun unreachable_hides_stats_and_not_found_is_reported_and_the_entity_is_kept() = runTest {
+        for ((r, expected) in listOf(ApiResult.NotFound to StatsPart.NotFound, ApiResult.Unreachable to StatsPart.Absent)) {
             val vm = EntityDetailViewModel(Fake(r), entity, clock)
             vm.load().join()
-            assertEquals(StatsPart.Absent, vm.state.value.stats)
+            assertEquals(expected, vm.state.value.stats)
             assertEquals(entity, vm.state.value.entity)
         }
     }
 
     @Test
     fun end_reasons_are_translated() {
-        assertEquals("rétablie", endReasonText("recovered"))
-        assertEquals("agent arrêté, suite inconnue", endReasonText("agent_stopped"))
-        assertEquals("entité supprimée de Home Assistant", endReasonText("entity_removed"))
+        assertEquals("revenue", endReasonText("recovered"))
+        assertEquals("agent arrêté pendant la coupure", endReasonText("agent_stopped"))
+        assertEquals("entité supprimée", endReasonText("entity_removed"))
         assertEquals("weird", endReasonText("weird"))
         assertNull(endReasonText(null))
     }

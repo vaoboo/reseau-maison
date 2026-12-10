@@ -158,6 +158,7 @@ fun ListRow(
     title: String,
     modifier: Modifier = Modifier,
     height: Dp = 68.dp,
+    horizontalPadding: Dp = 16.dp,
     subtitle: String? = null,
     subtitleColor: Color = LocalAppColors.current.onSurfaceVariant,
     leading: (@Composable () -> Unit)? = null,
@@ -167,7 +168,7 @@ fun ListRow(
     val c = LocalAppColors.current
     Row(
         modifier.fillMaxWidth().height(height).let { if (onClick != null) it.clickable(onClick = onClick) else it }
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = horizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

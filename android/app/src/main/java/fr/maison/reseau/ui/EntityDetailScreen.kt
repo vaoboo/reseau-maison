@@ -1,0 +1,218 @@
+package fr.maison.reseau.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.maison.reseau.EntityDetailViewModel
+import fr.maison.reseau.OutageItem
+import fr.maison.reseau.R
+import fr.maison.reseau.StatsPart
+import fr.maison.reseau.attributePairs
+import fr.maison.reseau.displayName
+import fr.maison.reseau.entityStateText
+import fr.maison.reseau.typeLabel
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+private const val OUTAGES_COLLAPSED = 3
+private const val PERIOD_DAYS = 60
+
+private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color) =
+    TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, color = color)
+
+/** Entity detail: banner, availability over 60 days, last outages, attributes. [down]: the entity is unavailable. */
+@Composable
+fun EntityDetailScreen(viewModel: EntityDetailViewModel, down: Boolean, onBack: () -> Unit) {
+    val c = LocalAppColors.current
+    val ui by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.load() }
+    val entity = ui.entity
+    val zone = ZoneId.systemDefault()
+    val now = Instant.now()
+    val today = now.atZone(zone).toLocalDate()
+
+    Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding()) {
+        TopBar(displayName(entity), onBack = onBack)
+        if (ui.stats == StatsPart.NotFound) {
+            Column(
+                Modifier.fillMaxSize().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            ) {
+                Text(
+                    stringResource(R.string.entity_not_found),
+                    style = style(22, 28, color = c.onSurface),
+                    textAlign = TextAlign.Center,
+                )
+                Button(onClick = onBack) { Text(stringResource(R.string.main_back)) }
+            }
+            return@Column
+        }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val level = if (down) StatusLevel.Error else StatusLevel.Ok
+            StatusBanner(
+                level,
+                if (down) stringResource(R.string.entity_unavailable) else entityStateText(entity),
+                sinceLine(entity.lastChanged, zone, now),
+            ) {
+                val tint = if (down) c.onErrorContainer else c.onOkContainer
+                Box(
+                    Modifier.height(28.dp).clip(RoundedCornerShape(8.dp))
+                        .border(1.dp, if (down) c.error else c.okBorder, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(entity.entityId, style = style(13, 16, FontWeight.Medium, tint)) }
+            }
+            when (val st = ui.stats) {
+                StatsPart.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() }
+                is StatsPart.Data -> {
+                    AvailabilityCard(st, today)
+                    if (st.outages.isNotEmpty()) OutagesCard(st.outages, zone, today)
+                }
+                else -> {}
+            }
+            AttributesCard(ui.entity, zone, now)
+        }
+    }
+}
+
+@Composable
+private fun CardTitle(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier, style = style(14, 20, FontWeight.Medium, LocalAppColors.current.onSurfaceVariant))
+
+@Composable
+private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate) {
+    val c = LocalAppColors.current
+    val end = today
+    AppCard {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CardTitle(stringResource(R.string.entity_availability_title))
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(formatPct(st.availabilityPct), style = style(28, 36, color = c.onSurface))
+                Text(
+                    stringResource(
+                        R.string.entity_availability_summary,
+                        pluralStringResource(R.plurals.entity_outage_count, st.outageCount, st.outageCount),
+                        formatDuration(st.totalDowntimeS),
+                    ),
+                    style = style(14, 20, color = c.onSurfaceVariant),
+                )
+            }
+            DayStrip(
+                PERIOD_DAYS,
+                ChartGeometry.downDays(st.daily, PERIOD_DAYS, end),
+                unknown = ChartGeometry.unknownDays(st.daily, PERIOD_DAYS, end),
+            )
+            val dates = ChartGeometry.axisDates(end, PERIOD_DAYS)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(formatShortDate(dates.first()), style = style(11, 16, color = c.onSurfaceVariant))
+                Text(formatShortDate(dates.last()), style = style(11, 16, color = c.onSurfaceVariant))
+            }
+        }
+    }
+}
+
+@Composable
+private fun OutagesCard(outages: List<OutageItem>, zone: ZoneId, today: LocalDate) {
+    val c = LocalAppColors.current
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val shown = if (expanded) outages else outages.take(OUTAGES_COLLAPSED)
+    AppCard {
+        Column(Modifier.padding(top = 16.dp, bottom = 8.dp)) {
+            CardTitle(stringResource(R.string.entity_outages_title), Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
+            shown.forEach { item ->
+                val o = item.outage
+                ListRow(
+                    outageTitle(o.startedAt, o.endedAt, zone, today),
+                    height = 56.dp,
+                    horizontalPadding = 20.dp,
+                    subtitle = outageDuration(item.durationS, o.endReason, item.ongoing),
+                    subtitleColor = if (item.ongoing) c.onErrorContainer else c.onSurfaceVariant,
+                    leading = {
+                        IconBadge(
+                            AppIcons.Warning,
+                            size = 36.dp,
+                            tint = if (item.ongoing) c.onErrorContainer else c.onSurfaceVariant,
+                            background = if (item.ongoing) c.errorContainer else c.neutralChip,
+                        )
+                    },
+                )
+            }
+            if (outages.size > OUTAGES_COLLAPSED) {
+                Box(
+                    Modifier.fillMaxWidth().height(48.dp).clickable { expanded = !expanded }.padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(
+                        if (expanded) stringResource(R.string.entity_outages_less)
+                        else stringResource(R.string.entity_outages_more, outages.size),
+                        style = style(14, 20, FontWeight.Medium, c.primary),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AttributesCard(entity: fr.maison.reseau.Entity, zone: ZoneId, now: Instant) {
+    val c = LocalAppColors.current
+    val first = listOf(
+        stringResource(R.string.entity_name) to displayName(entity),
+        stringResource(R.string.entity_type) to typeLabel(entity.domain),
+        stringResource(R.string.entity_last_changed) to formatSince(entity.lastChanged, zone, now.atZone(zone).toLocalDate()),
+    )
+    // friendly_name is already shown as "Nom".
+    val rest = attributePairs(entity.attributes).filter { it.first != "friendly_name" }
+    AppCard {
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)) {
+            CardTitle(stringResource(R.string.entity_attributes), Modifier.padding(bottom = 4.dp))
+            (first + rest).forEachIndexed { i, (label, value) ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+                Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(label, style = style(14, 20, color = c.onSurfaceVariant))
+                    Text(value, Modifier.weight(1f), style = style(14, 20, color = c.onSurface), textAlign = TextAlign.End, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}

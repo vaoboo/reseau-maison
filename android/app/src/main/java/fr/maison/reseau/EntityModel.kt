@@ -108,6 +108,20 @@ private val DOMAIN_LABELS = mapOf(
 fun domainLabel(domain: String): String =
     if (domain == OTHERS_DOMAIN) "Autres" else DOMAIN_LABELS[domain] ?: domain
 
+private val TYPE_LABELS = mapOf(
+    "light" to "Lumière",
+    "sensor" to "Capteur",
+    "switch" to "Prise",
+    "binary_sensor" to "Détecteur",
+    "climate" to "Climatisation",
+    "cover" to "Volet",
+    "media_player" to "Lecteur",
+    "automation" to "Automatisation",
+)
+
+/** Detail "Type" value: French label then the domain, "Prise (switch)". */
+fun typeLabel(domain: String): String = "${TYPE_LABELS[domain] ?: domain} ($domain)"
+
 fun mergeAvailability(entities: List<Entity>, stats: List<EntityStats>): List<EntityRow> {
     val byId = stats.associateBy { it.entityId }
     return entities.map { e ->

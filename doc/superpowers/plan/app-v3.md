@@ -88,8 +88,8 @@ Prérequis : T3, T4, T5 du plan v2 faites (modèles, `ApiClient`, `Format.kt`, `
 
 ### V3-8 : Détail d'une entité
 
-- [ ] Test d'abord pour les libellés (« depuis 11:04 · il y a 3 h », « Aujourd'hui, depuis 11:04 », « 5 déc., de 02:10 à 13:30 ») et la traduction des raisons de fin.
-- [ ] `EntityDetailScreen` : bannière avec puce d'identifiant, carte « Disponibilité sur 60 jours », carte « Dernières coupures », carte « Attributs » (trois lignes de la maquette puis les autres, triées). Cas 404 : « Entité introuvable ».
+- [x] Test d'abord pour les libellés (« depuis 11:04 · il y a 3 h », « Aujourd'hui, depuis 11:04 », « 5 déc., de 02:10 à 13:30 ») et la traduction des raisons de fin.
+- [x] `EntityDetailScreen` : bannière avec puce d'identifiant, carte « Disponibilité sur 60 jours », carte « Dernières coupures », carte « Attributs » (trois lignes de la maquette puis les autres, triées). Cas 404 : « Entité introuvable ».
 
 ### V3-9 : Réglages et vérification finale
 

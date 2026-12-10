@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.maison.reseau.AgentApi
-import fr.maison.reseau.EntityDetailScreen
 import fr.maison.reseau.EntityDetailViewModel
 import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
