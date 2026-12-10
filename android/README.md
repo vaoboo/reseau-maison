@@ -1,8 +1,20 @@
 # Application Android « Réseau maison »
 
 Application en lecture seule : affiche l'état des composants du réseau maison
-(fourni par l'agent Python, voir `../agent/README.md`) et la fenêtre des entités
-Home Assistant.
+(fourni par l'agent Python, voir `../agent/README.md`), les statistiques de
+disponibilité et la liste des entités Home Assistant. Version 2.0 (`versionCode 2`).
+
+## Fonctions (v2)
+
+- Accueil : pastille « VPN actif », état des composants (Freebox, Home Assistant,
+  Appareils Tapo, Agent sur le PC) et indicateurs (disponibilité de la box sur 30 jours,
+  débit moyen sur 7 jours).
+- Statistiques : disponibilité et débits sur 7, 30 ou 60 jours, avec bandes journalières.
+- Entités : liste avec recherche et filtres, disponibilité par entité, fenêtre de détail
+  (pannes, historique journalier).
+- Sans VPN ou agent injoignable : bandeau gris et dernières valeurs connues. Avec un agent
+  v1 (404 sur `/stats`) : « statistiques indisponibles », le reste fonctionne.
+- Seuils de couleur (99 % / 95 %) et périodes : `ui/Thresholds.kt`.
 
 ## Prérequis
 
@@ -51,8 +63,8 @@ ou la valeur de `ntfy_server`).
 
 Ces étapes nécessitent le téléphone, le VPN et le vrai Home Assistant.
 
-1. Hors du wifi maison, VPN actif : l'écran principal montre les 4 composants ;
-   la fenêtre des entités liste les entités et la recherche fonctionne.
+1. Hors du wifi maison, VPN actif : l'accueil montre les composants et les indicateurs ;
+   les onglets Statistiques (7, 30, 60 jours) et Entités (recherche, filtres, détail) fonctionnent.
 2. VPN coupé : le bandeau « VPN coupé ou agent injoignable » apparaît.
 3. Essai de l'alerte :
    - mettre `alert_after_minutes = 2` dans `agent/config.toml` et redémarrer le service (`nssm restart ReseauAgent`) ;
