@@ -1,0 +1,15 @@
+.superpowers/
+.worktrees/
+.claude/worktrees/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+*.db
+agent/config.toml
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
