@@ -54,7 +54,7 @@ class EntityListViewModel(private val api: AgentApi) : ViewModel() {
     private fun start(): Job = viewModelScope.launch {
         _state.value = when (val r = api.entities()) {
             is ApiResult.Ok -> EntityListState.Data(r.value)
-            ApiResult.Unreachable -> EntityListState.Unreachable
+            ApiResult.Unreachable, ApiResult.NotFound -> EntityListState.Unreachable
             ApiResult.Unauthorized -> EntityListState.Unauthorized
             ApiResult.HaUnavailable -> EntityListState.HaUnavailable
         }
