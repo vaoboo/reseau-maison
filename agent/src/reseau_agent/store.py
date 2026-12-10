@@ -21,8 +21,6 @@ class Store:
                      speed: SpeedSample | None = None,
                      entities: list[EntityState] | None = None) -> None:
         """Write one whole cycle in a single transaction: any failure rolls everything back."""
-        if entities is not None:
-            raise NotImplementedError("entities are handled from Task 3")
         with self.conn:
             self._observe(now)
             for r in results:
@@ -36,6 +34,8 @@ class Store:
                     (to_iso(speed.sampled_at), speed.rate_down_mbps, speed.rate_up_mbps,
                      speed.line_down_mbps, speed.line_up_mbps),
                 )
+            if entities is not None:
+                self._record_entities(now, entities)
             self.conn.execute(
                 "UPDATE observation_periods SET last_seen_at = ? "
                 "WHERE id = (SELECT MAX(id) FROM observation_periods)",
@@ -70,6 +70,31 @@ class Store:
                 f"UPDATE {table} SET ended_at = MAX(started_at, ?), end_reason = ? WHERE ended_at IS NULL",
                 (at, reason),
             )
+
+    def _record_entities(self, now: datetime, entities: list[EntityState]) -> None:
+        """Home Assistant answered: `entities` is the full (already filtered) list. An entity is in outage only
+        when its state is exactly "unavailable"; an open outage of an entity absent from the list is closed
+        'entity_removed'. Runs inside the caller's transaction."""
+        at = to_iso(now)
+        by_id = {e.entity_id: e for e in entities}
+        self.conn.executemany(
+            "INSERT INTO entities (entity_id, friendly_name, domain, first_seen_at, last_seen_at) "
+            "VALUES (?,?,?,?,?) ON CONFLICT(entity_id) DO UPDATE SET friendly_name = excluded.friendly_name, "
+            "domain = excluded.domain, last_seen_at = excluded.last_seen_at",
+            [(e.entity_id, e.friendly_name, e.domain, at, at) for e in by_id.values()],
+        )
+        open_ids = {r[0] for r in self.conn.execute(
+            "SELECT entity_id FROM entity_outages WHERE ended_at IS NULL")}
+        unavailable = {i for i, e in by_id.items() if e.state == "unavailable"}
+        to_close = [(("recovered" if i in by_id else "entity_removed"), i)
+                    for i in open_ids if i not in unavailable]
+        self.conn.executemany(
+            "UPDATE entity_outages SET ended_at = MAX(started_at, ?), end_reason = ? "
+            "WHERE entity_id = ? AND ended_at IS NULL", [(at, reason, i) for reason, i in to_close])
+        self.conn.executemany(
+            "INSERT INTO entity_outages (entity_id, started_at) VALUES (?, ?)",
+            [(i, at) for i in unavailable - open_ids],
+        )
 
     def _upsert_status(self, r: CheckResult) -> None:
         self.conn.execute(

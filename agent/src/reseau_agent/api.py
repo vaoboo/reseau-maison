@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI, Header
 from fastapi.responses import JSONResponse
 
 from reseau_agent.collectors.home_assistant import HaUnreachable
+from reseau_agent.entities import normalize_entity
 from reseau_agent.models import CheckResult
 
 LABELS = {
@@ -14,26 +15,6 @@ LABELS = {
     "tapo": "Wifi Tapo",
     "agent": "Agent (PC)",
 }
-
-
-def normalize_entity(raw: dict) -> dict:
-    entity_id = raw["entity_id"]
-    attributes = raw.get("attributes")
-    if not isinstance(attributes, dict):
-        attributes = {}
-    state = raw.get("state")
-    last_changed = raw.get("last_changed")
-    friendly_name = attributes.get("friendly_name")
-    unit = attributes.get("unit_of_measurement")
-    return {
-        "entity_id": entity_id,
-        "domain": entity_id.split(".", 1)[0],
-        "state": state if isinstance(state, str) else "unknown",
-        "friendly_name": friendly_name if isinstance(friendly_name, str) else None,
-        "unit": unit if isinstance(unit, str) else None,
-        "last_changed": last_changed if isinstance(last_changed, str) else "",
-        "attributes": attributes,
-    }
 
 
 class _Unauthorized(Exception):

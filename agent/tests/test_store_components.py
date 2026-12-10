@@ -176,12 +176,6 @@ def test_cycle_is_atomic(tmp_path):
     assert store.conn.execute("SELECT last_seen_at FROM observation_periods").fetchone()[0] == to_iso(T0)
 
 
-def test_entities_not_implemented_until_task_3(tmp_path):
-    store = new_store(tmp_path)
-    with pytest.raises(NotImplementedError):
-        store.record_cycle(T0, [], entities=[])
-
-
 def test_forward_clock_jump_then_correction_invents_no_outage_duration(tmp_path):
     store = new_store(tmp_path)
     store.record_cycle(T0, [check("tapo", T0, ok=True)])
