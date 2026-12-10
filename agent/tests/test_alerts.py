@@ -60,7 +60,7 @@ def test_recovered_alert_only_after_a_confirmed_down_alert(tmp_path):
     assert tracker.update(at(72), ha_ok=True) is None
     # état remis à zéro : nouvelle panne repart de son premier échec
     assert tracker.update(at(80), ha_ok=False) is None
-    assert tracker.update(at(81), ha_ok=False) is None
+    assert all(tracker.update(at(m), ha_ok=False) is None for m in range(81, 140))
     assert tracker.update(at(140), ha_ok=False) == Alert("down", since=at(80))
 
 
