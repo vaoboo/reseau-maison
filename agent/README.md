@@ -1,0 +1,111 @@
+# Agent réseau maison
+
+Service Windows (Python 3.12) qui, toutes les 60 s, vérifie Home Assistant, la
+Freebox et les prises/lampes Tapo, stocke les résultats dans SQLite, expose une
+API HTTP (`/status`, `/entities`) protégée par jeton, et envoie une alerte ntfy
+si Home Assistant reste hors ligne.
+
+## Installation
+
+```powershell
+cd agent
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev]"
+copy config.example.toml config.toml   # puis éditer config.toml (jamais commité)
+.venv\Scripts\python -m pytest -v
+```
+
+Lancement manuel : `.venv\Scripts\python -m reseau_agent.main --config config.toml`
+
+Au premier lancement manuel, Windows affiche une fenêtre de pare-feu pour
+`python.exe` : **refuser** (ou supprimer ensuite la règle « python.exe » créée
+dans le Pare-feu Windows Defender). Cette règle autoriserait l'agent depuis
+n'importe quel réseau et annulerait la règle LAN/VPN décrite plus bas.
+
+## Adresse d'écoute (`bind_host`)
+
+L'API ne doit écouter que sur l'adresse LAN du PC : mettre dans `bind_host`
+l'adresse IP du PC sur le réseau local (ex. `192.168.1.10`), pas `0.0.0.0`
+(l'agent journalise un avertissement dans ce cas). Pour que cette adresse ne
+change pas, réserver un bail DHCP fixe pour le PC dans Freebox OS
+(Paramètres de la Freebox, DHCP, baux statiques). Les clients VPN atteignent
+cette adresse via le routage de la Freebox.
+
+## Générer le jeton de l'agent et le canal ntfy
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(16))"
+```
+
+Lancer la commande deux fois : une valeur pour `api_token`, une autre pour
+`ntfy_topic` (le nom du canal sert de secret : le choisir difficile à deviner).
+Sur le téléphone, s'abonner à ce canal dans l'application ntfy.
+
+## Autoriser l'application sur la Freebox (une seule fois)
+
+Depuis le réseau local, remplacer `v<x>` par la version d'API renvoyée par
+`http://mafreebox.freebox.fr/api_version` (ex. `v8`).
+
+```python
+import httpx, time
+base = "http://mafreebox.freebox.fr/api/v8/"
+r = httpx.post(base + "login/authorize/", json={
+    "app_id": "reseau.maison.agent", "app_name": "Agent reseau maison",
+    "app_version": "0.1.0", "device_name": "PC maison"}).json()
+app_token, track_id = r["result"]["app_token"], r["result"]["track_id"]
+print("Valider sur l'écran de la Freebox (flèche droite)...")
+while True:
+    status = httpx.get(base + f"login/authorize/{track_id}").json()["result"]["status"]
+    print(status)
+    if status != "pending":
+        break
+    time.sleep(2)
+print("app_token =", app_token)  # à conserver : freebox_app_token
+```
+
+Le statut doit passer à `granted` après appui sur le bouton de la box. Reporter
+`app_id` dans `freebox_app_id` et `app_token` dans `freebox_app_token`. Ne
+partagez jamais ce jeton.
+
+## Jeton Home Assistant
+
+Dans Home Assistant : profil utilisateur, onglet Sécurité, « Jetons d'accès
+longue durée », créer un jeton et le copier dans `ha_token`. Lister dans
+`tapo_entities` les `entity_id` des appareils Tapo à surveiller.
+
+## Service Windows (NSSM)
+
+Installer [NSSM](https://nssm.cc), puis dans un PowerShell administrateur :
+
+```powershell
+.\scripts\install_service.ps1 -AgentDir D:\chemin\vers\agent -Nssm C:\Tools\nssm\nssm.exe
+nssm start ReseauAgent
+```
+
+Les journaux sont écrits dans `agent\logs\agent.out.log` et `agent.err.log`
+(rotation en cours d'exécution à 5 Mo). Les journaux Python (module `logging`,
+alertes, erreurs de collecte) vont dans `agent.err.log`. Après un changement de
+`config.toml` : `nssm restart ReseauAgent`.
+
+## Pare-feu Windows
+
+Autoriser le port uniquement depuis le LAN et le sous-réseau du VPN.
+Les valeurs ci-dessous sont des exemples à remplacer : le sous-réseau réel des
+clients OpenVPN est affiché dans Freebox OS (Paramètres de la Freebox, Serveur
+VPN, OpenVPN, plage d'adresses des clients) ; `10.8.0.0/24` n'est qu'un
+exemple.
+
+```powershell
+New-NetFirewallRule -DisplayName "Agent reseau maison" -Direction Inbound `
+  -Protocol TCP -LocalPort 8765 -Action Allow `
+  -RemoteAddress 192.168.1.0/24,10.8.0.0/24
+```
+
+## Vérification
+
+```bash
+curl -H "Authorization: Bearer <jeton>" http://<ip-pc>:8765/status
+```
+
+La réponse contient 4 composants : `freebox`, `home_assistant`, `tapo`, `agent`.
+Sans jeton, l'agent répond 401.

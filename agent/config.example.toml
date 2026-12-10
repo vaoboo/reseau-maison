@@ -1,0 +1,20 @@
+# Copier en config.toml (ignoré par git) et remplacer les valeurs.
+
+bind_host = "192.168.1.10"       # adresse LAN du PC (à adapter) ; ne pas mettre 0.0.0.0
+port = 8765
+api_token = "REMPLACER_PAR_UN_JETON"   # python -c "import secrets; print(secrets.token_urlsafe(16))"
+
+ha_url = "http://homeassistant.local:8123"
+ha_token = "REMPLACER_PAR_LE_JETON_LONGUE_DUREE_HA"
+tapo_entities = ["switch.prise_salon", "light.lampe_bureau"]
+
+freebox_host = "mafreebox.freebox.fr"
+freebox_app_id = "reseau.maison.agent"
+freebox_app_token = "REMPLACER_PAR_LE_APP_TOKEN_FREEBOX"
+
+ntfy_server = "https://ntfy.sh"  # optionnel, valeur par défaut
+ntfy_topic = "REMPLACER_PAR_UN_CANAL_SECRET"
+
+alert_after_minutes = 60         # optionnel
+keep_days = 60                   # optionnel
+db_path = "reseau.db"            # optionnel ; relatif = dossier de ce fichier
