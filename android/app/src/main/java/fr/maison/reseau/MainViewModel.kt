@@ -23,7 +23,15 @@ class MainViewModel(private val api: AgentApi, val clock: Clock) : ViewModel() {
 
     private var lastKnown: StatusResponse? = null
 
-    fun refresh(): Job = viewModelScope.launch {
+    private var refreshJob: Job? = null
+
+    /** Serialized: while a refresh is in flight, callers get that same job (no overlapping requests). */
+    fun refresh(): Job {
+        refreshJob?.takeIf { it.isActive }?.let { return it }
+        return viewModelScope.launch { doRefresh() }.also { refreshJob = it }
+    }
+
+    private suspend fun doRefresh() {
         _state.value = when (val r = api.status()) {
             is ApiResult.Ok -> {
                 lastKnown = r.value

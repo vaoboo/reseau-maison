@@ -22,6 +22,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -38,6 +41,7 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 
 private const val REFRESH_MS = 30_000L
+private const val TICK_MS = 10_000L
 private val GREEN = Color(0xFF2E7D32)
 private val RED = Color(0xFFC62828)
 private val GREY = Color(0xFF9E9E9E)
@@ -65,6 +69,17 @@ fun MainScreen(
         }
     }
 
+    // Ticker so staleness is recomputed as time passes, scoped to the visible lifecycle like the refresh loop.
+    var now by remember { mutableStateOf(Instant.now(viewModel.clock)) }
+    LaunchedEffect(viewModel, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                now = Instant.now(viewModel.clock)
+                delay(TICK_MS)
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -77,7 +92,6 @@ fun MainScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            val now = Instant.now(viewModel.clock)
             when (val s = state) {
                 MainUiState.Loading -> Text(stringResource(R.string.main_loading), Modifier.padding(16.dp))
                 MainUiState.Unauthorized ->
@@ -109,18 +123,18 @@ private fun StatusList(status: StatusResponse, now: Instant, forceGrey: Boolean,
     )
     LazyColumn {
         items(status.components, key = { it.id }) { c ->
-            val grey = forceGrey || isStaleTimestamp(c.checkedAt, now)
-            ComponentRow(c, grey, onClick = if (c.id == "home_assistant") onOpenEntities else null)
+            ComponentRow(c, rowAppearance(c, now, forceGrey), onClick = if (c.id == "home_assistant") onOpenEntities else null)
         }
     }
 }
 
 @Composable
-private fun ComponentRow(c: ComponentStatus, grey: Boolean, onClick: (() -> Unit)?) {
-    val dot = when {
-        grey -> GREY
-        c.ok -> GREEN
-        else -> RED
+private fun ComponentRow(c: ComponentStatus, appearance: RowAppearance, onClick: (() -> Unit)?) {
+    val grey = appearance.grey
+    val dot = when (appearance.dot) {
+        RowDot.Green -> GREEN
+        RowDot.Red -> RED
+        RowDot.Grey -> GREY
     }
     val line2 = if (c.id == "freebox" && c.metrics.containsKey("down_mbps") && c.metrics.containsKey("up_mbps")) {
         stringResource(

@@ -1,6 +1,7 @@
 package fr.maison.reseau
 
 import java.time.Instant
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,5 +29,18 @@ class StalenessTest {
     fun unparseable_timestamp_is_stale() {
         assertTrue(isStaleTimestamp("nope", now))
         assertFalse(isStaleTimestamp("2026-12-10T08:04:00+00:00", now))
+    }
+
+    private fun comp(ok: Boolean, at: String) =
+        ComponentStatus("x", "X", ok, null, emptyMap(), at)
+
+    @Test
+    fun rowAppearance_cases() {
+        val fresh = "2026-12-10T08:04:00+00:00"
+        val old = "2026-12-10T07:00:00+00:00"
+        assertEquals(RowAppearance(false, RowDot.Green), rowAppearance(comp(true, fresh), now, false))
+        assertEquals(RowAppearance(true, RowDot.Grey), rowAppearance(comp(true, old), now, false))
+        assertEquals(RowAppearance(true, RowDot.Grey), rowAppearance(comp(true, fresh), now, true))
+        assertEquals(RowAppearance(false, RowDot.Red), rowAppearance(comp(false, fresh), now, false))
     }
 }

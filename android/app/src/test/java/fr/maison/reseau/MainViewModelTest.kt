@@ -80,4 +80,17 @@ class MainViewModelTest {
         assertEquals(first, s.lastKnown)
         assertTrue(s.lastKnown != null)
     }
+
+    @Test
+    fun refresh_while_in_flight_returns_same_job_and_issues_one_request() = runTest {
+        server.enqueue(MockResponse().setBody(body).setBodyDelay(500, java.util.concurrent.TimeUnit.MILLISECONDS))
+        server.enqueue(MockResponse().setResponseCode(503))
+        val vm = vm()
+        val first = vm.refresh()
+        val second = vm.refresh()
+        assertTrue(first === second)
+        first.join()
+        assertEquals(1, server.requestCount)
+        assertTrue(vm.state.value is MainUiState.Data)
+    }
 }
