@@ -66,7 +66,7 @@ async def run_cycle(deps: Deps, now: datetime) -> None:
             "tapo", False, "inconnu (Home Assistant injoignable)",
             {"online": 0, "total": len(deps.tapo_entities)}, now,
         )
-    deps.store.record([ha_result, freebox_result, tapo_result, CheckResult("agent", True, None, {}, now)])
+    deps.store.record_cycle(now, [ha_result, freebox_result, tapo_result, CheckResult("agent", True, None, {}, now)])
 
     alert = deps.tracker.update(now, ha_result.ok)
     if alert is None:
