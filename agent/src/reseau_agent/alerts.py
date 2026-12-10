@@ -23,10 +23,13 @@ def _iso(dt: datetime) -> str:
 
 class AlertTracker:
     def __init__(self, store: Store, failures_to_down: int = 3,
-                 alert_after: timedelta = timedelta(minutes=60)) -> None:
+                 alert_after: timedelta = timedelta(minutes=60),
+                 gap_reset: timedelta = timedelta(minutes=10)) -> None:
         self._store = store
         self._n = failures_to_down
         self._after = alert_after
+        self._gap = gap_reset
+        self._last_check: datetime | None = None
         self._fails = 0
         self._first: datetime | None = None
         self._down_confirmed = False
@@ -39,6 +42,8 @@ class AlertTracker:
             self._first = datetime.fromisoformat(first) if first else None
             self._down_confirmed = bool(d.get("down_confirmed", False))
             self._pending = d.get("pending")
+            last = d.get("last_check")
+            self._last_check = datetime.fromisoformat(last) if last else None
 
     def _save(self) -> None:
         self._store.set_kv(_KEY, json.dumps({
@@ -46,6 +51,7 @@ class AlertTracker:
             "first_failure": _iso(self._first) if self._first else None,
             "down_confirmed": self._down_confirmed,
             "pending": self._pending,
+            "last_check": _iso(self._last_check) if self._last_check else None,
         }))
 
     def _reset(self) -> None:
@@ -59,7 +65,11 @@ class AlertTracker:
         return Alert(kind, since=self._first)
 
     def update(self, now: datetime, ha_ok: bool) -> Alert | None:
+        if (self._last_check is not None and not self._down_confirmed
+                and now - self._last_check > self._gap):
+            self._reset()  # série périmée : "d'affilée" borné dans le temps
         result = self._step(now, ha_ok)
+        self._last_check = now
         self._save()
         return result
 

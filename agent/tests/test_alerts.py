@@ -43,7 +43,7 @@ def test_unconfirmed_alert_is_returned_again_next_cycle(tmp_path):
 
 
 def test_down_needs_three_failures_even_after_delay(tmp_path):
-    tracker = make(tmp_path)
+    tracker = AlertTracker(Store(str(tmp_path / "t.db")), gap_reset=timedelta(hours=3))
     assert tracker.update(at(0), ha_ok=False) is None
     assert tracker.update(at(90), ha_ok=False) is None  # 2 échecs seulement
     assert tracker.update(at(91), ha_ok=False) == Alert("down", since=T0)
@@ -95,8 +95,9 @@ def test_state_survives_restart(tmp_path):
     tracker = make(tmp_path)
     for m in range(30):
         tracker.update(at(m), ha_ok=False)
-    tracker = make(tmp_path)  # redémarrage en pleine panne
-    assert tracker.update(at(59), ha_ok=False) is None
+    tracker = make(tmp_path)  # redémarrage en pleine panne (< gap_reset)
+    for m in range(30, 60):
+        assert tracker.update(at(m), ha_ok=False) is None
     assert tracker.update(at(60), ha_ok=False) == Alert("down", since=T0)
 
 
@@ -113,6 +114,48 @@ def test_restart_after_confirmed_down_sends_no_second_down(tmp_path):
     tracker = make(tmp_path)
     assert all(tracker.update(at(m), ha_ok=False) is None for m in range(61, 100))
     assert tracker.update(at(100), ha_ok=True) == Alert("recovered", since=T0)
+
+
+def test_gap_discards_stale_series_and_restarts_timer(tmp_path):
+    tracker = make(tmp_path)
+    tracker.update(at(0), ha_ok=False)
+    tracker.update(at(1), ha_ok=False)  # fails=2, puis arrêt de l'agent
+    tracker = make(tmp_path)
+    assert tracker.update(at(300), ha_ok=False) is None  # nouvelle série
+    assert tracker.update(at(301), ha_ok=False) is None
+    assert all(tracker.update(at(m), ha_ok=False) is None for m in range(302, 360))
+    assert tracker.update(at(360), ha_ok=False) == Alert("down", since=at(300))
+
+
+def test_gap_discards_pending_unconfirmed_down(tmp_path):
+    tracker = make(tmp_path)
+    assert fail_until_down(tracker) is not None
+    assert tracker.update(at(200), ha_ok=False) is None  # longue interruption
+
+
+def test_gap_after_confirmed_down_keeps_outage(tmp_path):
+    tracker = make(tmp_path)
+    tracker.confirm_sent(fail_until_down(tracker))
+    assert tracker.update(at(300), ha_ok=False) is None
+    assert tracker.update(at(301), ha_ok=False) is None
+    assert tracker.update(at(500), ha_ok=True) == Alert("recovered", since=T0)
+
+
+def test_gap_below_threshold_keeps_timer(tmp_path):
+    tracker = make(tmp_path)
+    for m in range(30):
+        tracker.update(at(m), ha_ok=False)
+    assert tracker.update(at(39), ha_ok=False) is None  # trou de 10 min = seuil
+    assert all(tracker.update(at(m), ha_ok=False) is None for m in range(40, 60))
+    assert tracker.update(at(60), ha_ok=False) == Alert("down", since=T0)
+
+
+def test_legacy_state_without_last_check_loads(tmp_path):
+    store = Store(str(tmp_path / "t.db"))
+    store.set_kv("alert_state", '{"fails": 2, "first_failure": "2026-12-10T08:00:00+00:00",'
+                 ' "down_confirmed": false, "pending": null}')
+    tracker = AlertTracker(store)
+    assert tracker.update(at(1), ha_ok=False) is None
 
 
 def make_notifier(handler):
