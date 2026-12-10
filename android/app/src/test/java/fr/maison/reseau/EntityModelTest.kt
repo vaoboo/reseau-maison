@@ -158,6 +158,22 @@ class EntityModelTest {
         assertEquals("closed", entityStateText(e("binary_sensor.d", "D", state = "closed")))
     }
 
+    private fun binary(deviceClass: String?, state: String) = Entity(
+        "binary_sensor.x", "binary_sensor", state, "X", null, "2026-12-10T08:00:00+00:00",
+        JsonObject(if (deviceClass == null) emptyMap() else mapOf("device_class" to JsonPrimitive(deviceClass))),
+    )
+
+    @Test
+    fun door_sensors_read_ouverte_fermee_and_only_lights_and_switches_get_the_grey_badge() {
+        assertEquals("Fermée", entityStateText(binary("door", "off")))
+        assertEquals("Ouverte", entityStateText(binary("window", "on")))
+        assertEquals("off", entityStateText(binary("motion", "off")))
+        assertEquals("unavailable", entityStateText(binary("door", "unavailable")))
+        assertTrue(isGreyOff(light("off")))
+        assertTrue(!isGreyOff(binary("door", "off")))
+        assertTrue(!isGreyOff(binary(null, "off")))
+    }
+
     @Test
     fun domain_chips_list_frequent_domains_with_french_labels_and_group_the_rest_in_autres() {
         val chips = domainChips(rows())

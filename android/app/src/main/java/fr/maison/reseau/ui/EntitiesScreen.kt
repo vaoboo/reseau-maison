@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -43,7 +45,11 @@ import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
 import fr.maison.reseau.EntityRow
 import fr.maison.reseau.R
+import fr.maison.reseau.OPENING_CLASSES
+import fr.maison.reseau.deviceClass
 import fr.maison.reseau.displayName
+import fr.maison.reseau.isGreyOff
+import fr.maison.reseau.searchIndex
 import fr.maison.reseau.domainChips
 import fr.maison.reseau.domainLabel
 import fr.maison.reseau.filterRows
@@ -52,20 +58,18 @@ import fr.maison.reseau.isUnavailable
 import fr.maison.reseau.rowStateText
 import fr.maison.reseau.unavailableCount
 import java.time.Instant
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 
 private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color) =
     TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, color = color)
 
 /** Row icon: by Home Assistant domain, refined by device_class (humidity, doors and windows). */
 private fun entityIcon(e: Entity): ImageVector {
-    val deviceClass = (e.attributes["device_class"] as? JsonPrimitive)?.contentOrNull
+    val deviceClass = deviceClass(e)
     return when {
         e.domain == "light" -> AppIcons.Bulb
         e.domain == "switch" -> AppIcons.Plug
         deviceClass == "humidity" -> AppIcons.Drop
-        deviceClass in setOf("door", "window", "garage_door", "opening") -> AppIcons.Door
+        deviceClass in OPENING_CLASSES -> AppIcons.Door
         else -> AppIcons.Sensor
     }
 }
@@ -121,6 +125,9 @@ private fun DataContent(
     onOpenEntity: (Entity) -> Unit,
 ) {
     val c = LocalAppColors.current
+    val chips = remember(rows) { domainChips(rows) }
+    val unavailable = remember(rows) { unavailableCount(rows) }
+    val index = remember(rows) { searchIndex(rows) }
     SearchField(query, stringResource(R.string.entities_search, rows.size), viewModel::setQuery)
     Row(
         Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -128,37 +135,35 @@ private fun DataContent(
     ) {
         FilterChip(stringResource(R.string.entities_chip_all), filter == EntityFilter.All, { viewModel.setFilter(EntityFilter.All) })
         FilterChip(
-            stringResource(R.string.entities_chip_unavailable, unavailableCount(rows)),
+            stringResource(R.string.entities_chip_unavailable, unavailable),
             filter == EntityFilter.Unavailable,
             { viewModel.setFilter(EntityFilter.Unavailable) },
             leadingIcon = AppIcons.Warning,
             leadingTint = c.error,
         )
-        domainChips(rows).forEach { chip ->
+        chips.forEach { chip ->
             FilterChip(chip.label, filter == EntityFilter.Domain(chip.domain), { viewModel.setFilter(EntityFilter.Domain(chip.domain)) })
         }
     }
-    val groups = groupRowsByDomain(filterRows(rows, filter, query))
+    val groups = remember(rows, filter, query) { groupRowsByDomain(filterRows(rows, filter, query, index)) }
     if (groups.isEmpty()) {
         Message(stringResource(R.string.entities_empty))
         return
     }
-    val now = Instant.now()
+    val now = remember(rows) { Instant.now() }
     LazyColumn(Modifier.fillMaxSize()) {
         groups.forEach { (domain, list) ->
             item(key = "group:$domain") {
-                Column {
-                    Text(
-                        stringResource(R.string.entities_group_header, domainLabel(domain), list.size),
-                        Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
-                        style = style(14, 20, FontWeight.Medium, c.onSurfaceVariant),
-                    )
-                    AppCard(Modifier.padding(horizontal = 16.dp)) {
-                        list.forEachIndexed { i, r ->
-                            if (i > 0) Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(c.divider))
-                            EntityRowItem(r, now, onOpenEntity)
-                        }
-                    }
+                Text(
+                    stringResource(R.string.entities_group_header, domainLabel(domain), list.size),
+                    Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
+                    style = style(14, 20, FontWeight.Medium, c.onSurfaceVariant),
+                )
+            }
+            items(list.size, key = { list[it].entity.entityId }) { i ->
+                Column(Modifier.padding(horizontal = 16.dp).cardSegment(first = i == 0, last = i == list.size - 1)) {
+                    if (i > 0) Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(c.divider))
+                    EntityRowItem(list[i], now, onOpenEntity)
                 }
             }
         }
@@ -198,7 +203,7 @@ private fun SearchField(query: String, hint: String, onChange: (String) -> Unit)
 private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit) {
     val c = LocalAppColors.current
     val down = isUnavailable(r)
-    val off = !down && r.entity.state == "off"
+    val off = !down && isGreyOff(r.entity)
     ListRow(
         title = displayName(r.entity),
         height = 64.dp,

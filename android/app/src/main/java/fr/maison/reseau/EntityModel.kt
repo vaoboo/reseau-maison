@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 
 fun displayName(e: Entity): String = e.friendlyName ?: e.entityId
@@ -15,11 +16,22 @@ fun displayName(e: Entity): String = e.friendlyName ?: e.entityId
 fun displayState(e: Entity): String =
     if (e.unit.isNullOrBlank()) e.state else "${e.state} ${e.unit}"
 
+val OPENING_CLASSES = setOf("door", "window", "garage_door", "opening")
+
+fun deviceClass(e: Entity): String? = (e.attributes["device_class"] as? JsonPrimitive)?.contentOrNull
+
+/** Grey icon badge: only a light or a switch that is off. */
+fun isGreyOff(e: Entity): Boolean = (e.domain == "light" || e.domain == "switch") && e.state == "off"
+
 /**
  * Row state line: lights and switches "Allumée · 80 %" / "Éteinte", numbers with a decimal comma and a
  * no-break space before the unit, anything else as sent by Home Assistant.
  */
 fun entityStateText(e: Entity): String {
+    if (e.domain == "binary_sensor" && deviceClass(e) in OPENING_CLASSES) {
+        if (e.state == "on") return "Ouverte"
+        if (e.state == "off") return "Fermée"
+    }
     if ((e.domain == "light" || e.domain == "switch") && e.state == "off") return "Éteinte"
     if ((e.domain == "light" || e.domain == "switch") && e.state == "on") {
         val brightness = (e.attributes["brightness"] as? JsonPrimitive)?.doubleOrNull
@@ -46,6 +58,10 @@ private val COMBINING_MARKS = Regex("\\p{Mn}+")
 /** Lower case without accents, for the search. */
 private fun fold(s: String): String =
     Normalizer.normalize(s, Normalizer.Form.NFD).replace(COMBINING_MARKS, "").lowercase(Locale.ROOT)
+
+/** entityId -> folded "name\nid", computed once per data set so typing does not re-fold every row. */
+fun searchIndex(rows: List<EntityRow>): Map<String, String> =
+    rows.associate { it.entity.entityId to fold((it.entity.friendlyName ?: "") + "\n" + it.entity.entityId) }
 
 fun filterEntities(entities: List<Entity>, query: String): List<Entity> {
     val q = fold(query.trim())
@@ -115,7 +131,12 @@ fun domainChips(rows: List<EntityRow>): List<DomainChip> {
 }
 
 /** Filter chip and search box combined; search covers display name and entity id. */
-fun filterRows(rows: List<EntityRow>, filter: EntityFilter, query: String): List<EntityRow> {
+fun filterRows(
+    rows: List<EntityRow>,
+    filter: EntityFilter,
+    query: String,
+    index: Map<String, String> = searchIndex(rows),
+): List<EntityRow> {
     val byChip = when (filter) {
         EntityFilter.All -> rows
         EntityFilter.Unavailable -> rows.filter(::isUnavailable)
@@ -124,8 +145,9 @@ fun filterRows(rows: List<EntityRow>, filter: EntityFilter, query: String): List
             rows.filter { it.entity.domain !in named }
         } else rows.filter { it.entity.domain == filter.name }
     }
-    val kept = filterEntities(byChip.map { it.entity }, query).map { it.entityId }.toSet()
-    return byChip.filter { it.entity.entityId in kept }
+    val q = fold(query.trim())
+    if (q.isEmpty()) return byChip
+    return byChip.filter { index[it.entity.entityId]?.contains(q) == true }
 }
 
 fun unavailableCount(rows: List<EntityRow>): Int = rows.count(::isUnavailable)

@@ -25,6 +25,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -66,6 +70,25 @@ fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
         modifier.clip(shape).background(c.surface, shape).border(1.dp, c.outlineCard, shape),
         content = content,
     )
+}
+
+/**
+ * One row of a card split into lazy items: surface background, radius 24 on the outer corners ([first] top,
+ * [last] bottom) and a 1 dp outlineCard border. The hidden part of the border is drawn outside the clip.
+ */
+@Composable
+fun Modifier.cardSegment(first: Boolean, last: Boolean): Modifier {
+    val c = LocalAppColors.current
+    val r = 24.dp
+    val shape = RoundedCornerShape(topStart = if (first) r else 0.dp, topEnd = if (first) r else 0.dp,
+        bottomStart = if (last) r else 0.dp, bottomEnd = if (last) r else 0.dp)
+    return this.clip(shape).background(c.surface).drawBehind {
+        val ext = 2.dp.toPx()
+        val top = if (first) 0f else -ext
+        val bottom = if (last) 0f else ext
+        val outline = shape.createOutline(Size(size.width, size.height - top + bottom), layoutDirection, this)
+        translate(top = top) { drawOutline(outline, c.outlineCard, style = Stroke(2.dp.toPx())) }
+    }
 }
 
 /** Status banner (radius 28, icon 44, title 28/36); [content] goes under the text block. */

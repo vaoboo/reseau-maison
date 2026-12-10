@@ -141,7 +141,7 @@ Règles de calcul côté application :
 
 1. Titre de page « Entités ».
 2. **Recherche** : champ de 56 dp, rayon 28, fond `neutralChip`, texte d'aide « Rechercher parmi 186 entités » (le nombre est le total réel). Elle filtre sur le nom et sur l'identifiant, sans tenir compte des majuscules ni des accents.
-3. **Puces de filtre** (hauteur 40, rayon 10) : « Toutes » (choisie par défaut, avec coche, fond `primaryContainer`), « Indisponibles · 3 » (icône avertissement rouge, le nombre est le décompte réel), puis une puce par type principal (« Lumières », « Capteurs », et les suivantes en défilement horizontal).
+3. **Puces de filtre** (hauteur 40, rayon 10) : « Toutes » (choisie par défaut, avec coche, fond `primaryContainer`), « Indisponibles · 3 » (icône avertissement rouge, le nombre est le décompte réel), puis les quatre types les plus fréquents (« Lumières », « Capteurs »…) et « Autres », en défilement horizontal.
 4. **Groupes par type** : en-tête « Lumières · 12 », « Capteurs · 64 », « Prises · 8 », chacun suivi d'une carte blanche de lignes de 64 dp.
 5. **Ligne d'entité** : pastille d'icône ronde de 40 à gauche ; au centre le nom (16) et une ligne d'état (14) ; à droite le pourcentage de disponibilité (14, poids 500) au-dessus de « 60 jours » (12).
 6. Barre du bas, onglet Entités actif.
@@ -155,7 +155,7 @@ Règles de calcul côté application :
 | Porte d'entrée | Fermée | 100 % | bleue |
 | Prise du bureau | Indisponible depuis 3 h, texte `onErrorContainer` | 94,2 % | rouge (`errorContainer`) |
 
-La disponibilité de chaque ligne est celle de `/stats/entities` sur 60 jours (quelle que soit la période de l'écran Statistiques). Les lignes d'une entité sans historique affichent « — ». Les lumières et les prises s'affichent « Allumée » (avec la luminosité en % pour une lumière) ou « Éteinte » ; les nombres prennent la virgule décimale ; les autres états sont affichés tels que Home Assistant les envoie. Les puces de type sont les quatre types les plus fréquents puis « Autres ». Un appui sur une ligne ouvre le Détail.
+La disponibilité de chaque ligne est celle de `/stats/entities` sur 60 jours (quelle que soit la période de l'écran Statistiques). Les lignes d'une entité sans historique affichent « — ». Les lumières et les prises s'affichent « Allumée » (avec la luminosité en % pour une lumière) ou « Éteinte » (seules elles ont la pastille grise quand elles sont éteintes) ; un détecteur d'ouverture (porte, fenêtre, porte de garage, ouvrant) affiche « Ouverte » ou « Fermée » avec une pastille bleue ; les nombres prennent la virgule décimale ; les autres états sont affichés tels que Home Assistant les envoie. Un appui sur une ligne ouvre le Détail.
 
 ### Détail d'une entité
 
