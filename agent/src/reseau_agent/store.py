@@ -37,21 +37,27 @@ class Store:
                      speed.line_down_mbps, speed.line_up_mbps),
                 )
             self.conn.execute(
-                "UPDATE observation_periods SET last_seen_at = MAX(last_seen_at, ?) "
+                "UPDATE observation_periods SET last_seen_at = ? "
                 "WHERE id = (SELECT MAX(id) FROM observation_periods)",
                 (to_iso(now),),
             )
 
     def _observe(self, now: datetime) -> None:
         """Single place for the restart logic (start-up and mid-run sleep): continue the current period if
-        it was seen within RESTART_GAP, otherwise close it and every open outage at its last_seen_at
+        it was seen within RESTART_GAP before `now`, otherwise close it and every open outage at its last_seen_at
         ('agent_stopped') and open a new period at `now`. Runs inside the caller's transaction."""
         row = self.conn.execute(
             "SELECT last_seen_at FROM observation_periods ORDER BY id DESC LIMIT 1").fetchone()
-        if row is not None and now - from_iso(row[0]) <= RESTART_GAP:
+        if row is not None and timedelta(0) <= now - from_iso(row[0]) <= RESTART_GAP:
             return
         if row is not None:
-            self._close_open_outages(row[0], "agent_stopped")
+            # Silence over RESTART_GAP, or clock gone backwards (last_seen_at in the future): both are a break.
+            # Nothing is ever closed after `now`, nor before the period/outage start.
+            at = min(row[0], to_iso(now))
+            self.conn.execute(
+                "UPDATE observation_periods SET last_seen_at = MAX(started_at, ?) "
+                "WHERE id = (SELECT MAX(id) FROM observation_periods)", (at,))
+            self._close_open_outages(at, "agent_stopped")
         self.conn.execute(
             "INSERT INTO observation_periods (started_at, last_seen_at) VALUES (?, ?)",
             (to_iso(now), to_iso(now)),

@@ -180,3 +180,48 @@ def test_entities_not_implemented_until_task_3(tmp_path):
     store = new_store(tmp_path)
     with pytest.raises(NotImplementedError):
         store.record_cycle(T0, [], entities=[])
+
+
+def test_forward_clock_jump_then_correction_invents_no_outage_duration(tmp_path):
+    store = new_store(tmp_path)
+    store.record_cycle(T0, [check("tapo", T0, ok=True)])
+    jump = T0 + timedelta(days=1)
+    store.record_cycle(jump, [check("tapo", jump, ok=True)])  # clock +1 day for one cycle
+    t2 = T0 + timedelta(minutes=2)  # corrected
+    store.record_cycle(t2, [check("tapo", t2, ok=False)])
+    t3 = T0 + timedelta(minutes=3)
+    store.record_cycle(t3, [check("tapo", t3, ok=False)])
+    store.start_observation(T0 + timedelta(days=1, hours=1))  # restart long after
+    row = outages(store)[0]
+    assert (row[2], row[3], row[4]) == (to_iso(t2), to_iso(t3), "agent_stopped")
+    periods = [tuple(r) for r in store.conn.execute("SELECT started_at, last_seen_at FROM observation_periods")]
+    assert periods[1] == (to_iso(jump), to_iso(jump))  # the jumped period has zero length
+    assert all(started <= last for started, last in periods)
+
+
+def test_clock_back_below_period_start_opens_new_period_without_error(tmp_path):
+    store = new_store(tmp_path)
+    store.record_cycle(T0, [check("tapo", T0, ok=False)])
+    back = T0 - timedelta(hours=1)
+    store.record_cycle(back, [check("agent", back)])
+    row = outages(store)[0]
+    assert (row[2], row[3], row[4]) == (to_iso(T0), to_iso(T0), "agent_stopped")
+    assert store.conn.execute("SELECT COUNT(*) FROM observation_periods").fetchone()[0] == 2
+
+
+def test_upgrade_from_v1_open_outage_closed_agent_stopped_at_last_agent_row(tmp_path):
+    path = str(tmp_path / "v1.db")
+    raw = sqlite3.connect(path)
+    raw.execute("CREATE TABLE checks (id INTEGER PRIMARY KEY AUTOINCREMENT, component TEXT NOT NULL, "
+                "ok INTEGER NOT NULL, detail TEXT, metrics_json TEXT NOT NULL, checked_at TEXT NOT NULL)")
+    for minute in (0, 1):
+        at = (T0 + timedelta(minutes=minute)).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
+        raw.execute("INSERT INTO checks (component, ok, detail, metrics_json, checked_at) VALUES "
+                    "('agent', 1, NULL, '{}', ?), ('tapo', 0, NULL, '{}', ?)", (at, at))
+    raw.commit()
+    raw.close()
+    store = Store(path)
+    assert outages(store)[0][3] is None
+    store.start_observation(T0 + timedelta(hours=5))
+    row = outages(store)[0]
+    assert (row[3], row[4]) == (to_iso(T0 + timedelta(minutes=1)), "agent_stopped")
