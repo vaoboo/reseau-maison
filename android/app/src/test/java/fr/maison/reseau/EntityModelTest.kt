@@ -125,6 +125,40 @@ class EntityModelTest {
     }
 
     @Test
+    fun groups_use_french_labels_with_counts_and_sorted_names() {
+        val g = groupRowsByDomain(rows())
+        assertEquals(
+            listOf("Lumières · 2", "Capteurs · 1", "Prises · 2"),
+            g.entries.sortedBy { listOf("light", "sensor", "switch").indexOf(it.key) }
+                .map { "${domainLabel(it.key)} · ${it.value.size}" },
+        )
+        assertEquals(listOf("light.chambre", "light.salon"), g.getValue("light").map { it.entity.entityId })
+        assertEquals("custom_domain", domainLabel("custom_domain"))
+    }
+
+    @Test
+    fun search_ignores_accents_and_case() {
+        val all = listOf(e("sensor.temp", "Température Salon"), e("light.k", "Cuisine"))
+        assertEquals(listOf("sensor.temp"), filterEntities(all, "TEMPERATURE").map { it.entityId })
+        assertEquals(listOf("light.k"), filterEntities(all, "cuísine").map { it.entityId })
+    }
+
+    private fun light(state: String, brightness: Int? = null) = Entity(
+        "light.x", "light", state, "X", null, "2026-12-10T08:00:00+00:00",
+        JsonObject(if (brightness == null) emptyMap() else mapOf("brightness" to JsonPrimitive(brightness))),
+    )
+
+    @Test
+    fun state_text_is_french_for_on_off_and_formats_numbers() {
+        assertEquals("Allumée · 80 %", entityStateText(light("on", 204)))
+        assertEquals("Allumée", entityStateText(light("on")))
+        assertEquals("Éteinte", entityStateText(light("off")))
+        assertEquals("21,5 °C", entityStateText(e("sensor.t", "T", "°C", "21.5")))
+        assertEquals("58 %", entityStateText(e("sensor.h", "H", "%", "58")))
+        assertEquals("closed", entityStateText(e("binary_sensor.d", "D", state = "closed")))
+    }
+
+    @Test
     fun domain_chips_list_frequent_domains_with_french_labels_and_group_the_rest_in_autres() {
         val chips = domainChips(rows())
         assertEquals(listOf("Lumières", "Prises", "Capteurs"), chips.map { it.label })

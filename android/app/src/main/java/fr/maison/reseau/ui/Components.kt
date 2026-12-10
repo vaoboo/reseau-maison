@@ -204,6 +204,36 @@ fun SegmentedSelector(options: List<String>, selected: Int, onSelect: (Int) -> U
     }
 }
 
+/**
+ * Filter chip: height 40, radius 10, 14 medium text. Selected: check icon on primaryContainer, no border;
+ * otherwise outline border. [leadingIcon] (e.g. a red warning) shows when unselected or next to the check.
+ */
+@Composable
+fun FilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
+    leadingTint: Color = LocalAppColors.current.onSurface,
+) {
+    val c = LocalAppColors.current
+    val shape = RoundedCornerShape(10.dp)
+    val fg = if (selected) c.onPrimaryContainer else c.onSurface
+    val icon = if (selected) AppIcons.Check else leadingIcon
+    Row(
+        modifier.height(40.dp).clip(shape)
+            .let { if (selected) it.background(c.primaryContainer) else it.border(1.dp, c.outline, shape) }
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = if (icon != null) 10.dp else 14.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = if (selected) fg else leadingTint)
+        Text(label, style = text(14, 20, FontWeight.Medium, fg))
+    }
+}
+
 /** Top bar, 64 dp: title 22/28 plus [actions] on the right; with [onBack] a 48 dp back button leads. */
 @Composable
 fun TopBar(

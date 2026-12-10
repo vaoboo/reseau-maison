@@ -42,7 +42,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.maison.reseau.AgentApi
 import fr.maison.reseau.EntityDetailScreen
 import fr.maison.reseau.EntityDetailViewModel
-import fr.maison.reseau.EntityListScreen
 import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
 import fr.maison.reseau.MainViewModel
@@ -150,10 +149,10 @@ fun MainNav(store: SettingsStore) {
                         )
                         EntityDetailScreen(detailVm, down = isUnavailable(row)) { screen = Screen.Entities }
                     } else {
-                        EntityListScreen(
+                        EntitiesScreen(
                             vm,
                             entitiesOpening,
-                            onBack = { screen = Screen.Home },
+                            onOpenSettings = ::openSettings,
                             onOpenEntity = { selectedId = it.entityId; detailOpening++; screen = Screen.Detail },
                         )
                     }

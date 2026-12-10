@@ -83,8 +83,8 @@ Prérequis : T3, T4, T5 du plan v2 faites (modèles, `ApiClient`, `Format.kt`, `
 
 ### V3-7 : Entités
 
-- [ ] Test d'abord pour la fusion `/entities` + `/stats/entities` par `entity_id`, le regroupement par type, le filtre « Indisponibles », la recherche sur nom et identifiant.
-- [ ] `EntitiesScreen` : recherche, puces, groupes « Lumières · 12 », lignes de 64 dp avec pourcentage et « 60 jours » à droite.
+- [x] Test d'abord pour la fusion `/entities` + `/stats/entities` par `entity_id`, le regroupement par type, le filtre « Indisponibles », la recherche sur nom et identifiant.
+- [x] `EntitiesScreen` : recherche, puces, groupes « Lumières · 12 », lignes de 64 dp avec pourcentage et « 60 jours » à droite.
 
 ### V3-8 : Détail d'une entité
 

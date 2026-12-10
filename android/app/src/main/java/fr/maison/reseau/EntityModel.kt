@@ -1,17 +1,36 @@
 package fr.maison.reseau
 
 import java.time.Duration
+import java.text.Normalizer
 import java.time.Instant
 import java.util.Locale
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
 
 fun displayName(e: Entity): String = e.friendlyName ?: e.entityId
 
 fun displayState(e: Entity): String =
     if (e.unit.isNullOrBlank()) e.state else "${e.state} ${e.unit}"
+
+/**
+ * Row state line: lights and switches "Allumée · 80 %" / "Éteinte", numbers with a decimal comma and a
+ * no-break space before the unit, anything else as sent by Home Assistant.
+ */
+fun entityStateText(e: Entity): String {
+    if ((e.domain == "light" || e.domain == "switch") && e.state == "off") return "Éteinte"
+    if ((e.domain == "light" || e.domain == "switch") && e.state == "on") {
+        val brightness = (e.attributes["brightness"] as? JsonPrimitive)?.doubleOrNull
+        return if (e.domain == "light" && brightness != null) {
+            "Allumée · ${Math.round(brightness * 100 / 255)}\u00A0%"
+        } else "Allumée"
+    }
+    val number = e.state.toDoubleOrNull()?.let { e.state.replace('.', ',') }
+    val value = number ?: e.state
+    return if (e.unit.isNullOrBlank()) value else "$value\u00A0${e.unit}"
+}
 
 private fun sortKey(e: Entity): String = displayName(e).lowercase(Locale.ROOT)
 
@@ -22,12 +41,17 @@ fun groupByDomain(entities: List<Entity>): Map<String, List<Entity>> =
         .toSortedMap()
         .mapValues { (_, list) -> list.sortedWith(compareBy<Entity> { sortKey(it) }.thenBy { it.entityId }) }
 
+private val COMBINING_MARKS = Regex("\\p{Mn}+")
+
+/** Lower case without accents, for the search. */
+private fun fold(s: String): String =
+    Normalizer.normalize(s, Normalizer.Form.NFD).replace(COMBINING_MARKS, "").lowercase(Locale.ROOT)
+
 fun filterEntities(entities: List<Entity>, query: String): List<Entity> {
-    val q = query.trim().lowercase(Locale.ROOT)
+    val q = fold(query.trim())
     if (q.isEmpty()) return entities
     return entities.filter {
-        it.entityId.lowercase(Locale.ROOT).contains(q) ||
-            it.friendlyName?.lowercase(Locale.ROOT)?.contains(q) == true
+        fold(it.entityId).contains(q) || it.friendlyName?.let(::fold)?.contains(q) == true
     }
 }
 
@@ -113,7 +137,7 @@ fun groupRowsByDomain(rows: List<EntityRow>): Map<String, List<EntityRow>> =
 
 /** "Indisponible depuis 3 h" for a down entity (since its last change), else the usual state. */
 fun rowStateText(r: EntityRow, now: Instant, formatDuration: (Long) -> String): String {
-    if (!isUnavailable(r)) return displayState(r.entity)
+    if (!isUnavailable(r)) return entityStateText(r.entity)
     val since = parseInstantOrNull(r.entity.lastChanged) ?: return "Indisponible"
     return "Indisponible depuis " + formatDuration(Duration.between(since, now).seconds)
 }

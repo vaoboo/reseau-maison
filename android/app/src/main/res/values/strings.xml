@@ -19,7 +19,6 @@
     <string name="main_last_update">Dernière mise à jour : %1$s</string>
     <string name="main_checked_at">à %1$s</string>
     <string name="main_freebox_rates">↓ %1$s Mb/s · ↑ %2$s Mb/s</string>
-    <string name="entities_title">Entités Home Assistant</string>
     <string name="entities_search">Rechercher parmi %1$d entités</string>
     <string name="entities_chip_all">Toutes</string>
     <string name="entities_chip_unavailable">Indisponibles · %1$d</string>

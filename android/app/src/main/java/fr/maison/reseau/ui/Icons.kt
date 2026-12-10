@@ -60,6 +60,8 @@ object AppIcons {
         outline("Bulb", "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z")
     }
     val Sensor: ImageVector by lazy { outline("Sensor", "M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z") }
+    val Drop: ImageVector by lazy { outline("Drop", "M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z") }
+    val Door: ImageVector by lazy { outline("Door", "M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M4 21h16M14.5 12v.01") }
     val Plug: ImageVector by lazy { outline("Plug", "M12 3v8M6.5 6.8a8 8 0 1 0 11 0") }
     val Gear: ImageVector by lazy {
         outline(
