@@ -135,11 +135,18 @@ async def serve(cfg: Config) -> None:
             await asyncio.gather(*tasks, return_exceptions=True)
 
 
+def setup_logging() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    # httpx journalise chaque URL en INFO : le canal ntfy (secret) y figurerait.
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="reseau_agent")
     parser.add_argument("--config", default="config.toml")
     args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    setup_logging()
     asyncio.run(serve(load_config(args.config)))
 
 

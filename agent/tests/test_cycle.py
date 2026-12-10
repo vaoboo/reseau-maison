@@ -1,8 +1,12 @@
 from datetime import datetime, timedelta, timezone
 
+import logging
+
+import httpx
+
 from reseau_agent.alerts import AlertTracker
 from reseau_agent.main import (
-    Deps, format_duration, run_cycle, seconds_until_next_run,
+    Deps, format_duration, run_cycle, seconds_until_next_run, setup_logging,
 )
 from reseau_agent.models import CheckResult
 from reseau_agent.store import Store
@@ -105,3 +109,14 @@ def test_seconds_until_next_run_before_and_after_3am():
     assert seconds_until_next_run(datetime(2026, 1, 1, 1, 0)) == 2 * 3600
     assert seconds_until_next_run(datetime(2026, 1, 1, 4, 0)) == 23 * 3600
     assert seconds_until_next_run(datetime(2026, 1, 1, 3, 0)) == 24 * 3600
+
+
+async def test_ntfy_topic_never_logged(caplog):
+    from reseau_agent.notify import NtfyNotifier
+
+    setup_logging()
+    caplog.set_level(logging.INFO)
+    transport = httpx.MockTransport(lambda request: httpx.Response(200))
+    async with httpx.AsyncClient(transport=transport) as http:
+        assert await NtfyNotifier("https://ntfy.sh", "SECRET-TOPIC", http).send("t", "m")
+    assert "SECRET-TOPIC" not in caplog.text
