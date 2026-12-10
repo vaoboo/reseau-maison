@@ -37,6 +37,7 @@ object AppIcons {
     val Lock: ImageVector by lazy {
         outline("Lock", "M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z", "M8 11V8a4 4 0 0 1 8 0v3")
     }
+    val Moon: ImageVector by lazy { outline("Moon", "M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z") }
     val Refresh: ImageVector by lazy { outline("Refresh", "M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5") }
     val MoreVert: ImageVector by lazy {
         build("MoreVert") {
@@ -82,7 +83,4 @@ object AppIcons {
     val Computer: ImageVector by lazy {
         outline("Computer", "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M9 20h6M12 16v4")
     }
-
-    /** v2 screens only (removed with them, B5). */
-    val VpnKey: ImageVector get() = Lock
 }

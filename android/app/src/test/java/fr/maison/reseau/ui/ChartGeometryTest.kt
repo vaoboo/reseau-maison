@@ -31,14 +31,6 @@ class ChartGeometryTest {
     }
 
     @Test
-    fun stripCells_has_exactly_days_cells_with_unknown_for_missing() {
-        val daily = listOf(DayPoint("2026-12-08", 100.0), DayPoint("2026-12-10", 96.0))
-        val cells = ChartGeometry.stripCells(daily, 4)
-        assertEquals(listOf(Level.Unknown, Level.Good, Level.Unknown, Level.Warn), cells)
-        assertEquals(7, ChartGeometry.stripCells(emptyList(), 7).size)
-    }
-
-    @Test
     fun parisDate_rolls_over_after_utc_evening() {
         assertEquals(java.time.LocalDate.of(2026, 12, 10), ChartGeometry.parisDate("2026-12-09T23:30:00Z"))
     }

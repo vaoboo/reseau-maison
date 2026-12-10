@@ -32,14 +32,6 @@ object ChartGeometry {
         return out
     }
 
-    /** [days] cells ending at [end] (default: latest date of [daily]); absent days are Unknown. */
-    fun stripCells(daily: List<DayPoint>, days: Int, end: LocalDate? = null): List<Thresholds.Level> {
-        val byDate = daily.associate { it.date to it.availabilityPct }
-        val last = end ?: daily.mapNotNull { runCatching { LocalDate.parse(it.date) }.getOrNull() }.maxOrNull()
-            ?: return List(days) { Thresholds.Level.Unknown }
-        return List(days) { i -> Thresholds.level(byDate[last.minusDays((days - 1 - i).toLong()).toString()]) }
-    }
-
     /** Top of the speed axis: the maximum rounded up to its leading digit (58 -> 60); 10 when unknown. */
     fun axisTop(max: Double?): Double {
         if (max == null || max <= 0.0) return 10.0

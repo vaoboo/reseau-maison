@@ -93,7 +93,7 @@ Prérequis : T3, T4, T5 du plan v2 faites (modèles, `ApiClient`, `Format.kt`, `
 
 ### V3-9 : Réglages et vérification finale
 
-- [ ] `SettingsScreen` : champs existants + bloc « Apparence » en premier (carte Thème, sélecteur à trois boutons Système, Clair, Sombre avec coche sur le choix actif) branché sur `ThemePrefs`.
-- [ ] Comparer chaque écran à sa planche de la maquette, en clair puis en sombre, sur émulateur 390 dp ; noter chaque écart dans un fichier `doc/superpowers/verification-v3.md`.
-- [ ] Rechercher dans le dépôt qu'aucun jeton, adresse privée ou topic ntfy n'est écrit (`git grep`).
-- [ ] Mettre à jour spécification, plan et modèles de données si quoi que ce soit a changé pendant la réalisation. Ne rien merger ni pousser sans demander.
+- [x] `SettingsScreen` : champs existants + bloc « Apparence » en premier (carte Thème, sélecteur à trois boutons Système, Clair, Sombre avec coche sur le choix actif) branché sur `ThemePrefs`.
+- [x] Comparer chaque écran à sa planche de la maquette, en clair puis en sombre ; sans émulateur, les valeurs du code sont comparées à la maquette et les contrôles sur téléphone (390 dp) sont listés, avec chaque écart connu, dans `doc/superpowers/verification-v3.md`.
+- [x] Rechercher dans le dépôt qu'aucun jeton, adresse privée ou topic ntfy n'est écrit (`git grep`).
+- [x] Mettre à jour spécification, plan et modèles de données si quoi que ce soit a changé pendant la réalisation. Ne rien merger ni pousser sans demander.

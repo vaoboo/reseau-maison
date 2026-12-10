@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         val themePrefs = ThemePrefs.from(applicationContext)
         setContent {
             val themeMode by themePrefs.mode.collectAsStateWithLifecycle()
-            AppTheme(themeMode) { MainNav(store) }
+            AppTheme(themeMode) { MainNav(store, themePrefs) }
         }
     }
 }

@@ -45,9 +45,9 @@ import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
 import fr.maison.reseau.MainViewModel
 import fr.maison.reseau.R
-import fr.maison.reseau.SettingsScreen
 import fr.maison.reseau.SettingsStore
 import fr.maison.reseau.StatsViewModel
+import fr.maison.reseau.ThemePrefs
 import fr.maison.reseau.isUnavailable
 import java.time.Clock
 
@@ -65,7 +65,8 @@ fun back(screen: Screen, settingsFrom: Screen): Screen? = when (screen) {
 private val ScreenSaver = Saver<Screen, String>(save = { it.name }, restore = { Screen.valueOf(it) })
 
 @Composable
-fun MainNav(store: SettingsStore) {
+fun MainNav(store: SettingsStore, themePrefs: ThemePrefs) {
+    val themeMode by themePrefs.mode.collectAsStateWithLifecycle()
     var url by remember { mutableStateOf(store.baseUrl) }
     var token by remember { mutableStateOf(store.token) }
     var screen by rememberSaveable(stateSaver = ScreenSaver) {
@@ -98,7 +99,13 @@ fun MainNav(store: SettingsStore) {
         val bottom = outerPadding.calculateBottomPadding()
         Box(Modifier.fillMaxSize().padding(bottom = bottom).consumeWindowInsets(PaddingValues(bottom = bottom))) {
             when (screen) {
-                Screen.Settings -> SettingsScreen(url, token) { newUrl, newToken ->
+                Screen.Settings -> SettingsScreen(
+                    url,
+                    token,
+                    themeMode,
+                    onThemeChange = { themePrefs.themeMode = it },
+                    onBack = if (configured) ({ back(screen, settingsFrom)?.let { screen = it } }) else null,
+                ) { newUrl, newToken ->
                     store.baseUrl = newUrl
                     store.token = newToken
                     url = newUrl

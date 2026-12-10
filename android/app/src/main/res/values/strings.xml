@@ -3,10 +3,18 @@
     <string name="app_name">Réseau maison</string>
     <string name="settings_title">Réglages</string>
     <string name="settings_url_label">Adresse de l\'agent</string>
-    <string name="settings_url_hint">http://192.168.1.10:8765</string>
+    <string name="settings_url_hint">http://192.0.2.10:8765</string>
     <string name="settings_token_label">Jeton</string>
     <string name="settings_save">Enregistrer</string>
-    <string name="settings_url_invalid">Adresse invalide (ex. http://192.168.1.10:8765)</string>
+    <string name="settings_url_invalid">Adresse invalide (ex. http://192.0.2.10:8765)</string>
+    <string name="settings_appearance">Apparence</string>
+    <string name="settings_theme">Thème</string>
+    <string name="theme_system">Système</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="settings_connection">Connexion à l\'agent</string>
+    <string name="settings_about">À propos</string>
+    <string name="settings_version">Version</string>
     <string name="settings_saved">Réglages enregistrés</string>
     <string name="main_title">Réseau maison</string>
     <string name="main_refresh">Actualiser</string>
@@ -44,13 +52,10 @@
     <string name="vpn_active">VPN actif</string>
     <string name="vpn_inactive">VPN inactif</string>
     <string name="stats_unavailable">Statistiques indisponibles</string>
-    <string name="all_online">Tout est en ligne</string>
     <string name="component_freebox">Freebox</string>
     <string name="component_home_assistant">Home Assistant</string>
     <string name="component_tapo">Appareils Tapo</string>
     <string name="component_agent">Agent sur le PC</string>
-    <string name="agent_unreachable">Agent injoignable</string>
-    <string name="data_stale">Données périmées</string>
     <string name="kpi_availability">Disponibilité de la box</string>
     <string name="kpi_availability_sub">sur 30 jours</string>
     <string name="kpi_speed">Débit moyen</string>
@@ -63,10 +68,6 @@
     <string name="detail_entities">%1$d entités suivies</string>
     <string name="detail_tapo">%1$d sur %2$d en ligne</string>
     <string name="detail_checked">Contrôle il y a %1$s</string>
-    <plurals name="components_offline">
-        <item quantity="one">%1$d composant hors ligne</item>
-        <item quantity="other">%1$d composants hors ligne</item>
-    </plurals>
     <string name="stats_period_days">%1$d jours</string>
     <string name="stats_speed_title">Vitesse descendante</string>
     <string name="stats_pill_available">%1$s disponible</string>
