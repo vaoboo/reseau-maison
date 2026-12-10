@@ -16,5 +16,7 @@ ntfy_server = "https://ntfy.sh"  # optionnel, valeur par défaut
 ntfy_topic = "REMPLACER_PAR_UN_CANAL_SECRET"
 
 alert_after_minutes = 60         # optionnel
-keep_days = 60                   # optionnel
+keep_days = 65                   # optionnel ; jours d'historique conservés
+timezone = "Europe/Paris"        # optionnel ; fuseau des statistiques (jours, heures)
+entity_exclude = []              # optionnel ; motifs entity_id ignorés, ex. ["sensor.*_rssi", "update.*"]
 db_path = "reseau.db"            # optionnel ; relatif = dossier de ce fichier

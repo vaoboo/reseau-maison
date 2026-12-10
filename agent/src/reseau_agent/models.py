@@ -9,3 +9,20 @@ class CheckResult:
     detail: str | None
     metrics: dict[str, float | int]
     checked_at: datetime  # UTC
+
+
+@dataclass(frozen=True)
+class SpeedSample:
+    sampled_at: datetime  # UTC
+    rate_down_mbps: float
+    rate_up_mbps: float
+    line_down_mbps: float | None
+    line_up_mbps: float | None
+
+
+@dataclass(frozen=True)
+class EntityState:
+    entity_id: str
+    friendly_name: str | None
+    domain: str
+    state: str

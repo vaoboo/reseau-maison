@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -12,12 +12,14 @@ import uvicorn
 
 from reseau_agent.alerts import AlertTracker
 from reseau_agent.api import create_app
-from reseau_agent.collectors.freebox import FreeboxCollector
+from reseau_agent.collectors.freebox import FreeboxCollector, speed_from_result
 from reseau_agent.collectors.home_assistant import HomeAssistantClient
 from reseau_agent.collectors.tapo import tapo_check
 from reseau_agent.config import Config, load_config
+from reseau_agent.entities import parse_states
 from reseau_agent.models import CheckResult
 from reseau_agent.notify import NtfyNotifier
+from reseau_agent.stats import StatsService
 from reseau_agent.store import Store
 
 log = logging.getLogger("reseau_agent")
@@ -34,6 +36,7 @@ class Deps:
     tracker: AlertTracker
     notifier: NtfyNotifier
     tapo_entities: list[str]
+    entity_exclude: list[str] = field(default_factory=list)
 
 
 def format_duration(delta: timedelta) -> str:
@@ -66,7 +69,15 @@ async def run_cycle(deps: Deps, now: datetime) -> None:
             "tapo", False, "inconnu (Home Assistant injoignable)",
             {"online": 0, "total": len(deps.tapo_entities)}, now,
         )
-    deps.store.record([ha_result, freebox_result, tapo_result, CheckResult("agent", True, None, {}, now)])
+    try:
+        entities = parse_states(states, deps.entity_exclude) if states is not None else None
+        deps.store.record_cycle(
+            now, [ha_result, freebox_result, tapo_result, CheckResult("agent", True, None, {}, now)],
+            speed_from_result(freebox_result), entities,
+        )
+    except Exception:
+        # Une panne de stockage ne doit jamais empêcher l'évaluation de l'alerte.
+        log.exception("échec de l'enregistrement du cycle")
 
     alert = deps.tracker.update(now, ha_result.ok)
     if alert is None:
@@ -111,8 +122,8 @@ async def purge_loop(store: Store, keep_days: int) -> None:
         await asyncio.sleep(seconds_until_next_run(datetime.now()))
         try:
             cutoff = datetime.now(timezone.utc) - timedelta(days=keep_days)
-            removed = store.purge_older_than(cutoff)
-            log.info("purge : %d lignes supprimées", removed)
+            report = store.purge(cutoff)
+            log.info("purge : %s", report)
         except Exception:
             log.exception("échec de la purge")
 
@@ -128,8 +139,11 @@ async def serve(cfg: Config) -> None:
             tracker=AlertTracker(store, alert_after=timedelta(minutes=cfg.alert_after_minutes)),
             notifier=NtfyNotifier(cfg.ntfy_server, cfg.ntfy_topic, http),
             tapo_entities=cfg.tapo_entities,
+            entity_exclude=cfg.entity_exclude,
         )
-        app = create_app(cfg.api_token, store.latest, ha.fetch_states)
+        store.start_observation(datetime.now(timezone.utc))
+        stats = StatsService(store, cfg.timezone, cfg.keep_days, now=lambda: datetime.now(timezone.utc))
+        app = create_app(cfg.api_token, store.latest, ha.fetch_states, stats, cfg.keep_days)
         server = uvicorn.Server(
             uvicorn.Config(app, host=cfg.bind_host, port=cfg.port, log_level="info")
         )

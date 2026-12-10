@@ -151,3 +151,112 @@ async def test_ntfy_topic_never_logged(caplog):
     async with httpx.AsyncClient(transport=transport) as http:
         assert await NtfyNotifier("https://ntfy.sh", "SECRET-TOPIC", http).send("t", "m")
     assert "SECRET-TOPIC" not in caplog.text
+
+
+class RecordingStore(Store):
+    def __init__(self):
+        super().__init__(":memory:")
+        self.calls = []
+
+    def record_cycle(self, now, results, speed=None, entities=None):
+        self.calls.append((speed, entities))
+        super().record_cycle(now, results, speed, entities)
+
+
+def make_recording_deps(exclude=None):
+    store = RecordingStore()
+    ha = FakeHa()
+    deps = Deps(store, ha, FakeFreebox(), AlertTracker(store), FakeNotifier(), ["switch.a"],
+                entity_exclude=exclude or [])
+    return deps, ha
+
+
+async def test_cycle_passes_entities_and_speed_to_the_store():
+    deps, ha = make_recording_deps(exclude=["switch.hidden*"])
+    ha.up = True
+    original = ha.check
+
+    async def check(now):
+        result = await original(now)
+        ha.last_states.append({"entity_id": "switch.hidden1", "state": "on"})
+        return result
+
+    ha.check = check
+    await run_cycle(deps, T0)
+    speed, entities = deps.store.calls[0]
+    assert (speed.rate_down_mbps, speed.rate_up_mbps) == (1.0, 1.0)
+    assert [e.entity_id for e in entities] == ["switch.a"]
+
+
+async def test_cycle_with_home_assistant_down_passes_no_entities_and_records_the_outage():
+    deps, ha = make_recording_deps()
+    ha.up = False
+    await run_cycle(deps, T0)
+    assert deps.store.calls[0][1] is None
+    assert not deps.store.latest()["home_assistant"].ok
+    assert deps.store.latest()["tapo"].detail == "inconnu (Home Assistant injoignable)"
+
+
+async def test_down_alert_still_sent_once_after_60_minutes():
+    notifier = FakeNotifier()
+    deps, ha = make_deps(notifier)
+    ha.up = False
+    for minutes in range(0, 120):
+        await run_cycle(deps, T0 + timedelta(minutes=minutes))
+    assert [t for t, _ in notifier.sent] == ["Home Assistant hors ligne"]
+
+
+async def test_startup_calls_start_observation_once(tmp_path, monkeypatch):
+    from reseau_agent import main as main_mod
+    from reseau_agent.config import Config
+
+    calls = []
+    monkeypatch.setattr(Store, "start_observation", lambda self, now: calls.append(now))
+
+    class FakeServer:
+        def __init__(self, config):
+            pass
+
+        async def serve(self):
+            assert len(calls) == 1  # already called before the loops/server run
+
+    async def noop(*args):
+        return None
+
+    monkeypatch.setattr(main_mod.uvicorn, "Server", FakeServer)
+    monkeypatch.setattr(main_mod, "collect_loop", noop)
+    monkeypatch.setattr(main_mod, "purge_loop", noop)
+    cfg = Config("127.0.0.1", 1, "t", "http://ha", "h", ["switch.a"], "fb", "id", "ft", "topic",
+                 db_path=str(tmp_path / "r.db"))
+    await main_mod.serve(cfg)
+    assert len(calls) == 1
+
+
+async def test_status_endpoint_still_reads_latest_state():
+    from fastapi.testclient import TestClient
+    from reseau_agent.api import create_app
+
+    deps, _ = make_deps()
+    await run_cycle(deps, T0)
+
+    async def no_states():
+        return []
+
+    client = TestClient(create_app("tok", deps.store.latest, no_states))
+    body = client.get("/status", headers={"Authorization": "Bearer tok"}).json()
+    assert {c["id"] for c in body["components"]} == {"freebox", "home_assistant", "tapo", "agent"}
+
+
+async def test_storage_failure_does_not_block_the_down_alert():
+    notifier = FakeNotifier()
+    deps, ha = make_recording_deps()
+    deps.notifier = notifier
+    ha.up = False
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("disk full")
+
+    deps.store.record_cycle = boom
+    for minutes in range(0, 62):
+        await run_cycle(deps, T0 + timedelta(minutes=minutes))
+    assert [t for t, _ in notifier.sent] == ["Home Assistant hors ligne"]

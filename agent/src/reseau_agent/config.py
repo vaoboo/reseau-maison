@@ -1,14 +1,15 @@
 import logging
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 log = logging.getLogger("reseau_agent.config")
 
 _STR_FIELDS = (
     "bind_host", "api_token", "ha_url", "ha_token", "freebox_host",
-    "freebox_app_id", "freebox_app_token", "ntfy_topic", "ntfy_server", "db_path",
+    "freebox_app_id", "freebox_app_token", "ntfy_topic", "ntfy_server", "db_path", "timezone",
 )
 _POSITIVE_INT_FIELDS = ("port", "alert_after_minutes", "keep_days")
 
@@ -27,8 +28,10 @@ class Config:
     ntfy_topic: str
     ntfy_server: str = "https://ntfy.sh"
     alert_after_minutes: int = 60
-    keep_days: int = 60
+    keep_days: int = 65
     db_path: str = "reseau.db"
+    entity_exclude: list[str] = field(default_factory=list)
+    timezone: str = "Europe/Paris"
 
 
 def _validate_types(path: Path, cfg: Config) -> None:
@@ -43,6 +46,13 @@ def _validate_types(path: Path, cfg: Config) -> None:
     if (not isinstance(entities, list) or not entities
             or not all(isinstance(e, str) and e.strip() for e in entities)):
         raise ValueError(f"{path}: 'tapo_entities' doit être une liste non vide de chaînes")
+    exclude = cfg.entity_exclude
+    if not isinstance(exclude, list) or not all(isinstance(e, str) and e.strip() for e in exclude):
+        raise ValueError(f"{path}: 'entity_exclude' doit être une liste de chaînes non vides")
+    try:
+        ZoneInfo(cfg.timezone)
+    except (ZoneInfoNotFoundError, ValueError, OSError) as exc:
+        raise ValueError(f"{path}: 'timezone' inconnu : {cfg.timezone!r} ({exc})") from exc
 
 
 def load_config(path: str | Path) -> Config:
