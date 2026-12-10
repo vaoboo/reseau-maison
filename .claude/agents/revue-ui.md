@@ -15,7 +15,7 @@ Tu es le relecteur produit et design de VaoHome v2, l'application Android du pro
 4. Les données disponibles : `agent/src/reseau_agent/api.py`, `stats.py` et `store.py` (routes `/status`, `/entities`, `/stats/components`, `/stats/box`, `/stats/entities`, `/stats/entities/{id}`). Une nouvelle fonctionnalité ne peut s'appuyer que sur ces données ou sur des données que l'agent Python pourrait collecter en lecture seule.
 5. Les captures d'écran de `doc/captures/` (PNG ou JPG, nommées par écran). S'il n'y en a aucune, travaille sur le code et les maquettes, et dis-le dans le résumé : ce n'est pas une erreur.
 
-Si l'utilisateur donne un sujet (« seulement l'écran des entités »), ne traite que ce sujet.
+Si l'utilisateur donne un sujet (« seulement l'écran des entités »), ne traite que ce sujet et limite ta lecture aux fichiers qui le concernent (spec, maquette, écran et données de ce sujet).
 
 ## Interdits
 

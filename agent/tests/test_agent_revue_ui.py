@@ -29,7 +29,7 @@ def test_mandatory_rules():
     _, body = _split()
     for needle in ("doc/revues/", "config.toml", "hors périmètre", "m3.material.io",
                    "nngroup.com", "WCAG", "doc/captures/", "doc/superpowers/maquettes/",
-                   "/stats", "-2.md"):
+                   "/stats", "-2.md", "limite ta lecture"):
         assert needle in body, needle
 
 
