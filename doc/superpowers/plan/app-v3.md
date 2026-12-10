@@ -69,7 +69,7 @@ Prérequis : T3, T4, T5 du plan v2 faites (modèles, `ApiClient`, `Format.kt`, `
 
 ### V3-4 : navigation
 
-- [ ] `MainNav.kt` : `NavigationBar` à trois onglets (Accueil, Statistiques, Entités) avec les dimensions de la spécification ; le Détail et les Réglages s'affichent sans barre. Le geste Retour du système ferme le Détail puis les Réglages.
+- [x] `MainNav.kt` : `NavigationBar` à trois onglets (Accueil, Statistiques, Entités) avec les dimensions de la spécification ; le Détail et les Réglages s'affichent sans barre. Le geste Retour du système ferme le Détail puis les Réglages.
 
 ### V3-5 : Accueil
 
