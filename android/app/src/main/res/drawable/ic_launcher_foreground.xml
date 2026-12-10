@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Toit -->
+    <path
+        android:fillColor="#26282D"
+        android:pathData="M24,58L54,44L84,58Z" />
+    <!-- Corps de la maison -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,58H78V86H30Z" />
+    <!-- Porte -->
+    <path
+        android:fillColor="#B5402F"
+        android:pathData="M48,70H60V86H48Z" />
+    <!-- Ondes wifi -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M49.76,35.76A6,6 0 0 1 58.24,35.76M46.22,32.22A11,11 0 0 1 61.78,32.22M42.69,28.69A16,16 0 0 1 65.31,28.69"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.5" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,38.5m-1.8,0a1.8,1.8 0 1,1 3.6,0a1.8,1.8 0 1,1 -3.6,0" />
+</vector>

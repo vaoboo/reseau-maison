@@ -29,4 +29,16 @@
     <string name="entity_last_changed">Dernier changement</string>
     <string name="entity_attributes">Attributs</string>
     <string name="entity_no_attributes">Aucun attribut</string>
+    <string name="home_title">VaoHome</string>
+    <string name="tab_home">Accueil</string>
+    <string name="tab_stats">Statistiques</string>
+    <string name="tab_entities">Entités</string>
+    <string name="vpn_active">VPN actif</string>
+    <string name="vpn_inactive">VPN inactif</string>
+    <string name="stats_unavailable">Statistiques indisponibles</string>
+    <string name="all_online">Tout est en ligne</string>
+    <string name="component_freebox">Freebox</string>
+    <string name="component_home_assistant">Home Assistant</string>
+    <string name="component_tapo">Tapo</string>
+    <string name="component_agent">Agent</string>
 </resources>
