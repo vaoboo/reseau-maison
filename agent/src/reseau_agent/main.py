@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -12,10 +12,11 @@ import uvicorn
 
 from reseau_agent.alerts import AlertTracker
 from reseau_agent.api import create_app
-from reseau_agent.collectors.freebox import FreeboxCollector
+from reseau_agent.collectors.freebox import FreeboxCollector, speed_from_result
 from reseau_agent.collectors.home_assistant import HomeAssistantClient
 from reseau_agent.collectors.tapo import tapo_check
 from reseau_agent.config import Config, load_config
+from reseau_agent.entities import parse_states
 from reseau_agent.models import CheckResult
 from reseau_agent.notify import NtfyNotifier
 from reseau_agent.store import Store
@@ -34,6 +35,7 @@ class Deps:
     tracker: AlertTracker
     notifier: NtfyNotifier
     tapo_entities: list[str]
+    entity_exclude: list[str] = field(default_factory=list)
 
 
 def format_duration(delta: timedelta) -> str:
@@ -66,7 +68,11 @@ async def run_cycle(deps: Deps, now: datetime) -> None:
             "tapo", False, "inconnu (Home Assistant injoignable)",
             {"online": 0, "total": len(deps.tapo_entities)}, now,
         )
-    deps.store.record_cycle(now, [ha_result, freebox_result, tapo_result, CheckResult("agent", True, None, {}, now)])
+    entities = parse_states(states, deps.entity_exclude) if states is not None else None
+    deps.store.record_cycle(
+        now, [ha_result, freebox_result, tapo_result, CheckResult("agent", True, None, {}, now)],
+        speed_from_result(freebox_result), entities,
+    )
 
     alert = deps.tracker.update(now, ha_result.ok)
     if alert is None:
@@ -128,7 +134,9 @@ async def serve(cfg: Config) -> None:
             tracker=AlertTracker(store, alert_after=timedelta(minutes=cfg.alert_after_minutes)),
             notifier=NtfyNotifier(cfg.ntfy_server, cfg.ntfy_topic, http),
             tapo_entities=cfg.tapo_entities,
+            entity_exclude=cfg.entity_exclude,
         )
+        store.start_observation(datetime.now(timezone.utc))
         app = create_app(cfg.api_token, store.latest, ha.fetch_states)
         server = uvicorn.Server(
             uvicorn.Config(app, host=cfg.bind_host, port=cfg.port, log_level="info")

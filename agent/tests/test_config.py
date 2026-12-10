@@ -25,7 +25,7 @@ def write(tmp_path, text):
 def test_defaults_and_db_path_relative_to_config(tmp_path):
     cfg = load_config(write(tmp_path, BASE))
     assert cfg.ntfy_server == "https://ntfy.sh"
-    assert cfg.alert_after_minutes == 60 and cfg.keep_days == 60
+    assert cfg.alert_after_minutes == 60 and cfg.keep_days == 65
     assert cfg.db_path == str(tmp_path / "reseau.db")
 
 

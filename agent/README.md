@@ -73,6 +73,24 @@ Dans Home Assistant : profil utilisateur, onglet Sécurité, « Jetons d'accès
 longue durée », créer un jeton et le copier dans `ha_token`. Lister dans
 `tapo_entities` les `entity_id` des appareils Tapo à surveiller.
 
+## Statistiques : clés de configuration et migration
+
+Trois clés optionnelles de `config.toml` pilotent l'historique :
+
+- `entity_exclude` (liste, vide par défaut) : motifs `entity_id` (style
+  `fnmatch`, sensibles à la casse, ex. `["sensor.*_rssi", "update.*"]`) des
+  entités Home Assistant à ne pas historiser.
+- `keep_days` (entier > 0, 65 par défaut) : nombre de jours d'historique
+  conservés ; la purge tourne chaque nuit à 03:00.
+- `timezone` (nom IANA, `Europe/Paris` par défaut) : fuseau utilisé pour les
+  statistiques par jour et par heure ; un nom inconnu empêche le démarrage.
+
+Migration automatique : au premier démarrage de cette version, l'agent convertit
+la base v1 existante au schéma v2 (intervalles de coupure, périodes
+d'observation et échantillons de débit recalculés à partir de l'historique). La
+table `checks` est conservée intacte. Aucune action manuelle n'est nécessaire ;
+il est prudent de copier `reseau.db` avant la mise à jour.
+
 ## Service Windows (NSSM)
 
 Installer [NSSM](https://nssm.cc), puis dans un PowerShell administrateur :
