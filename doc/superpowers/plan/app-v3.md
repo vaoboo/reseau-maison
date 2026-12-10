@@ -62,10 +62,10 @@ Prérequis : T3, T4, T5 du plan v2 faites (modèles, `ApiClient`, `Format.kt`, `
 
 ### V3-3 : icône B, nom et version
 
-- [ ] Recopier les paramètres de la section « Icône B » en `ic_launcher_background.xml` (dégradé #12B5A5 → #0B57D0 et ondes) et `ic_launcher_foreground.xml` (maison, ombre, pastille Wi-Fi), vecteur 108 × 108 dp, viewport 512, contenu dans la zone sûre de 66 %.
-- [ ] Créer `ic_launcher_monochrome.xml` (silhouette maison et Wi-Fi) et les deux `ic_launcher*.xml` adaptatifs avec la balise `monochrome`.
-- [ ] `strings.xml` : `app_name` = « Réseau maison » ; `build.gradle.kts` : `versionName` « 3.0 », `versionCode` 3.
-- [ ] Vérifier visuellement sur émulateur : carré arrondi, masque rond, icône thématique, par rapport à la planche « Icône B ».
+- [x] Recopier les paramètres de la section « Icône B » en `ic_launcher_background.xml` (dégradé #12B5A5 → #0B57D0 et ondes) et `ic_launcher_foreground.xml` (maison, ombre, pastille Wi-Fi), vecteur 108 × 108 dp, viewport 512, contenu dans la zone sûre de 66 %.
+- [x] Créer `ic_launcher_monochrome.xml` (silhouette maison et Wi-Fi) et les deux `ic_launcher*.xml` adaptatifs avec la balise `monochrome`.
+- [x] `strings.xml` : `app_name` = « Réseau maison » ; `build.gradle.kts` : `versionName` « 3.0 », `versionCode` 3.
+- [ ] Vérification visuelle (B8, sans émulateur) : à faire par l'utilisateur sur le téléphone, voir `doc/superpowers/verification-v3.md`.
 
 ### V3-4 : navigation
 
