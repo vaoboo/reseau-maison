@@ -9,7 +9,7 @@ requires-python = ">=3.12"
 dependencies = ["fastapi", "uvicorn", "httpx"]
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-asyncio"]
+dev = ["pytest", "pytest-asyncio", "httpx2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
