@@ -51,6 +51,7 @@ object AppIcons {
             }
         }
     }
+    val ChevronRight: ImageVector by lazy { outline("ChevronRight", "M9.5 6l6 6-6 6") }
     val Back: ImageVector by lazy { outline("Back", "M19 12H5m0 0 6-6m-6 6 6 6") }
     val Home: ImageVector by lazy { outline("Home", "M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z") }
     val Chart: ImageVector by lazy { outline("Chart", "M5 20v-8M12 20V4M19 20v-5") }
@@ -71,6 +72,27 @@ object AppIcons {
             "M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8",
         )
     }
+    // V3.2 entity icons (stroke 1.8).
+    val Button: ImageVector by lazy {
+        outline("Button", "M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0", width = 1.8f)
+    }
+    val Camera: ImageVector by lazy {
+        outline(
+            "Camera",
+            "M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z",
+            "M9 13.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
+            width = 1.8f,
+        )
+    }
+    val Person: ImageVector by lazy {
+        outline("Person", "M9 7.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0", "M5 20a7 7 0 0 1 14 0", width = 1.8f)
+    }
+    val Bolt: ImageVector by lazy { outline("Bolt", "M13 3 5 13.5h6L10 21l8-10.5h-6z", width = 1.8f) }
+    val Bell: ImageVector by lazy {
+        outline("Bell", "M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z", "M10 20.5a2 2 0 0 0 4 0", width = 1.8f)
+    }
+    val Dot: ImageVector by lazy { outline("Dot", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0", width = 1.8f) }
+    val Close: ImageVector by lazy { outline("Close", "M6 6l12 12M18 6 6 18") }
     val Search: ImageVector by lazy { outline("Search", "M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0", "m16 16 4.5 4.5") }
     val Server: ImageVector by lazy {
         outline(

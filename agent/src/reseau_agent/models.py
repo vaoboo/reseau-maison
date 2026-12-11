@@ -7,7 +7,7 @@ class CheckResult:
     component: str  # "freebox" | "home_assistant" | "tapo" | "agent"
     ok: bool
     detail: str | None
-    metrics: dict[str, float | int]
+    metrics: dict[str, float | int | list[str]]  # Tapo: offline_ids (list of entity_id)
     checked_at: datetime  # UTC
 
 
@@ -26,3 +26,4 @@ class EntityState:
     friendly_name: str | None
     domain: str
     state: str
+    last_changed: str | None = None  # Home Assistant's last_changed, as sent (V3.2-21)

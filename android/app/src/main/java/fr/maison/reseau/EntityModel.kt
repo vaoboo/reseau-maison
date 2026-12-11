@@ -3,6 +3,9 @@ package fr.maison.reseau
 import java.time.Duration
 import java.text.Normalizer
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import fr.maison.reseau.ui.formatSince
 import java.util.Locale
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -23,16 +26,42 @@ fun deviceClass(e: Entity): String? = (e.attributes["device_class"] as? JsonPrim
 /** Grey icon badge: only a light or a switch that is off. */
 fun isGreyOff(e: Entity): Boolean = (e.domain == "light" || e.domain == "switch") && e.state == "off"
 
+/** Common Home Assistant states, in French; a state not listed is shown as sent. */
+private val STATE_LABELS = mapOf(
+    "home" to "À la maison",
+    "not_home" to "Absent",
+    "idle" to "Inactif",
+    "playing" to "Lecture",
+    "paused" to "En pause",
+    "above_horizon" to "Levé",
+    "below_horizon" to "Couché",
+    "locked" to "Verrouillée",
+    "unlocked" to "Déverrouillée",
+)
+
 /**
- * Row state line: lights and switches "Allumée · 80 %" / "Éteinte", numbers with a decimal comma and a
- * no-break space before the unit, `unknown` as "Inconnu", anything else as sent by Home Assistant.
+ * Row state line: lights and switches "Allumée · 80 %" / "Éteinte", doors "Ouverte" / "Fermée", other
+ * detectors "Détecté" / "Rien", button presses "Appuyé hier 19:09", events "Dernier : 10/12 19:09", common
+ * states translated, numbers with a decimal comma and a no-break space before the unit, `unknown` as
+ * "Inconnu", anything else as sent by Home Assistant (an unparseable timestamp included).
  */
-fun entityStateText(e: Entity): String {
+fun entityStateText(e: Entity, zone: ZoneId = ZoneId.of("Europe/Paris"), today: LocalDate = LocalDate.now(zone)): String {
     if (e.state == "unknown") return "Inconnu"
     if (e.domain == "binary_sensor" && deviceClass(e) in OPENING_CLASSES) {
         if (e.state == "on") return "Ouverte"
         if (e.state == "off") return "Fermée"
     }
+    if (e.domain == "binary_sensor") {
+        if (e.state == "on") return "Détecté"
+        if (e.state == "off") return "Rien"
+    }
+    if (e.domain == "button" || e.domain == "input_button" || e.domain == "event") {
+        if (parseInstantOrNull(e.state) != null) {
+            val at = formatSince(e.state, zone, today)
+            return if (e.domain == "event") "Dernier : $at" else "Appuyé $at"
+        }
+    }
+    STATE_LABELS[e.state]?.let { return it }
     if ((e.domain == "light" || e.domain == "switch") && e.state == "off") return "Éteinte"
     if ((e.domain == "light" || e.domain == "switch") && e.state == "on") {
         val brightness = (e.attributes["brightness"] as? JsonPrimitive)?.doubleOrNull
@@ -81,6 +110,46 @@ fun renderAttributeValue(v: JsonElement): String = when (v) {
 
 fun attributePairs(attributes: JsonObject): List<Pair<String, String>> =
     attributes.entries.sortedBy { it.key }.map { it.key to renderAttributeValue(it.value) }
+
+/** French labels of common Home Assistant attribute keys (V3.2-22); other keys stay raw. */
+private val ATTRIBUTE_LABELS = mapOf(
+    "unit_of_measurement" to "Unité",
+    "device_class" to "Classe d'appareil",
+    "state_class" to "Type de mesure",
+    "icon" to "Icône",
+    "brightness" to "Luminosité",
+    "color_mode" to "Mode de couleur",
+    "battery_level" to "Batterie",
+    "temperature" to "Température",
+    "current_temperature" to "Température actuelle",
+    "latitude" to "Latitude",
+    "longitude" to "Longitude",
+    "attribution" to "Source",
+    "entity_picture" to "Image",
+)
+
+/** Attributes of the Detail: translated keys first (by label), then the raw ones under "Autres attributs". */
+data class AttributeGroups(val known: List<Pair<String, String>>, val others: List<Pair<String, String>>)
+
+/** V3.2-22 (G14): nothing is hidden but friendly_name, already shown as "Nom". */
+fun groupAttributes(attributes: JsonObject): AttributeGroups {
+    val pairs = attributePairs(attributes).filter { it.first != "friendly_name" }
+    val (known, others) = pairs.partition { it.first in ATTRIBUTE_LABELS }
+    return AttributeGroups(known.map { ATTRIBUTE_LABELS.getValue(it.first) to it.second }.sortedBy { it.first }, others)
+}
+
+/**
+ * V3.2-22 (G15): a hint for entities sharing a display name (case and accents ignored): the end of the
+ * entity_id (after the domain), or the whole entity_id when two of the group have the same end.
+ */
+fun homonymHints(entities: List<Entity>): Map<String, String> =
+    entities.groupBy { fold(displayName(it)) }.values.filter { it.size > 1 }.flatMap { group ->
+        val ends = group.groupingBy { it.entityId.substringAfter('.') }.eachCount()
+        group.map { e ->
+            val end = e.entityId.substringAfter('.')
+            e.entityId to (if (ends.getValue(end) > 1) e.entityId else end)
+        }
+    }.toMap()
 
 /** An entity with its availability (null when /stats is missing or does not know it). */
 data class EntityRow(val entity: Entity, val availabilityPct: Double?, val currentlyDown: Boolean)

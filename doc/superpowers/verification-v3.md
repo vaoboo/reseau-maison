@@ -92,3 +92,41 @@ Durée de développement : environ 8 min pour l'agent développeur (V3.1-1 à V3
 | Entités, E2 (changement de puce) | OK : « Indisponibles » puis « Toutes » repartent sur l'en-tête « Alarmes · 1 » (`v31-clair-entites-indispo`) | non testé |
 | Entités, retour sur l'onglet | OK : liste en haut. Remarque : la recherche saisie reste active (comportement de la V3.0, non demandé par le plan) | non testé |
 | Détail | OK : entité `unknown`, bannière verte « Inconnu », Type « Bouton (button) » (`v31-clair-detail`) ; Type « Alarme (alarm_control_panel) » pour Gateway Cuisine | non testé |
+
+## V3.2 : test complet sur le Galaxy S25 (2026-12-11, thème clair seulement)
+
+APK `feat/app-v3.2` (3.2, versionCode 5), agent du PC en version `main` (sans V3.2-5 : panneau Tapo « Détail non fourni par l'agent », attendu). Thème sombre non testé à la demande de l'utilisateur (seule la bascule Sombre / Clair / Système des Réglages a été vérifiée). Aucun plantage (`logcat AndroidRuntime:E` vide). Captures `clair-*` dans `android/ui-captures/` (non versionné).
+
+| Écran | Clair | Sombre |
+| --- | --- | --- |
+| Accueil | OK : bannière « Appareils Tapo : 2 hors ligne », « 4 composants · mis à jour à HH:MM », pastille « Réseau local », chevrons, Actualiser change l'heure. **Écarts** : G1 sous-titres et noms tronqués (« Ligne 1 Gb/s · tr… », « 535 entités suivi… », « Appareils T… ») ; G2 pastille « Réseau local » avec l'icône cadenas du VPN (`clair-accueil`, `clair-accueil-bas`) | non testé |
+| Panneau Tapo | OK : s'ouvre depuis la ligne, « Détail non fourni par l'agent · 2 sur 4 en ligne » (`clair-panneau-tapo`) | non testé |
+| Menu | OK : « Réglages » (`clair-menu`) | non testé |
+| Réglages | OK : Apparence (bascule immédiate, choix conservé après relance), Ma box (choix conservé), Tester la connexion → « Agent joint, jeton accepté », version 3.2. **Écart** G13 : icône Wi-Fi (celle de Tapo) pour l'offre Freebox ; la liste de 6 offres repousse « Connexion à l'agent » sous le pli (`clair-reglages`, `clair-reglages-bas`, `clair-reglages-relance`) | non testé |
+| Statistiques | OK : sélecteur 7 / 30 / 60, Débit de la ligne, comparaison « 1 Gb/s sur 8 Gb/s annoncés », notes d'arrêt, panneau d'un jour, carte « À surveiller », « Voir tout » → Entités sur « Indisponibles ». **Écarts** : G3 courbe illisible quand 1 à 2 jours sont mesurés (trait collé à droite) ; G4 « mesuré sur 1 j sur 60 » alors que la bande montre 2 jours mesurés ; G5 « 0,0 % » avec « ≈ 13 h 15 d'arrêt sur 60 jours » (l'arrêt est rapporté à 60 jours au lieu des jours mesurés) ; G6 légende « ▮ ▄ ▁ » en couleur de texte, ni la forme ni la couleur des barres ; G7 sous-titres « 2 coupures · la plus longue :… » tronqués ; G8 retour du Détail : Statistiques revient en haut au lieu de la carte « À surveiller » ; G10 « la plus longue : 7 h 06 » (À surveiller) contre « 7 h 44 » (Détail) pour Gateway Cuisine (`clair-stats-1` à `-4`, `clair-panneau-jour`, `clair-stats-7j`) | non testé |
+| Entités | OK : puces, filtre, recherche et bouton « Effacer la recherche », position conservée au retour du Détail. **Écarts** : G12 après « Effacer la recherche », le clavier reste ouvert ; G15 homonymes indiscernables (deux « Pan left », deux « Tilt down ») (`clair-entites-indispo`, `clair-entites-recherche`) | non testé |
+| Détail | OK : bannière, 60 barres, note de couverture, Dernières coupures, Attributs. **Écarts** : G9 bannière « Indisponible depuis 06:41 » et liste « depuis 1 h 02 » contre « Aujourd'hui, depuis 07:37 · En cours » dans Dernières coupures (07:37 = redémarrage de l'agent) ; G7 « agent arrêté pendant la coup… » tronqué ; G11 Tilt down (salon) 95,2 % dans la liste, 94,8 % dans le Détail ; G14 attributs bruts « restored », « supported_features » (`clair-detail`, `clair-detail-bas`, `clair-detail-depuis-stats`) | non testé |
+| Navigation | OK : onglets dans les deux sens, retour système depuis un onglet revient à l'Accueil, sans plantage (`clair-nav`) | non testé |
+| Icône | non vérifiée : l'icône n'est pas sur la première page de l'écran d'accueil | non testé |
+
+### Revérification des corrections V3.2-17 à 22 (2026-12-11, thème clair)
+
+APK avec les corrections (`7709831`), agent du PC toujours en version `main` (corrections G9 et G10 non installées). Aucun plantage. Captures `v2-clair-*`.
+
+| Écart | Résultat |
+| --- | --- |
+| G1 lignes de l'Accueil | OK : noms et sous-titres entiers, sur 2 lignes si besoin (`v2-clair-accueil-bas`) |
+| G2 pastille Réseau local | OK : icône maison |
+| G3 courbe | OK : « Courbe affichée à partir de 7 jours mesurés (2 j pour l'instant) » (`v2-clair-stats-1`) |
+| G4 couverture | OK : « mesuré sur 2 j sur 60 », conforme à la bande |
+| G5 temps d'arrêt | OK : « ≈ 13 min d'arrêt sur 2 j mesurés » |
+| G6 légende | OK : barres dessinées vertes, rouges et grises (`v2-clair-stats-3`) |
+| G7 textes coupés | OK : 2 lignes dans À surveiller et Dernières coupures |
+| G8 retour du Détail vers Statistiques | OK à peu près : la carte À surveiller reste visible, avec un décalage d'environ 80 dp vers le haut (`v2-clair-stats-retour`) |
+| G9 début de la coupure en cours | à revoir après la réinstallation de l'agent : le Détail affiche encore « depuis 07:37 » (coupure enregistrée avant la correction) |
+| G10 plus longue coupure | à revoir après la réinstallation de l'agent : encore 7 h 06 contre 7 h 44 |
+| G11 | voulu, documenté dans la spec |
+| G12 clavier | OK : fermé après « Effacer la recherche » |
+| G13 offre Freebox | OK : une ligne qui ouvre un panneau ; « Connexion à l'agent » visible sans défiler (`v2-clair-reglages-offre`) |
+| G14 attributs | OK : « Autres attributs » regroupe `restored` et `supported_features` (`v2-clair-detail-attributs`) |
+| G15 homonymes | OK : « ipcam_garage_c211_pan_left · … » et « ipcam_salon_c211_pan_left · … » (`v2-clair-entites`) |

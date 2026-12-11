@@ -21,9 +21,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +38,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -47,7 +52,6 @@ import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
 import fr.maison.reseau.EntityRow
 import fr.maison.reseau.R
-import fr.maison.reseau.OPENING_CLASSES
 import fr.maison.reseau.deviceClass
 import fr.maison.reseau.displayName
 import fr.maison.reseau.isGreyOff
@@ -60,21 +64,30 @@ import fr.maison.reseau.isUnavailable
 import kotlinx.coroutines.launch
 import fr.maison.reseau.rowStateText
 import fr.maison.reseau.unavailableCount
+import fr.maison.reseau.homonymHints
 import java.time.Instant
 
 private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color) =
     TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, color = color)
 
-/** Row icon: by Home Assistant domain, refined by device_class (humidity, doors and windows). */
-private fun entityIcon(e: Entity): ImageVector {
-    val deviceClass = deviceClass(e)
-    return when {
-        e.domain == "light" -> AppIcons.Bulb
-        e.domain == "switch" -> AppIcons.Plug
-        deviceClass == "humidity" -> AppIcons.Drop
-        deviceClass in OPENING_CLASSES -> AppIcons.Door
-        else -> AppIcons.Sensor
-    }
+/** Row icon: [entityIconKind] by domain and device_class, drawn with the hand-made vectors. */
+private fun entityIcon(e: Entity): ImageVector = when (entityIconKind(e.domain, deviceClass(e))) {
+    EntityIconKind.Bulb -> AppIcons.Bulb
+    EntityIconKind.Plug -> AppIcons.Plug
+    EntityIconKind.Drop -> AppIcons.Drop
+    EntityIconKind.Door -> AppIcons.Door
+    EntityIconKind.Thermo -> AppIcons.Sensor
+    EntityIconKind.Computer -> AppIcons.Computer
+    EntityIconKind.Wifi -> AppIcons.Wifi
+    EntityIconKind.Home -> AppIcons.Home
+    EntityIconKind.Gear -> AppIcons.Gear
+    EntityIconKind.Check -> AppIcons.Check
+    EntityIconKind.Button -> AppIcons.Button
+    EntityIconKind.Camera -> AppIcons.Camera
+    EntityIconKind.Person -> AppIcons.Person
+    EntityIconKind.Bolt -> AppIcons.Bolt
+    EntityIconKind.Bell -> AppIcons.Bell
+    EntityIconKind.Dot -> AppIcons.Dot
 }
 
 /** Entities tab: search, filter chips and the entities grouped by type. */
@@ -85,12 +98,13 @@ fun EntitiesScreen(
     listState: LazyListState,
     onOpenEntity: (Entity) -> Unit,
     onOpenSettings: () -> Unit,
+    filterOnOpening: EntityFilter = EntityFilter.All,
 ) {
     val c = LocalAppColors.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel, opening) { viewModel.loadForOpening(opening) }
+    LaunchedEffect(viewModel, opening) { viewModel.loadForOpening(opening, filterOnOpening) }
 
     Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding()) {
         TopBar(stringResource(R.string.tab_entities))
@@ -133,6 +147,7 @@ private fun DataContent(
     val chips = remember(rows) { domainChips(rows) }
     val unavailable = remember(rows) { unavailableCount(rows) }
     val index = remember(rows) { searchIndex(rows) }
+    val hints = remember(rows) { homonymHints(rows.map { it.entity }) }
     // Back to the top on a user change only: a LaunchedEffect(filter, query) would also fire on return from Detail.
     val scope = rememberCoroutineScope()
     val toTop = { scope.launch { listState.scrollToItem(0) } }
@@ -165,14 +180,14 @@ private fun DataContent(
             item(key = "group:$domain") {
                 Text(
                     stringResource(R.string.entities_group_header, domainLabel(domain), list.size),
-                    Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
+                    Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp).semantics { heading() },
                     style = style(14, 20, FontWeight.Medium, c.onSurfaceVariant),
                 )
             }
             items(list.size, key = { list[it].entity.entityId }) { i ->
                 Column(Modifier.padding(horizontal = 16.dp).cardSegment(first = i == 0, last = i == list.size - 1)) {
                     if (i > 0) Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(c.divider))
-                    EntityRowItem(list[i], now, onOpenEntity)
+                    EntityRowItem(list[i], now, onOpenEntity, hints[list[i].entity.entityId])
                 }
             }
         }
@@ -183,9 +198,12 @@ private fun DataContent(
 @Composable
 private fun SearchField(query: String, hint: String, onChange: (String) -> Unit) {
     val c = LocalAppColors.current
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     Row(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(56.dp)
-            .clip(RoundedCornerShape(28.dp)).background(c.neutralChip).padding(horizontal = 20.dp),
+            .clip(RoundedCornerShape(28.dp)).background(c.neutralChip)
+            .padding(start = 20.dp, end = if (query.isEmpty()) 20.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -205,18 +223,27 @@ private fun SearchField(query: String, hint: String, onChange: (String) -> Unit)
                 }
             },
         )
+        if (query.isNotEmpty()) {
+            // V3.2-20 (G12): clearing also closes the keyboard and leaves the field.
+            IconButton(onClick = { onChange(""); keyboard?.hide(); focusManager.clearFocus() }, modifier = Modifier.size(48.dp)) {
+                Icon(AppIcons.Close, stringResource(R.string.entities_search_clear), tint = c.onSurfaceVariant)
+            }
+        }
     }
 }
 
 @Composable
-private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit) {
+private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit, hint: String? = null) {
     val c = LocalAppColors.current
     val down = isUnavailable(r)
     val off = !down && isGreyOff(r.entity)
+    val state = rowStateText(r, now) { formatDuration(it) }
     ListRow(
         title = displayName(r.entity),
         height = 64.dp,
-        subtitle = rowStateText(r, now) { formatDuration(it) },
+        // V3.2-22 (G15): two entities with the same name are told apart by the end of their entity_id.
+        subtitle = if (hint != null) "$hint · $state" else state,
+        subtitleMaxLines = if (hint != null) 2 else 1,
         subtitleColor = if (down) c.onErrorContainer else c.onSurfaceVariant,
         leading = {
             when {
@@ -227,7 +254,7 @@ private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit) 
         },
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
-                Text(formatPct(r.availabilityPct), style = style(14, 20, FontWeight.Medium, c.onSurface))
+                Text(formatPct(r.availabilityPct), style = style(14, 20, FontWeight.Medium, pctColor(r.availabilityPct)))
                 Text(stringResource(R.string.entities_availability_period), style = style(12, 16, color = c.onSurfaceVariant))
             }
         },

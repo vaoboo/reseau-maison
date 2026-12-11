@@ -2,7 +2,8 @@ package fr.maison.reseau.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +16,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -27,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,22 +47,28 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.maison.reseau.AgentApi
 import fr.maison.reseau.EntityDetailViewModel
+import fr.maison.reseau.EntityFilter
 import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
 import fr.maison.reseau.MainViewModel
+import fr.maison.reseau.OfferPrefs
 import fr.maison.reseau.R
 import fr.maison.reseau.SettingsStore
 import fr.maison.reseau.StatsViewModel
 import fr.maison.reseau.ThemePrefs
+import fr.maison.reseau.displayName
 import fr.maison.reseau.isUnavailable
 import java.time.Clock
 
 enum class Screen { Home, Stats, Entities, Detail, Settings }
 
-/** System Back target from [screen]; [settingsFrom] is where Settings was opened from. Null: leave the app. */
-fun back(screen: Screen, settingsFrom: Screen): Screen? = when (screen) {
+/**
+ * System Back target from [screen]; [settingsFrom] is where Settings was opened from, [detailFrom] where the
+ * Detail was opened from (Entities, or Stats for the "À surveiller" card). Null: leave the app.
+ */
+fun back(screen: Screen, settingsFrom: Screen, detailFrom: Screen = Screen.Entities): Screen? = when (screen) {
     Screen.Home -> null
-    Screen.Detail -> Screen.Entities
+    Screen.Detail -> detailFrom
     Screen.Settings -> settingsFrom
     Screen.Stats, Screen.Entities -> Screen.Home
 }
@@ -66,23 +77,41 @@ fun back(screen: Screen, settingsFrom: Screen): Screen? = when (screen) {
 private val ScreenSaver = Saver<Screen, String>(save = { it.name }, restore = { Screen.valueOf(it) })
 
 @Composable
-fun MainNav(store: SettingsStore, themePrefs: ThemePrefs) {
+fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs) {
     val themeMode by themePrefs.mode.collectAsStateWithLifecycle()
+    val offer by offerPrefs.flow.collectAsStateWithLifecycle()
     var url by remember { mutableStateOf(store.baseUrl) }
     var token by remember { mutableStateOf(store.token) }
     var screen by rememberSaveable(stateSaver = ScreenSaver) {
         mutableStateOf(if (url.isBlank() || token.isBlank()) Screen.Settings else Screen.Home)
     }
     var settingsFrom by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf(Screen.Home) }
+    var detailFrom by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf(Screen.Entities) }
+    // Chip shown when the list is opened: "Toutes", or "Indisponibles" from the "Voir tout" link of Statistics.
+    var filterOnOpening by remember { mutableStateOf<EntityFilter>(EntityFilter.All) }
     // Bumped each time the list is opened: it reloads once per opening and survives rotation.
     var entitiesOpening by rememberSaveable { mutableIntStateOf(0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailOpening by rememberSaveable { mutableIntStateOf(0) }
+    // V3.2-20 (G8): the Statistics scroll position lives here so that it survives a Detail round trip;
+    // it starts at the top again when Statistics is opened from another screen (new key).
+    var statsOpening by rememberSaveable { mutableIntStateOf(0) }
+    val statsScroll = rememberSaveable(statsOpening, saver = ScrollState.Saver) { ScrollState(0) }
     val configured = url.isNotBlank() && token.isNotBlank()
 
-    fun go(target: Screen) {
-        if (target == Screen.Entities && screen != Screen.Entities && screen != Screen.Detail) entitiesOpening++
+    fun go(target: Screen, filter: EntityFilter = EntityFilter.All) {
+        if (target == Screen.Stats && screen != Screen.Stats) statsOpening++
+        if (target == Screen.Entities && screen != Screen.Entities && screen != Screen.Detail) {
+            filterOnOpening = filter
+            entitiesOpening++
+        }
         screen = target
+    }
+    fun openDetail(entityId: String, from: Screen) {
+        selectedId = entityId
+        detailOpening++
+        detailFrom = from
+        screen = Screen.Detail
     }
     fun openSettings() {
         settingsFrom = if (screen == Screen.Settings) settingsFrom else screen
@@ -90,7 +119,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs) {
     }
 
     BackHandler(enabled = configured && screen != Screen.Home) {
-        back(screen, settingsFrom)?.let { screen = it }
+        back(screen, settingsFrom, detailFrom)?.let { screen = it }
     }
     val showBar = configured && (screen == Screen.Home || screen == Screen.Stats || screen == Screen.Entities)
     Scaffold(
@@ -105,6 +134,8 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs) {
                     token,
                     themeMode,
                     onThemeChange = { themePrefs.themeMode = it },
+                    offer = offer,
+                    onOfferChange = { offerPrefs.offer = it },
                     onBack = if (configured) ({ back(screen, settingsFrom)?.let { screen = it } }) else null,
                 ) { newUrl, newToken ->
                     store.baseUrl = newUrl
@@ -123,7 +154,20 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs) {
                         key = "stats:$url:$token",
                         factory = StatsViewModel.Factory(AgentApi(url, token)),
                     )
-                    HomeScreen(vm, statsVm, onOpenSettings = ::openSettings, onOpenEntities = { go(Screen.Entities) })
+                    // Device names for the Tapo panel, only if the entity list was already loaded (no extra request).
+                    val entitiesVm: EntityListViewModel = viewModel(
+                        key = "entities:$url:$token",
+                        factory = EntityListViewModel.Factory(AgentApi(url, token)),
+                    )
+                    val entitiesState by entitiesVm.state.collectAsStateWithLifecycle()
+                    val names = remember(entitiesState) {
+                        (entitiesState as? EntityListState.Data)?.rows
+                            ?.associate { it.entity.entityId to displayName(it.entity) }.orEmpty()
+                    }
+                    HomeScreen(
+                        vm, statsVm, onOpenSettings = ::openSettings, onOpenEntities = { go(Screen.Entities) }, entityNames = names,
+                        onOpenStats = { go(Screen.Stats) },
+                    )
                 }
                 Screen.Stats -> {
                     val statsVm: StatsViewModel = viewModel(
@@ -139,6 +183,10 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs) {
                         onSelectPeriod = { statsVm.selectPeriod(it) },
                         onRefresh = { statsVm.refresh() },
                         onOpenSettings = ::openSettings,
+                        onOpenEntity = { openDetail(it, Screen.Stats) },
+                        offer = offer,
+                        onSeeAllUnavailable = { go(Screen.Entities, EntityFilter.Unavailable) },
+                        scrollState = statsScroll,
                     )
                 }
                 Screen.Entities, Screen.Detail -> {
@@ -152,20 +200,61 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs) {
                     val listState = rememberLazyListState()
                     val row = (entitiesState as? EntityListState.Data)?.rows?.firstOrNull { it.entity.entityId == selectedId }
                     val e = row?.entity
+                    val detailBack = { back(Screen.Detail, settingsFrom, detailFrom)?.let { screen = it }; Unit }
                     if (screen == Screen.Detail && e != null) {
                         val detailVm: EntityDetailViewModel = viewModel(
                             key = "detail:$url:$token:${e.entityId}:$detailOpening",
                             factory = EntityDetailViewModel.Factory(AgentApi(url, token), e),
                         )
-                        EntityDetailScreen(detailVm, down = isUnavailable(row), onOpenSettings = ::openSettings) { screen = Screen.Entities }
+                        EntityDetailScreen(detailVm, down = isUnavailable(row), onOpenSettings = ::openSettings, onBack = detailBack)
+                    } else if (screen == Screen.Detail) {
+                        // Opened from Statistics before the list was ever loaded: load it (same opening), then show.
+                        LaunchedEffect(vm, entitiesOpening) { vm.loadForOpening(entitiesOpening) }
+                        DetailPlaceholder(entitiesState, onRetry = { vm.retry() }, onBack = detailBack)
                     } else {
                         EntitiesScreen(
                             vm,
                             entitiesOpening,
                             listState,
                             onOpenSettings = ::openSettings,
-                            onOpenEntity = { selectedId = it.entityId; detailOpening++; screen = Screen.Detail },
+                            onOpenEntity = { openDetail(it.entityId, Screen.Entities) },
+                            filterOnOpening = filterOnOpening,
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Detail without its entity yet: a spinner while the list loads, "Entité introuvable" once the list is known
+ * without it, or the list's error with "Réessayer".
+ */
+@Composable
+private fun DetailPlaceholder(list: EntityListState, onRetry: () -> Unit, onBack: () -> Unit) {
+    val colors = LocalAppColors.current
+    Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding()) {
+        TopBar("", onBack = onBack)
+        Column(
+            Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val error = when (list) {
+                EntityListState.Loading -> null
+                is EntityListState.Data -> stringResource(R.string.entity_not_found)
+                EntityListState.Unauthorized -> stringResource(R.string.main_unauthorized)
+                EntityListState.HaUnavailable -> stringResource(R.string.main_ha_unavailable)
+                EntityListState.Unreachable -> stringResource(R.string.main_banner_unreachable)
+            }
+            if (error == null) {
+                CircularProgressIndicator()
+            } else {
+                Text(error, color = colors.onSurface, fontSize = 22.sp)
+                if (list !is EntityListState.Data) {
+                    Button(onClick = onRetry, modifier = Modifier.padding(top = 16.dp)) {
+                        Text(stringResource(R.string.entities_retry))
                     }
                 }
             }
@@ -178,7 +267,7 @@ private fun AppBottomBar(current: Screen, onSelect: (Screen) -> Unit) {
     val colors = LocalAppColors.current
     Row(
         Modifier.fillMaxWidth().background(colors.navBar).navigationBarsPadding()
-            .height(80.dp).padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 16.dp),
+            .height(80.dp).selectableGroup().padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 16.dp),
     ) {
         NavItem(AppIcons.Home, stringResource(R.string.tab_home), current == Screen.Home) { onSelect(Screen.Home) }
         NavItem(AppIcons.Chart, stringResource(R.string.tab_stats), current == Screen.Stats) { onSelect(Screen.Stats) }
@@ -195,7 +284,7 @@ private fun androidx.compose.foundation.layout.RowScope.NavItem(
 ) {
     val colors = LocalAppColors.current
     Column(
-        Modifier.weight(1f).clickable(role = Role.Tab, onClick = onClick),
+        Modifier.weight(1f).selectable(selected = active, role = Role.Tab, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

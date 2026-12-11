@@ -26,6 +26,22 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _component(cid: str, r: CheckResult) -> dict:
+    # `metrics` stays an object of numbers: the Tapo offline list goes apart, always present for Tapo.
+    metrics = {k: v for k, v in r.metrics.items() if k != "offline_ids"}
+    out = {
+        "id": cid,
+        "label": LABELS[cid],
+        "ok": r.ok,
+        "detail": r.detail,
+        "metrics": metrics,
+        "checked_at": r.checked_at.isoformat(),
+    }
+    if cid == "tapo":
+        out["offline"] = list(r.metrics.get("offline_ids", []))
+    return out
+
+
 def create_app(
     token: str,
     get_latest: Callable[[], dict[str, CheckResult]],
@@ -48,18 +64,7 @@ def create_app(
     @app.get("/status", dependencies=[Depends(require_token)])
     async def status() -> dict:
         latest = get_latest()
-        components = [
-            {
-                "id": cid,
-                "label": LABELS[cid],
-                "ok": latest[cid].ok,
-                "detail": latest[cid].detail,
-                "metrics": latest[cid].metrics,
-                "checked_at": latest[cid].checked_at.isoformat(),
-            }
-            for cid in LABELS
-            if cid in latest
-        ]
+        components = [_component(cid, latest[cid]) for cid in LABELS if cid in latest]
         return {"generated_at": _now_iso(), "components": components}
 
     @app.get("/entities", dependencies=[Depends(require_token)])

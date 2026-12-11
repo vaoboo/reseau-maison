@@ -71,6 +71,17 @@ class EntityListViewModelTest {
     }
 
     @Test
+    fun a_new_opening_clears_the_search_but_the_same_opening_keeps_it() = runTest {
+        val vm = vm()
+        vm.loadForOpening(1).join()
+        vm.setQuery("lampe")
+        vm.loadForOpening(1).join()  // back from Detail: same opening
+        assertEquals("lampe", vm.query.value)
+        vm.loadForOpening(2).join()  // opened from another tab
+        assertEquals("", vm.query.value)
+    }
+
+    @Test
     fun a_new_opening_forces_a_fresh_load_and_resets_the_filter() = runTest {
         entitiesResponse = { MockResponse().setResponseCode(500) }
         val vm = vm()
@@ -80,6 +91,16 @@ class EntityListViewModelTest {
         vm.setFilter(EntityFilter.Unavailable)
         vm.loadForOpening(2).join()
         assertTrue(vm.state.value is EntityListState.Data)
+        assertEquals(EntityFilter.All, vm.filter.value)
+    }
+
+    @Test
+    fun an_opening_can_start_on_the_unavailable_filter() = runTest {
+        val vm = vm()
+        vm.loadForOpening(1, EntityFilter.Unavailable).join()
+        assertEquals(EntityFilter.Unavailable, vm.filter.value)
+        vm.setFilter(EntityFilter.All)
+        vm.loadForOpening(1, EntityFilter.Unavailable).join()  // same opening: the user's choice stays
         assertEquals(EntityFilter.All, vm.filter.value)
     }
 

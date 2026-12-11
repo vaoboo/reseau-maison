@@ -60,6 +60,26 @@ def test_status_shape_lists_components_with_labels():
     assert body["components"][2]["label"] == "Agent (PC)"
 
 
+def test_status_returns_tapo_offline_list_apart_from_metrics():
+    latest = {
+        "freebox": CheckResult("freebox", True, None, {"down_mbps": 4.0}, NOW),
+        "tapo": CheckResult("tapo", False, "1/2", {"online": 1, "total": 2, "offline_ids": ["switch.b"]}, NOW),
+    }
+    comps = make_client(latest).get("/status", headers=AUTH).json()["components"]
+    tapo = next(c for c in comps if c["id"] == "tapo")
+    assert tapo["metrics"] == {"online": 1, "total": 2}
+    assert tapo["offline"] == ["switch.b"]
+    freebox = next(c for c in comps if c["id"] == "freebox")
+    assert "offline" not in freebox
+
+
+def test_status_tapo_without_offline_ids_gives_an_empty_list():
+    # Home Assistant down: the agent does not know which devices are offline.
+    latest = {"tapo": CheckResult("tapo", False, "inconnu", {"online": 0, "total": 2}, NOW)}
+    tapo = make_client(latest).get("/status", headers=AUTH).json()["components"][0]
+    assert tapo["offline"] == [] and tapo["metrics"] == {"online": 0, "total": 2}
+
+
 def test_entities_handles_missing_unit_name_and_nested_attributes():
     states = [
         {

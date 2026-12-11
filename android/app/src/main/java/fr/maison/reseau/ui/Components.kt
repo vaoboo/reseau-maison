@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,7 +35,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -99,6 +106,7 @@ fun StatusBanner(
     subtitle: String,
     modifier: Modifier = Modifier,
     contentSpacing: Dp = 16.dp,
+    liveTitle: Boolean = false,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val c = LocalAppColors.current
@@ -110,7 +118,11 @@ fun StatusBanner(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Icon(if (level == StatusLevel.Ok) AppIcons.CheckCircle else AppIcons.Warning, null, Modifier.size(44.dp), tint = fg)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = text(28, 36, color = fg))
+                Text(
+                    title,
+                    if (liveTitle) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
+                    style = text(28, 36, color = fg),
+                )
                 Text(subtitle, style = text(14, 20, color = fg))
             }
         }
@@ -118,9 +130,12 @@ fun StatusBanner(
     }
 }
 
-/** State pill: height 32, radius 8; check icon when Ok, warning when Error. */
+/**
+ * State pill: height 32, radius 8; check icon when Ok, warning when Error. [compact] (component rows of the Home
+ * screen, V3.2-17) narrows the padding and the icon so the row title keeps its full width on a 390 dp screen.
+ */
 @Composable
-fun StatusChip(level: StatusLevel, text: String, modifier: Modifier = Modifier) {
+fun StatusChip(level: StatusLevel, text: String, modifier: Modifier = Modifier, compact: Boolean = false) {
     val c = LocalAppColors.current
     val fg = c.onContainer(level)
     val icon = when (level) {
@@ -130,11 +145,11 @@ fun StatusChip(level: StatusLevel, text: String, modifier: Modifier = Modifier) 
     }
     Row(
         modifier.height(32.dp).clip(RoundedCornerShape(8.dp)).background(c.container(level))
-            .padding(start = if (icon != null) 8.dp else 10.dp, end = 10.dp),
+            .padding(start = if (icon != null) (if (compact) 6.dp else 8.dp) else (if (compact) 8.dp else 10.dp), end = if (compact) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp),
     ) {
-        if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = fg)
+        if (icon != null) Icon(icon, null, Modifier.size(if (compact) 14.dp else 16.dp), tint = fg)
         Text(text, style = text(13, 16, FontWeight.Medium, fg))
     }
 }
@@ -153,7 +168,10 @@ fun IconBadge(
     }
 }
 
-/** List row (68 components, 64 entities, 56 outages): leading slot, title 16/24, subtitle 14/20, trailing slot. */
+/**
+ * List row (68 components, 64 entities, 56 outages): leading slot, title 16/24, subtitle 14/20, trailing slot.
+ * With [titleMaxLines] or [subtitleMaxLines] above 1 (V3.2), [height] becomes a minimum and the row grows.
+ */
 @Composable
 fun ListRow(
     title: String,
@@ -161,22 +179,26 @@ fun ListRow(
     height: Dp = 68.dp,
     horizontalPadding: Dp = 16.dp,
     subtitle: String? = null,
+    titleMaxLines: Int = 1,
+    subtitleMaxLines: Int = 1,
     subtitleColor: Color = LocalAppColors.current.onSurfaceVariant,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val c = LocalAppColors.current
+    val grows = titleMaxLines > 1 || subtitleMaxLines > 1
     Row(
-        modifier.fillMaxWidth().height(height).let { if (onClick != null) it.clickable(onClick = onClick) else it }
-            .padding(horizontal = horizontalPadding),
+        modifier.fillMaxWidth().let { if (grows) it.heightIn(min = height) else it.height(height) }
+            .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+            .padding(horizontal = horizontalPadding, vertical = if (grows) 8.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(title, style = text(16, 24, color = c.onSurface), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(subtitle, style = text(14, 20, color = subtitleColor), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = text(16, 24, color = c.onSurface), maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, style = text(14, 20, color = subtitleColor), maxLines = subtitleMaxLines, overflow = TextOverflow.Ellipsis)
         }
         trailing?.invoke()
     }
@@ -184,24 +206,55 @@ fun ListRow(
 
 /**
  * Day strip: [days] bars filling the width, full height 24 in okBar, half height 12 in error for the indexes
- * in [down]; the indexes in [unknown] (no measure) are full height in neutralChip.
+ * in [down]; the indexes in [unknown] (no measure) are a low 4 dp bar in outline (visible, not by color alone).
  */
 @Composable
 fun DayStrip(days: Int, down: Set<Int>, modifier: Modifier = Modifier, unknown: Set<Int> = emptySet()) {
     val c = LocalAppColors.current
-    Canvas(modifier.fillMaxWidth().height(24.dp)) {
+    val description = dayStripDescription(days, down, unknown)
+    Canvas(modifier.fillMaxWidth().height(24.dp).semantics { contentDescription = description }) {
         val gap = 2.dp.toPx()
         val w = (size.width - gap * (days - 1)) / days
         val radius = CornerRadius(2.dp.toPx())
         for (i in 0 until days) {
             val isDown = i in down
-            val h = if (isDown) 12.dp.toPx() else 24.dp.toPx()
+            val isUnknown = !isDown && i in unknown
+            val h = (if (isDown) 12.dp else if (isUnknown) 4.dp else 24.dp).toPx()
             drawRoundRect(
-                color = if (isDown) c.error else if (i in unknown) c.neutralChip else c.okBar,
+                color = if (isDown) c.error else if (isUnknown) c.outline else c.okBar,
                 topLeft = Offset(i * (w + gap), size.height - h),
                 size = Size(w, h),
                 cornerRadius = radius,
             )
+        }
+    }
+}
+
+/**
+ * Legend of [DayStrip] (V3.2-19): a small bar drawn like the days of the strip (okBar full height, error half
+ * height, outline low bar) before each label: disponible, coupure, sans mesure.
+ */
+@Composable
+fun DayStripLegend(modifier: Modifier = Modifier) {
+    val c = LocalAppColors.current
+    val items = listOf(
+        Triple(c.okBar, 12.dp, fr.maison.reseau.R.string.day_strip_legend_ok),
+        Triple(c.error, 6.dp, fr.maison.reseau.R.string.day_strip_legend_down),
+        Triple(c.outline, 2.dp, fr.maison.reseau.R.string.day_strip_legend_unknown),
+    )
+    Row(
+        modifier.semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items.forEach { (color, barHeight, label) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Canvas(Modifier.width(5.dp).height(12.dp)) {
+                    val h = barHeight.toPx()
+                    drawRoundRect(color, Offset(0f, size.height - h), Size(size.width, h), CornerRadius(1.dp.toPx()))
+                }
+                Text(androidx.compose.ui.res.stringResource(label), style = text(11, 16, color = c.onSurfaceVariant))
+            }
         }
     }
 }
@@ -211,14 +264,14 @@ fun DayStrip(days: Int, down: Set<Int>, modifier: Modifier = Modifier, unknown: 
 fun SegmentedSelector(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = LocalAppColors.current
     val shape = RoundedCornerShape(20.dp)
-    Row(modifier.fillMaxWidth().height(40.dp).clip(shape).border(1.dp, c.outline, shape)) {
+    Row(modifier.fillMaxWidth().height(40.dp).clip(shape).border(1.dp, c.outline, shape).selectableGroup()) {
         options.forEachIndexed { i, label ->
             val active = i == selected
             if (i > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(c.outline))
             Row(
                 Modifier.weight(1f).fillMaxHeight()
                     .background(if (active) c.primaryContainer else Color.Transparent)
-                    .clickable(role = Role.RadioButton, onClick = { onSelect(i) }),
+                    .selectable(selected = active, role = Role.RadioButton, onClick = { onSelect(i) }),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             ) {
@@ -249,7 +302,7 @@ fun FilterChip(
     Row(
         modifier.height(40.dp).clip(shape)
             .let { if (selected) it.background(c.primaryContainer) else it.border(1.dp, c.outline, shape) }
-            .clickable(role = Role.Button, onClick = onClick)
+            .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
             .padding(start = if (icon != null) 10.dp else 14.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

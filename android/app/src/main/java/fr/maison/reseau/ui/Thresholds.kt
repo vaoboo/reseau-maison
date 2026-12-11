@@ -1,5 +1,8 @@
 package fr.maison.reseau.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+
 object Thresholds {
     const val GOOD = 99.0   // disponibilité verte à partir de 99 %
     const val WARN = 95.0   // orange entre 95 % et 99 %, rouge en dessous
@@ -16,5 +19,16 @@ object Thresholds {
         pct >= GOOD -> Level.Good
         pct >= WARN -> Level.Warn
         else -> Level.Bad
+    }
+}
+
+/** Colour of an availability figure: normal from 99,0 %, `warning` from 95,0 %, `error` below (Statistiques, Entités, « À surveiller »). */
+@Composable
+fun pctColor(pct: Double?): Color {
+    val c = LocalAppColors.current
+    return when (Thresholds.level(pct)) {
+        Thresholds.Level.Warn -> c.warning
+        Thresholds.Level.Bad -> c.error
+        else -> c.onSurface
     }
 }
