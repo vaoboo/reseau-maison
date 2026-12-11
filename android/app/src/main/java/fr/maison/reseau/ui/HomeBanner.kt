@@ -5,6 +5,7 @@ import fr.maison.reseau.StatusResponse
 import fr.maison.reseau.isStale
 import fr.maison.reseau.newestCheckedAt
 import fr.maison.reseau.parseInstantOrNull
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -18,15 +19,26 @@ private val HHMM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
  * Global banner (spec "Écran Accueil"). Agent unreachable wins whatever the VPN state (B7);
  * data whose newest check is older than 5 min is "Unknown" (B6). [statuses] is the last known /status.
  */
-fun homeBanner(statuses: StatusResponse?, vpn: Boolean, agentReachable: Boolean, now: Instant): HomeBannerModel {
+fun homeBanner(
+    statuses: StatusResponse?,
+    vpn: Boolean,
+    agentReachable: Boolean,
+    now: Instant,
+    lastResponseAt: Instant? = null,
+): HomeBannerModel {
     if (!agentReachable) {
-        val detail = if (vpn) "Le PC ou l'agent est peut-être arrêté" else "Le VPN est coupé ou l'agent est arrêté"
+        val cause = if (vpn) "Le PC ou l'agent est peut-être arrêté" else "Le VPN est coupé ou l'agent est arrêté"
+        val detail = lastResponseAt?.let { "$cause · dernière réponse à ${it.atZone(PARIS).format(HHMM)}" } ?: cause
         return HomeBannerModel(StatusLevel.Error, "Impossible de joindre l'agent", detail)
     }
     val comps = statuses?.components.orEmpty()
     val newest = newestCheckedAt(comps)
     if (statuses == null || comps.isEmpty() || newest == null || isStale(newest, now)) {
-        return HomeBannerModel(StatusLevel.Unknown, "Données périmées", "Dernier contrôle trop ancien")
+        val detail = newest?.let {
+            val age = formatDuration(Duration.between(it, now).seconds.coerceAtLeast(0))
+            "Dernier contrôle à ${it.atZone(PARIS).format(HHMM)} (il y a $age)"
+        } ?: "Dernier contrôle trop ancien"
+        return HomeBannerModel(StatusLevel.Unknown, "Données périmées", detail)
     }
     val at = (parseInstantOrNull(statuses.generatedAt) ?: newest).atZone(PARIS).format(HHMM)
     val n = comps.size

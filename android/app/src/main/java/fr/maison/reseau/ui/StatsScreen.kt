@@ -16,7 +16,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -39,6 +42,7 @@ import fr.maison.reseau.ComponentStats
 import fr.maison.reseau.R
 import fr.maison.reseau.StatsUiState
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -71,6 +75,14 @@ fun StatsScreen(
                     Thresholds.PERIODS.indexOf(selectedPeriod),
                     { onSelectPeriod(Thresholds.PERIODS[it]) },
                 )
+                // The new period is loading: the old cards stay, a thin bar says so.
+                if (state is StatsUiState.Data && state.period != selectedPeriod) {
+                    LinearProgressIndicator(
+                        Modifier.fillMaxWidth().padding(top = 8.dp),
+                        color = c.primary,
+                        trackColor = c.primaryContainer,
+                    )
+                }
                 Column(Modifier.padding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (state) {
                         StatsUiState.Loading -> {
@@ -83,13 +95,38 @@ fun StatsScreen(
                             Button(onClick = onOpenSettings) { Text(stringResource(R.string.stats_unauthorized_settings)) }
                         }
                         is StatsUiState.Unreachable -> {
-                            Message(stringResource(R.string.stats_load_error))
-                            Button(onClick = { onRefresh() }) { Text(stringResource(R.string.stats_retry)) }
+                            val last = state.lastKnown
+                            if (last == null) {
+                                Message(stringResource(R.string.stats_load_error))
+                                Button(onClick = { onRefresh() }) { Text(stringResource(R.string.stats_retry)) }
+                            } else {
+                                // Agent unreachable: the last data stay readable, dimmed, under a retry strip.
+                                StaleStrip(last.components.generatedAt) { onRefresh() }
+                                Column(Modifier.alpha(0.6f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    StatsContent(last)
+                                }
+                            }
                         }
                         is StatsUiState.Data -> StatsContent(state)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun StaleStrip(generatedAt: String, onRetry: () -> Unit) {
+    val c = LocalAppColors.current
+    val zone = ZoneId.of("Europe/Paris")
+    val at = formatSince(generatedAt, zone, LocalDate.now(zone))
+    AppCard(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.stats_stale_data, at), Modifier.weight(1f), style = style(14, 20, color = c.onSurface))
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.stats_retry)) }
         }
     }
 }

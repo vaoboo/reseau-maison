@@ -129,8 +129,8 @@ Choix fixé : la recherche est vidée quand on ouvre l'onglet depuis un autre on
 **Durée estimée :** 10 à 15 min
 **Fichiers :** `ui/HomeBanner.kt`, `HomeBannerTest.kt`, `ui/StatsScreen.kt`, `strings.xml`, spec.
 **Interfaces :** `homeBanner` reçoit en plus `lastResponseAt: Instant? = null` (dernière réponse de `/status`).
-- [ ] Tests d'abord : bannière « Données périmées » → détail « Dernier contrôle à 13:51 (il y a 12 min) » ; « Impossible de joindre l'agent » avec `lastResponseAt` → détail suivi de « · dernière réponse à 13:58 » ; sans `lastResponseAt`, détail actuel inchangé.
-- [ ] Implémenter. Statistiques : `LinearProgressIndicator` sous le sélecteur tant que `data.period != selectedPeriod` ; `Unreachable(lastKnown)` avec données → cartes à 60 % d'opacité et bandeau « Données de HH:MM · Réessayer ». Tests et build ; commit `feat(app): V3.2-10 chargement et hors ligne`.
+- [x] Tests d'abord : bannière « Données périmées » → détail « Dernier contrôle à 13:51 (il y a 12 min) » ; « Impossible de joindre l'agent » avec `lastResponseAt` → détail suivi de « · dernière réponse à 13:58 » ; sans `lastResponseAt`, détail actuel inchangé.
+- [x] Implémenter. Statistiques : `LinearProgressIndicator` sous le sélecteur tant que `data.period != selectedPeriod` ; `Unreachable(lastKnown)` avec données → cartes à 60 % d'opacité et bandeau « Données de HH:MM · Réessayer ». Tests et build ; commit `feat(app): V3.2-10 chargement et hors ligne`.
 
 ### V3.2-11 : pastille VPN sans fausse alerte (10)
 **Durée estimée :** 5 à 10 min

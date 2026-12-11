@@ -169,7 +169,8 @@ private fun HomeContent(
 ) {
     val colors = LocalAppColors.current
     var tapoOpen by remember { mutableStateOf(false) }
-    val banner = homeBanner(status, vpnActive, reachable, now)
+    val lastResponse = if (reachable) null else status?.generatedAt?.let(::parseInstantOrNull)
+    val banner = homeBanner(status, vpnActive, reachable, now, lastResponse)
     StatusBanner(banner.level, banner.title, banner.detail, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), liveTitle = true) {
         VpnPill(vpnActive)
     }

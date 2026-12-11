@@ -89,6 +89,26 @@ class HomeBannerTest {
     }
 
     @Test
+    fun staleData_givesTheTimeAndAgeOfTheLastCheck() {
+        val old = status(four.map { c(it, at = "2026-12-10T12:51:00+00:00") })
+        val b = homeBanner(old, true, true, Instant.parse("2026-12-10T13:03:00Z"))
+        assertEquals(HomeBannerModel(StatusLevel.Unknown, "Données périmées", "Dernier contrôle à 13:51 (il y a 12 min)"), b)
+    }
+
+    @Test
+    fun unreachable_withTheLastResponseTime() {
+        val b = homeBanner(allOk, vpn = true, agentReachable = false, now = now, lastResponseAt = Instant.parse("2026-12-10T12:58:00Z"))
+        assertEquals("Le PC ou l'agent est peut-être arrêté · dernière réponse à 13:58", b.detail)
+        val noVpn = homeBanner(allOk, vpn = false, agentReachable = false, now = now, lastResponseAt = Instant.parse("2026-12-10T12:58:00Z"))
+        assertEquals("Le VPN est coupé ou l'agent est arrêté · dernière réponse à 13:58", noVpn.detail)
+    }
+
+    @Test
+    fun unreachable_withoutLastResponse_keepsTheDetail() {
+        assertEquals("Le PC ou l'agent est peut-être arrêté", homeBanner(null, vpn = true, agentReachable = false, now = now).detail)
+    }
+
+    @Test
     fun staleData_isUnknown() {
         val old = status(four.map { c(it, at = "2026-12-10T12:50:00+00:00") })
         assertEquals(StatusLevel.Unknown, homeBanner(old, true, true, now).level)

@@ -75,6 +75,7 @@
     <string name="day_strip_legend">▮ disponible · ▄ coupure · ▁ sans mesure</string>
     <string name="tapo_sheet_no_detail">Détail non fourni par l\'agent</string>
     <string name="entities_search_clear">Effacer la recherche</string>
+    <string name="stats_stale_data">Données de %1$s</string>
     <string name="stats_line_rate">Débit de la ligne : %1$s</string>
     <string name="detail_freebox_line">Ligne %1$s · trafic %2$s ↓</string>
     <string name="detail_freebox_traffic">Trafic %1$s ↓ · %2$s ↑</string>
