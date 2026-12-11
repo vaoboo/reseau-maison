@@ -185,6 +185,19 @@ async def run_cycle(deps: Deps, now: datetime, loop_time: float | None = None) -
     except Exception:
         log.exception("échec du sondage réseau")
 
+    # VAO-55 : enregistrer l'état de l'agent dans la table dédiée
+    # statut : 'ok' si HA joignable, 'error' si défaillance, 'offline' si injoignable
+    if ha_result.ok:
+        agent_status = "ok"
+        agent_error_count = 0
+    elif ha_result.error:
+        agent_status = "error"
+        agent_error_count = deps.tracker._fails + 1
+    else:
+        agent_status = "offline"
+        agent_error_count = deps.tracker._fails
+    deps.store.record_agent_status(now, agent_status, agent_error_count)
+
     alert = deps.tracker.update(now, ha_result.ok)
     if alert is None:
         return
