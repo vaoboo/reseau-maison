@@ -212,11 +212,11 @@ Branche `vaoboo/vao-6-dans-entite-filtre-par-defaut-les-entites`, partie de la b
 ### VAO-6-6 : écran Entités
 **Durée estimée :** 1 h
 **Fichiers :** `ui/EntitiesScreen.kt`, `res/values/strings.xml`.
-- [ ] Rangée de puces : Toutes · Indisponibles · N · Disponibles · M | séparateur vertical `outlineVariant` | puces de type. Toucher une puce cochée la décoche.
-- [ ] En-têtes « Appareil · N » (titre, une ligne avec points de suspension, R1) ; lignes au nom court ; repli par type.
-- [ ] Messages vides ; tablette : ligne choisie surlignée seulement si elle est dans la liste filtrée, le détail reste affiché sinon.
-- [ ] Aperçus à 1,0 et 1,3, clair et sombre (R5).
-- [ ] Tests et build ; commit.
+- [x] Rangée de puces : Toutes · Indisponibles · N · Disponibles · M | séparateur vertical `outlineVariant` | puces de type. Toucher une puce cochée la décoche.
+- [x] En-têtes « Appareil · N » (titre, une ligne avec points de suspension, R1) ; lignes au nom court ; repli par type.
+- [x] Messages vides ; tablette : ligne choisie surlignée seulement si elle est dans la liste filtrée, le détail reste affiché sinon.
+- [x] Aperçus à 1,0 et 1,3, clair et sombre (R5).
+- [x] Tests et build ; commit.
 
 ### VAO-6-7 : vérification sur appareils (testeur)
 **Durée estimée :** 40 min
