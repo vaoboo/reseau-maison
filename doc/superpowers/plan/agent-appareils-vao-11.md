@@ -38,9 +38,9 @@
 
 ### VAO-11-2 : `/entities` avec l'appareil
 
-- [ ] Tests (rouges d'abord) dans `agent/tests/test_api.py` : chaque entité a `device_id` et `device_name`, la réponse a `devices_known` ; champs existants inchangés ; sans appareils (`get_devices` absent, échec, exception) : champs à `null`, `devices_known: false`, statut 200 ; Home Assistant injoignable donne toujours 503 sans lire les appareils ; le cycle de 60 s ne fait aucun appel `/api/template`.
-- [ ] `api.py` : paramètre `get_devices` de `create_app`. `main.py` : `DeviceCache(ha.fetch_devices)`.
-- [ ] `pytest -v` vert, commit « VAO-11 : VAO-11-2 … ».
+- [x] Tests (rouges d'abord) dans `agent/tests/test_api.py` : chaque entité a `device_id` et `device_name`, la réponse a `devices_known` ; champs existants inchangés ; sans appareils (`get_devices` absent, échec, exception) : champs à `null`, `devices_known: false`, statut 200 ; Home Assistant injoignable donne toujours 503 sans lire les appareils ; le cycle de 60 s ne fait aucun appel `/api/template`.
+- [x] `api.py` : paramètre `get_devices` de `create_app`. `main.py` : `DeviceCache(ha.fetch_devices)`.
+- [x] `pytest -v` vert, commit « VAO-11 : VAO-11-2 … ».
 
 ### VAO-11-3 : documentation
 
