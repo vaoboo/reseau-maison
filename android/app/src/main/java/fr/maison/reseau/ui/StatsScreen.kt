@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.maison.reseau.BoxStats
@@ -178,7 +179,27 @@ private fun StatsContent(
     // partial coverage each downtime is reported over that component's measured days.
     val measured = data.components.components.associate { it.id to ChartGeometry.measuredDays(it.daily, data.period, end) }
     val partial = coverageNote(data.components.observedPct, data.period) != null
-    SpeedCard(data.box, data.period, end, coverageNote(data.components.observedPct, data.period, measured.values.maxOrNull()), offer)
+    val coverage = coverageNote(data.components.observedPct, data.period, measured.values.maxOrNull())
+    // V3.3: in Expanded (tablet in landscape), "Trafic descendant" on the left, availability and "À surveiller"
+    // on the right, with a taller chart; elsewhere the cards follow each other as in V3.2.
+    if (LocalAppLayout.current == AppLayout.Expanded) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) { SpeedCard(data.box, data.period, end, coverage, offer, chartHeight = 160.dp) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                AvailabilityCard(data, end, measured, partial)
+                if (data.watch.isNotEmpty()) WatchCard(data.watch, data.period, onOpenEntity, onSeeAll)
+            }
+        }
+        return
+    }
+    SpeedCard(data.box, data.period, end, coverage, offer)
+    AvailabilityCard(data, end, measured, partial)
+    if (data.watch.isNotEmpty()) WatchCard(data.watch, data.period, onOpenEntity, onSeeAll)
+}
+
+/** "Disponibilité, jour par jour": one strip of days per component, [measured] days per component id. */
+@Composable
+private fun AvailabilityCard(data: StatsUiState.Data, end: LocalDate, measured: Map<String, Int>, partial: Boolean) {
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CardTitle(stringResource(R.string.stats_availability_title))
@@ -190,7 +211,6 @@ private fun StatsContent(
             DayStripLegend()
         }
     }
-    if (data.watch.isNotEmpty()) WatchCard(data.watch, data.period, onOpenEntity, onSeeAll)
 }
 
 /** "À surveiller": the least available entities of the period with at least one outage; a row opens the Detail. */
@@ -234,7 +254,14 @@ private fun WatchCard(watch: List<EntityStats>, days: Int, onOpenEntity: (String
 }
 
 @Composable
-private fun SpeedCard(box: BoxStats, days: Int, end: LocalDate, coverage: String?, offer: FreeboxOffer) {
+private fun SpeedCard(
+    box: BoxStats,
+    days: Int,
+    end: LocalDate,
+    coverage: String?,
+    offer: FreeboxOffer,
+    chartHeight: Dp = 96.dp,
+) {
     val c = LocalAppColors.current
     val summary = box.speeds.summary?.rateDown
     val values = ChartGeometry.dailyAverages(box.speeds.daily, days, end)
@@ -269,9 +296,10 @@ private fun SpeedCard(box: BoxStats, days: Int, end: LocalDate, coverage: String
                     formatMbps(top),
                     ChartGeometry.axisDates(end, days).map(::formatShortDate),
                     stringResource(R.string.stats_chart_description, days),
+                    height = chartHeight,
                 )
             } else {
-                Box(Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(12.dp)).background(c.neutralChip).padding(16.dp), Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(chartHeight).clip(RoundedCornerShape(12.dp)).background(c.neutralChip).padding(16.dp), Alignment.Center) {
                     Text(
                         stringResource(R.string.stats_chart_too_few, minDays, measuredSpeedDays),
                         style = style(14, 20, color = c.onSurfaceVariant),

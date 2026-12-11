@@ -169,8 +169,34 @@ private fun HomeContent(
     entityNames: Map<String, String>,
     onOpenStats: () -> Unit,
 ) {
-    val colors = LocalAppColors.current
     var tapoOpen by remember { mutableStateOf(false) }
+    // V3.3: two columns in Expanded (tablet in landscape), summary on the left and components on the right;
+    // elsewhere the two parts follow each other in the screen column, as in V3.2.
+    if (LocalAppLayout.current == AppLayout.Expanded) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) { HomeSummary(status, reachable, vpnActive, now, statsState, kpis) }
+            Column(Modifier.weight(1f)) {
+                HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, { tapoOpen = true }, titleTop = 8.dp)
+            }
+        }
+    } else {
+        HomeSummary(status, reachable, vpnActive, now, statsState, kpis)
+        HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, { tapoOpen = true })
+    }
+    val tapo = status?.components?.firstOrNull { it.id == "tapo" }
+    if (tapoOpen && tapo != null) TapoSheet(tapo, entityNames) { tapoOpen = false }
+}
+
+/** Status banner (with the VPN pill) and the two KPI cards. */
+@Composable
+private fun HomeSummary(
+    status: StatusResponse?,
+    reachable: Boolean,
+    vpnActive: Boolean,
+    now: Instant,
+    statsState: StatsUiState,
+    kpis: fr.maison.reseau.HomeKpis?,
+) {
     val lastResponse = if (reachable) null else status?.generatedAt?.let(::parseInstantOrNull)
     val banner = homeBanner(status, vpnActive, reachable, now, lastResponse)
     StatusBanner(banner.level, banner.title, banner.detail, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), liveTitle = true) {
@@ -194,9 +220,23 @@ private fun HomeContent(
             Modifier.weight(1f),
         )
     }
+}
+
+/** "Composants" title and card; [onOpenTapo] opens the Tapo panel. [titleTop]: 8 dp beside the banner (Expanded). */
+@Composable
+private fun HomeComponents(
+    status: StatusResponse?,
+    reachable: Boolean,
+    now: Instant,
+    onOpenEntities: () -> Unit,
+    onOpenStats: () -> Unit,
+    onOpenTapo: () -> Unit,
+    titleTop: androidx.compose.ui.unit.Dp = 24.dp,
+) {
+    val colors = LocalAppColors.current
     Text(
         stringResource(R.string.home_components),
-        Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp),
+        Modifier.padding(start = 24.dp, end = 24.dp, top = titleTop, bottom = 8.dp),
         style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant),
     )
     AppCard(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
@@ -206,14 +246,12 @@ private fun HomeContent(
             val onClick: (() -> Unit)? = when (c.id) {
                 "freebox" -> onOpenStats
                 "home_assistant" -> onOpenEntities
-                "tapo" -> if (status != null) ({ tapoOpen = true }) else null
+                "tapo" -> if (status != null) onOpenTapo else null
                 else -> null
             }
             ComponentRow(c, now, !reachable, onClick = onClick)
         }
     }
-    val tapo = status?.components?.firstOrNull { it.id == "tapo" }
-    if (tapoOpen && tapo != null) TapoSheet(tapo, entityNames) { tapoOpen = false }
 }
 
 @Composable

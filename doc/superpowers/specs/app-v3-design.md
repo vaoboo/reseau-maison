@@ -265,3 +265,41 @@ Version 3.2 (versionCode 5) : les 14 suggestions de la revue UI/UX du 11 décemb
 - **V3.2-15, cohérence** (14) : pourcentages d'Entités colorés, carte « Dernières coupures » toujours présente, chevrons et lignes Freebox et Tapo cliquables à l'Accueil, bouton « Tester la connexion » dans Réglages.
 - **Corrections après vérification (V3.2-17 à 22)**, écarts G1 à G15 de `verification-v3.md` : Accueil sans texte tronqué et pastille « Réseau local » à icône de maison ; couverture et temps d'arrêt comptés sur les jours mesurés, message à la place d'une courbe trop courte ; légende dessinée ; position de Statistiques gardée au retour du Détail, clavier fermé par « Effacer la recherche » ; agent : coupure d'une entité déjà indisponible au démarrage datée de son `last_changed` (ou prolongée), « la plus longue » égale à la durée affichée dans le Détail ; offre Freebox dans un panneau, « Autres attributs », homonymes distingués.
 - **V3.2-16, version** : versionName 3.2, versionCode 5. La vérification sur le téléphone (test complet de `CLAUDE.md`, TalkBack, panneaux) est faite à part par l'utilisateur et consignée dans `doc/superpowers/verification-v3.md`.
+
+## Changements de la V3.3 : tablette
+
+Version 3.3 (versionCode 6), ticket Linear VAO-5, plan `doc/superpowers/plan/app-v3.3.md`. Deuxième cible : Galaxy Tab S6 Lite **en paysage** (2000 × 1200 px, environ 1 333 × 800 dp). Le Galaxy S25 garde exactement le rendu de la V3.2. **Aucun modèle de données ne change** : ni l'agent, ni son API, ni la base SQLite ; l'application reste en lecture seule, sans nouvelle dépendance (ni `material3-window-size-class`, ni `material3-adaptive`).
+
+### Classes de largeur
+La mise en page dépend seulement de la largeur de la fenêtre (`LocalConfiguration.current.screenWidthDp`), par la fonction pure `layoutFor(widthDp)` :
+
+| Classe | Largeur | Appareil |
+| --- | --- | --- |
+| Compact | < 600 dp | Galaxy S25 (environ 412 dp) : V3.2 inchangée |
+| Medium | 600 à 839 dp | Tablette en portrait : rail et contenu centré, sans travail dédié |
+| Expanded | ≥ 840 dp | Tablette en paysage : mise en page décrite ci-dessous |
+
+Le manifeste ne verrouille pas l'orientation (le S25 serait touché) ; pour garder la tablette en paysage, on verrouille la rotation sur la tablette.
+
+### Comportement par écran
+| Écran | Compact (S25) | Medium | Expanded (tablette en paysage) |
+| --- | --- | --- | --- |
+| Navigation | Barre du bas de 80 dp | Rail à gauche | Rail maison à gauche, 80 dp, fond `navBar`, pastille 64 × 32 `primaryContainer` de l'onglet actif, pas de barre du bas |
+| Accueil | Une colonne | Centré, max. 840 dp | Deux colonnes de même largeur, max. 1 200 dp au total, centrées : bannière d'état et les deux cartes à gauche, section « Composants » à droite |
+| Statistiques | Une colonne | Centré, max. 840 dp | Max. 1 200 dp, centré : sélecteur sur toute la largeur ; « Trafic descendant » à gauche ; « Disponibilité, jour par jour » et « À surveiller » à droite ; graphique de 160 dp au lieu de 96 |
+| Entités | Liste plein écran | Centrée, max. 840 dp | Liste à gauche (380 dp) et détail à droite ; message « Choisis une entité » tant que rien n'est choisi |
+| Détail | Plein écran, par-dessus | Centré, max. 840 dp | Ouvert depuis Entités : panneau de droite, sans flèche « Retour », ligne choisie sur fond `primaryContainer` (annoncée « sélectionnée ») ; ouvert depuis « À surveiller » : plein écran centré à 840 dp, sans rail, comme en V3.2 |
+| Réglages | Plein écran | Centré, max. 600 dp | Centré, max. 600 dp |
+| Panneaux (jours, Tapo, offre Freebox) | `ModalBottomSheet` | Largeur max. 640 dp | Largeur max. 640 dp |
+
+### Navigation et retour
+L'état de navigation reste celui de la V3.2 (`screen`, `settingsFrom`, `detailFrom`, entité choisie, tous gardés à la rotation). En Expanded, l'état « Détail ouvert depuis Entités » est dessiné en deux panneaux (`isListDetail`) ; le rail met alors en évidence l'onglet Entités. Le retour système applique la même fonction `back` qu'en V3.2 : depuis le détail il revient à Entités, ce qui efface la sélection (liste seule, message « Choisis une entité ») ; un second retour mène à l'Accueil. Une rotation vers le portrait montre l'entité choisie en plein écran ; le retour vers le paysage retrouve les deux panneaux.
+
+### Tâches réalisées (plan V3.3)
+- **V3.3-1** : `layoutFor`, `LocalAppLayout`, largeur max. par écran (`contentMaxWidthDp`).
+- **V3.3-2** : rail de navigation (`usesRail`, `navTab`).
+- **V3.3-3** : Accueil en deux colonnes.
+- **V3.3-4** : Statistiques en deux colonnes, `SpeedChart` à hauteur réglable (96 dp par défaut, 160 dp en Expanded).
+- **V3.3-5** : Entités et Détail côte à côte (`isListDetail`, `paneSelection`), libellé « Choisis une entité ».
+- **V3.3-6** : Réglages à 600 dp, panneaux à 640 dp au plus (`SHEET_MAX_WIDTH`).
+- **V3.3-7** : versionName 3.3, versionCode 6 ; « À propos » affiche 3.3. La vérification sur les deux appareils (V3.3-8) attend l'étiquette `go-déploiement` et sera consignée dans `doc/superpowers/verification-v3.md` (tableau « écran × appareil × thème »).
