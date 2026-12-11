@@ -77,3 +77,18 @@ Données réelles au moment du test : un appareil Tapo hors ligne (bannière rou
 - **Non retenu comme écart :** dans le Détail de « Gateway Cuisine », la bannière dit « depuis hier 06:21 » (dernier changement selon Home Assistant) et la coupure « Hier, depuis 20:49 » (début de l'historique de l'agent). Cette différence ne concerne que les entités déjà en panne quand l'historique a commencé ; elle disparaît pour les coupures suivantes.
 
 Corrections prévues dans `doc/superpowers/plan/app-v3.1.md`.
+
+## Vérification V3.1 sur le Galaxy S25 — 11 décembre 2026
+
+APK 3.1 (versionCode 4) de `feat/app-v3.1` (515add1), 104 tests unitaires verts. **Périmètre réduit à la demande de l'utilisateur : écran Entités (et Détail ouvert depuis la liste), thème clair seulement.** Le reste du test complet n'a pas été refait. Thème du téléphone remis sur `auto` à la fin. Aucune erreur `AndroidRuntime`.
+
+Durée de développement : environ 8 min pour l'agent développeur (V3.1-1 à V3.1-4), pour une estimation de 25 à 40 min.
+
+| Écran | Clair | Sombre |
+| --- | --- | --- |
+| Entités, E4 (`unknown`) | OK : lignes « Inconnu » en pastille bleue, « Indisponibles » passe de 165 à 90 (`v31-clair-entites`) | non testé (hors périmètre) |
+| Entités, E3 (libellés) | OK : tous les en-têtes vus sont en français (« Alarmes », « Assistants vocaux », « Boutons », « Caméras », « Événements » … « Tâches IA », « Télécommandes », « Zones ») et rangés par libellé, accents ignorés (`v31-clair-entites`, `v31-clair-entites-fin`) | non testé |
+| Entités, E1 (retour du Détail) | OK : même première ligne avant et après (`v31-clair-entites-retour`) ; idem avec une recherche active, recherche conservée (`v31-clair-entites-recherche-retour`) | non testé |
+| Entités, E2 (changement de puce) | OK : « Indisponibles » puis « Toutes » repartent sur l'en-tête « Alarmes · 1 » (`v31-clair-entites-indispo`) | non testé |
+| Entités, retour sur l'onglet | OK : liste en haut. Remarque : la recherche saisie reste active (comportement de la V3.0, non demandé par le plan) | non testé |
+| Détail | OK : entité `unknown`, bannière verte « Inconnu », Type « Bouton (button) » (`v31-clair-detail`) ; Type « Alarme (alarm_control_panel) » pour Gateway Cuisine | non testé |
