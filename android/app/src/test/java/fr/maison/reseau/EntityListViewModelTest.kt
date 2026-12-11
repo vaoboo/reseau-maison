@@ -48,6 +48,16 @@ class EntityListViewModelTest {
     private fun vm() = EntityListViewModel(AgentApi(server.url("/").toString(), "secret"))
 
     @Test
+    fun data_carries_devices_known_false_for_an_old_agent_and_true_when_sent() = runTest {
+        val vm = vm()
+        vm.loadForOpening(1).join()
+        assertEquals(false, (vm.state.value as EntityListState.Data).devicesKnown)
+        entitiesResponse = { MockResponse().setBody(body.replace("{\"entities\"", "{\"devices_known\":true,\"entities\"")) }
+        vm.loadForOpening(2).join()
+        assertEquals(true, (vm.state.value as EntityListState.Data).devicesKnown)
+    }
+
+    @Test
     fun loadForOpening_loads_both_calls_once_per_opening_and_merges_availability() = runTest {
         val vm = vm()
         assertEquals(EntityListState.Loading, vm.state.value)

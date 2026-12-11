@@ -181,9 +181,9 @@ Branche `vaoboo/vao-6-dans-entite-filtre-par-defaut-les-entites`, partie de la b
 **Durée estimée :** 25 min
 **Fichiers :** `ApiClient.kt`, `EntityListViewModel.kt`, `ApiClientTest.kt`.
 **Interfaces :** `Entity(..., deviceId: String? = null, deviceName: String? = null)` (`device_id`, `device_name`) ; `data class EntitiesResponse(val entities: List<Entity>, val devicesKnown: Boolean = false)` (`devices_known`) ; `AgentApi.entities(): ApiResult<EntitiesResponse>`.
-- [ ] Test d'abord : JSON ancien (sans les champs) → `null` et `devicesKnown` faux ; JSON nouveau → valeurs lues ; `device_id`/`device_name` à `null` ; `devices_known: false`.
-- [ ] `EntityListState.Data(rows, devicesKnown = false)`.
-- [ ] Tests et build ; commit.
+- [x] Test d'abord : JSON ancien (sans les champs) → `null` et `devicesKnown` faux ; JSON nouveau → valeurs lues ; `device_id`/`device_name` à `null` ; `devices_known: false`.
+- [x] `EntityListState.Data(rows, devicesKnown = false)`.
+- [x] Tests et build ; commit.
 
 ### VAO-6-3 : filtres combinés, puces de type et compteurs
 **Durée estimée :** 1 h

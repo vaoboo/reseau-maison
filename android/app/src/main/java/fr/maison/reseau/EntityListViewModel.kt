@@ -14,7 +14,8 @@ import kotlinx.coroutines.launch
 
 sealed interface EntityListState {
     data object Loading : EntityListState
-    data class Data(val rows: List<EntityRow>) : EntityListState
+    /** [devicesKnown]: group by Home Assistant device (V3.4, VAO-6), else by type as in V3.3. */
+    data class Data(val rows: List<EntityRow>, val devicesKnown: Boolean = false) : EntityListState
     data object Unreachable : EntityListState
     data object HaUnavailable : EntityListState
     data object Unauthorized : EntityListState
@@ -73,7 +74,8 @@ class EntityListViewModel(private val api: AgentApi) : ViewModel() {
         }
         _state.value = when (val r = entities) {
             is ApiResult.Ok -> EntityListState.Data(
-                mergeAvailability(r.value, (stats as? ApiResult.Ok)?.value?.entities.orEmpty()),
+                mergeAvailability(r.value.entities, (stats as? ApiResult.Ok)?.value?.entities.orEmpty()),
+                r.value.devicesKnown,
             )
             ApiResult.Unreachable, ApiResult.NotFound -> EntityListState.Unreachable
             ApiResult.Unauthorized -> EntityListState.Unauthorized

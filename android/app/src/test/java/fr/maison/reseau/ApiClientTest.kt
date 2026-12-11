@@ -138,7 +138,7 @@ class ApiClientTest {
                    "unit":null,"last_changed":"","attributes":{}}]}""",
             ),
         )
-        val list = (api().entities() as ApiResult.Ok).value
+        val list = (api().entities() as ApiResult.Ok).value.entities
         assertEquals(2, list.size)
         assertEquals("Temp", list[0].friendlyName)
         assertEquals("°C", list[0].unit)
@@ -152,9 +152,49 @@ class ApiClientTest {
     }
 
     @Test
+    fun entities_old_agent_without_device_fields_reads_null_and_devices_unknown() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"generated_at":"t","entities":[{"entity_id":"light.x","domain":"light","state":"on",
+                   "friendly_name":"X","unit":null,"last_changed":"","attributes":{}}]}""",
+            ),
+        )
+        val r = (api().entities() as ApiResult.Ok).value
+        assertEquals(false, r.devicesKnown)
+        assertNull(r.entities.single().deviceId)
+        assertNull(r.entities.single().deviceName)
+    }
+
+    @Test
+    fun entities_device_fields_and_devices_known_are_read() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"generated_at":"t","devices_known":true,"entities":[
+                  {"entity_id":"binary_sensor.cam_motion","domain":"binary_sensor","state":"off",
+                   "friendly_name":"Caméra garage Mouvement","unit":null,"last_changed":"","attributes":{},
+                   "device_id":"8f2c","device_name":"Caméra garage"},
+                  {"entity_id":"sun.sun","domain":"sun","state":"above_horizon","friendly_name":"Soleil",
+                   "unit":null,"last_changed":"","attributes":{},"device_id":null,"device_name":null}]}""",
+            ),
+        )
+        val r = (api().entities() as ApiResult.Ok).value
+        assertEquals(true, r.devicesKnown)
+        assertEquals("8f2c", r.entities[0].deviceId)
+        assertEquals("Caméra garage", r.entities[0].deviceName)
+        assertNull(r.entities[1].deviceId)
+        assertNull(r.entities[1].deviceName)
+    }
+
+    @Test
+    fun entities_devices_known_false_is_read() = runTest {
+        server.enqueue(MockResponse().setBody("""{"generated_at":"t","devices_known":false,"entities":[]}"""))
+        assertEquals(false, (api().entities() as ApiResult.Ok).value.devicesKnown)
+    }
+
+    @Test
     fun entities_empty_list_is_Ok() = runTest {
         server.enqueue(MockResponse().setBody("""{"generated_at":"t","entities":[]}"""))
-        assertEquals(emptyList<Entity>(), (api().entities() as ApiResult.Ok).value)
+        assertEquals(emptyList<Entity>(), (api().entities() as ApiResult.Ok).value.entities)
     }
 
     @Test
