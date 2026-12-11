@@ -122,8 +122,8 @@ Choix fixé : la recherche est vidée quand on ouvre l'onglet depuis un autre on
 **Durée estimée :** 10 à 20 min
 **Fichiers :** `ui/Icons.kt`, nouveau `ui/EntityIcons.kt`, test `ui/EntityIconsTest.kt`, `ui/EntitiesScreen.kt`, spec (liste des icônes).
 **Interfaces :** produit `enum class EntityIconKind { Bulb, Plug, Drop, Door, Thermo, Computer, Wifi, Home, Gear, Check, Button, Camera, Person, Bolt, Bell, Dot }` et `fun entityIconKind(domain: String, deviceClass: String?): EntityIconKind` ; `EntitiesScreen` associe chaque valeur à un `ImageVector`.
-- [ ] Tests d'abord : `light` → Bulb ; `switch` → Plug ; classe `humidity` → Drop ; ouvrants → Door ; `sensor` + `temperature` → Thermo ; `sensor` + `power`/`energy` → Bolt ; `update` → Computer ; `device_tracker` → Wifi ; `zone` → Home ; `person` → Person ; `automation`/`script`/`scene` → Gear ; `input_boolean` → Check ; `button`/`input_button` → Button ; `camera` → Camera ; `event` → Bell ; tout le reste (dont `sensor` sans classe) → Dot.
-- [ ] Dessiner à la main `Button`, `Camera`, `Person`, `Bolt`, `Bell`, `Dot` (grille 24, trait 1,8 comme les autres) ; implémenter ; tests et build ; commit `feat(app): V3.2-9 icônes par domaine`.
+- [x] Tests d'abord : `light` → Bulb ; `switch` → Plug ; classe `humidity` → Drop ; ouvrants → Door ; `sensor` + `temperature` → Thermo ; `sensor` + `power`/`energy` → Bolt ; `update` → Computer ; `device_tracker` → Wifi ; `zone` → Home ; `person` → Person ; `automation`/`script`/`scene` → Gear ; `input_boolean` → Check ; `button`/`input_button` → Button ; `camera` → Camera ; `event` → Bell ; tout le reste (dont `sensor` sans classe) → Dot.
+- [x] Dessiner à la main `Button`, `Camera`, `Person`, `Bolt`, `Bell`, `Dot` (grille 24, trait 1,8 comme les autres) ; implémenter ; tests et build ; commit `feat(app): V3.2-9 icônes par domaine`.
 
 ### V3.2-10 : états de chargement et hors ligne (9)
 **Durée estimée :** 10 à 15 min

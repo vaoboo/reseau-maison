@@ -50,7 +50,6 @@ import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
 import fr.maison.reseau.EntityRow
 import fr.maison.reseau.R
-import fr.maison.reseau.OPENING_CLASSES
 import fr.maison.reseau.deviceClass
 import fr.maison.reseau.displayName
 import fr.maison.reseau.isGreyOff
@@ -68,16 +67,24 @@ import java.time.Instant
 private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color) =
     TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, color = color)
 
-/** Row icon: by Home Assistant domain, refined by device_class (humidity, doors and windows). */
-private fun entityIcon(e: Entity): ImageVector {
-    val deviceClass = deviceClass(e)
-    return when {
-        e.domain == "light" -> AppIcons.Bulb
-        e.domain == "switch" -> AppIcons.Plug
-        deviceClass == "humidity" -> AppIcons.Drop
-        deviceClass in OPENING_CLASSES -> AppIcons.Door
-        else -> AppIcons.Sensor
-    }
+/** Row icon: [entityIconKind] by domain and device_class, drawn with the hand-made vectors. */
+private fun entityIcon(e: Entity): ImageVector = when (entityIconKind(e.domain, deviceClass(e))) {
+    EntityIconKind.Bulb -> AppIcons.Bulb
+    EntityIconKind.Plug -> AppIcons.Plug
+    EntityIconKind.Drop -> AppIcons.Drop
+    EntityIconKind.Door -> AppIcons.Door
+    EntityIconKind.Thermo -> AppIcons.Sensor
+    EntityIconKind.Computer -> AppIcons.Computer
+    EntityIconKind.Wifi -> AppIcons.Wifi
+    EntityIconKind.Home -> AppIcons.Home
+    EntityIconKind.Gear -> AppIcons.Gear
+    EntityIconKind.Check -> AppIcons.Check
+    EntityIconKind.Button -> AppIcons.Button
+    EntityIconKind.Camera -> AppIcons.Camera
+    EntityIconKind.Person -> AppIcons.Person
+    EntityIconKind.Bolt -> AppIcons.Bolt
+    EntityIconKind.Bell -> AppIcons.Bell
+    EntityIconKind.Dot -> AppIcons.Dot
 }
 
 /** Entities tab: search, filter chips and the entities grouped by type. */
