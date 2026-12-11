@@ -50,9 +50,9 @@
 
 ### VAO-12-4 : préchargement au démarrage
 
-- [ ] Tests (rouges d'abord) dans `agent/tests/test_cycle.py` : `serve` lance `preload_devices(cache)` avec le cache passé à `create_app`, et l'annule à l'arrêt ; le cache lit avec le délai de fond (20 s) ; `run_cycle` ne fait toujours aucun appel `/api/template`.
-- [ ] `main.py` : `preload_devices`, `DeviceCache(partial(ha.fetch_devices, timeout=DEVICES_BACKGROUND_TIMEOUT_SECONDS))`, tâche ajoutée à `tasks`, `devices.aclose()` à l'arrêt.
-- [ ] `pytest` vert, commit « VAO-12 : VAO-12-4 … ».
+- [x] Tests (rouges d'abord) dans `agent/tests/test_cycle.py` : `serve` lance `preload_devices(cache)` avec le cache passé à `create_app`, et l'annule à l'arrêt ; le cache lit avec le délai de fond (20 s) ; `run_cycle` ne fait toujours aucun appel `/api/template`.
+- [x] `main.py` : `preload_devices`, `DeviceCache(partial(ha.fetch_devices, timeout=DEVICES_BACKGROUND_TIMEOUT_SECONDS))`, tâche ajoutée à `tasks`, `devices.aclose()` à l'arrêt.
+- [x] `pytest` vert, commit « VAO-12 : VAO-12-4 … ».
 
 ### VAO-12-5 : modèle Jinja allégé
 
