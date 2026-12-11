@@ -15,9 +15,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val store = SettingsStore(applicationContext)
         val themePrefs = ThemePrefs.from(applicationContext)
+        val offerPrefs = OfferPrefs.from(applicationContext)
         setContent {
             val themeMode by themePrefs.mode.collectAsStateWithLifecycle()
-            AppTheme(themeMode) { MainNav(store, themePrefs) }
+            AppTheme(themeMode) { MainNav(store, themePrefs, offerPrefs) }
         }
     }
 }

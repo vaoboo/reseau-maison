@@ -17,5 +17,10 @@ class MainNavTest {
         assertEquals(Screen.Home, back(Screen.Entities, Screen.Home))
     }
 
+    @Test fun detailBackGoesWhereTheDetailWasOpenedFrom() {
+        assertEquals(Screen.Stats, back(Screen.Detail, settingsFrom = Screen.Home, detailFrom = Screen.Stats))
+        assertEquals(Screen.Entities, back(Screen.Detail, settingsFrom = Screen.Home, detailFrom = Screen.Entities))
+    }
+
     @Test fun homeBackLeavesApp() = assertNull(back(Screen.Home, Screen.Home))
 }

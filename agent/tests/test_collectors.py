@@ -8,7 +8,7 @@ import pytest
 
 from reseau_agent.collectors.freebox import FreeboxCollector
 from reseau_agent.collectors.home_assistant import HaUnreachable, HomeAssistantClient
-from reseau_agent.collectors.tapo import tapo_check
+from reseau_agent.collectors.tapo import _OFFLINE_STATES, tapo_check
 
 NOW = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
 
@@ -17,7 +17,12 @@ def _client(handler) -> httpx.AsyncClient:
     return httpx.AsyncClient(transport=httpx.MockTransport(handler))
 
 
-def test_tapo_check_counts_unavailable_and_unknown_as_offline():
+def test_tapo_offline_states_follow_rule_e4():
+    # unknown is not an outage (same rule as the entities, E4)
+    assert _OFFLINE_STATES == {"unavailable"}
+
+
+def test_tapo_check_counts_unavailable_as_offline_and_unknown_as_online():
     states = [
         {"entity_id": "switch.a", "state": "on"},
         {"entity_id": "switch.b", "state": "unavailable"},
@@ -26,16 +31,16 @@ def test_tapo_check_counts_unavailable_and_unknown_as_offline():
     ]
     r = tapo_check(states, ["switch.a", "switch.b", "switch.c", "switch.d"], NOW)
     assert r.component == "tapo"
-    assert r.metrics == {"online": 2, "total": 4}
+    assert r.metrics == {"online": 3, "total": 4, "offline_ids": ["switch.b"]}
     assert r.ok is False
-    assert r.detail == "2/4 en ligne"
+    assert r.detail == "3/4 en ligne"
     assert r.checked_at == NOW
 
 
-def test_tapo_check_missing_entity_counts_offline():
+def test_tapo_check_missing_entity_counts_offline_and_is_listed():
     states = [{"entity_id": "switch.a", "state": "on"}]
-    r = tapo_check(states, ["switch.a", "switch.zz"], NOW)
-    assert r.metrics == {"online": 1, "total": 2}
+    r = tapo_check(states, ["switch.zz", "switch.a", "switch.b"], NOW)
+    assert r.metrics == {"online": 1, "total": 3, "offline_ids": ["switch.b", "switch.zz"]}
     assert r.ok is False
 
 
@@ -118,7 +123,7 @@ async def test_ha_fetch_states_raises_when_json_is_not_a_list():
 def test_tapo_check_ignores_non_dict_items():
     states = ["junk", None, 3, {"entity_id": "switch.a", "state": "on"}]
     r = tapo_check(states, ["switch.a"], NOW)
-    assert r.ok is True and r.metrics == {"online": 1, "total": 1}
+    assert r.ok is True and r.metrics == {"online": 1, "total": 1, "offline_ids": []}
 
 
 async def test_ha_fetch_states_raises_on_timeout():

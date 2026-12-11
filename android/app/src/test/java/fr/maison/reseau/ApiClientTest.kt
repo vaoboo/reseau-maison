@@ -37,6 +37,22 @@ class ApiClientTest {
     ) = AgentApi(baseUrl, "secret", client)
 
     @Test
+    fun status_tapo_offline_list_is_read_and_optional() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"generated_at":"2026-12-10T10:00:00+00:00","components":[
+                  {"id":"tapo","label":"Wifi Tapo","ok":false,"detail":"1/2","metrics":{"online":1,"total":2},
+                   "offline":["switch.b"],"checked_at":"2026-12-10T09:59:50+00:00"},
+                  {"id":"freebox","label":"Freebox","ok":true,"detail":null,"metrics":{},
+                   "checked_at":"2026-12-10T09:59:50+00:00"}]}""",
+            ),
+        )
+        val comps = (api().status() as ApiResult.Ok).value.components
+        assertEquals(listOf("switch.b"), comps[0].offline)
+        assertEquals(emptyList<String>(), comps[1].offline)  // older agent: no key
+    }
+
+    @Test
     fun status_200_is_parsed() = runTest {
         server.enqueue(
             MockResponse().setResponseCode(200).setBody(

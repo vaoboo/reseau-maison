@@ -35,12 +35,15 @@ class ThemePrefs(private val store: StringStore) {
     companion object {
         const val KEY = "theme_mode"
 
-        fun from(context: Context): ThemePrefs {
+        fun from(context: Context): ThemePrefs = ThemePrefs(sharedStore(context))
+
+        /** The display preferences file (theme, Freebox offer); never the agent address or token. */
+        fun sharedStore(context: Context): StringStore {
             val prefs = context.getSharedPreferences("reseau_theme", Context.MODE_PRIVATE)
-            return ThemePrefs(object : StringStore {
+            return object : StringStore {
                 override fun get(key: String) = prefs.getString(key, null)
                 override fun put(key: String, value: String) = prefs.edit().putString(key, value).apply()
-            })
+            }
         }
     }
 }

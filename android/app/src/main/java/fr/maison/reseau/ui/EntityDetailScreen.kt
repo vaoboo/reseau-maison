@@ -46,7 +46,9 @@ import fr.maison.reseau.EntityDetailViewModel
 import fr.maison.reseau.OutageItem
 import fr.maison.reseau.R
 import fr.maison.reseau.StatsPart
-import fr.maison.reseau.attributePairs
+import fr.maison.reseau.groupAttributes
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import fr.maison.reseau.displayName
 import fr.maison.reseau.entityStateText
 import fr.maison.reseau.typeLabel
@@ -111,8 +113,8 @@ fun EntityDetailScreen(viewModel: EntityDetailViewModel, down: Boolean, onOpenSe
             when (val st = ui.stats) {
                 StatsPart.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() }
                 is StatsPart.Data -> {
-                    AvailabilityCard(st, today)
-                    if (st.outages.isNotEmpty()) OutagesCard(st.outages, zone, today)
+                    AvailabilityCard(st, today, zone)
+                    OutagesCard(st.outages, zone, today)
                 }
                 StatsPart.Unauthorized -> StatsErrorCard(
                     stringResource(R.string.main_unauthorized),
@@ -145,7 +147,7 @@ private fun CardTitle(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = style(14, 20, FontWeight.Medium, LocalAppColors.current.onSurfaceVariant))
 
 @Composable
-private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate) {
+private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate, zone: ZoneId) {
     val c = LocalAppColors.current
     val end = today
     AppCard {
@@ -162,16 +164,36 @@ private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate) {
                     style = style(14, 20, color = c.onSurfaceVariant),
                 )
             }
-            DayStrip(
-                PERIOD_DAYS,
-                ChartGeometry.downDays(st.daily, PERIOD_DAYS, end),
-                unknown = ChartGeometry.unknownDays(st.daily, PERIOD_DAYS, end),
-            )
-            val dates = ChartGeometry.axisDates(end, PERIOD_DAYS)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(formatShortDate(dates.first()), style = style(11, 16, color = c.onSurfaceVariant))
-                Text(formatShortDate(dates.last()), style = style(11, 16, color = c.onSurfaceVariant))
+            coverageNote(st.observedPct, PERIOD_DAYS, ChartGeometry.measuredDays(st.daily, PERIOD_DAYS, end))?.let {
+                Text(it, style = style(12, 16, color = c.onSurfaceVariant))
             }
+            var sheet by rememberSaveable { mutableStateOf(false) }
+            // Strip and its dates open the day sheet (a target taller than the 24 dp strip).
+            Column(
+                Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.day_strip_open)) { sheet = true },
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DayStrip(
+                    PERIOD_DAYS,
+                    ChartGeometry.downDays(st.daily, PERIOD_DAYS, end),
+                    unknown = ChartGeometry.unknownDays(st.daily, PERIOD_DAYS, end),
+                )
+                val dates = ChartGeometry.axisDates(end, PERIOD_DAYS)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(formatShortDate(dates.first()), style = style(11, 16, color = c.onSurfaceVariant))
+                    Text(formatShortDate(dates.last()), style = style(11, 16, color = c.onSurfaceVariant))
+                }
+            }
+            if (sheet) {
+                DaySheet(
+                    stringResource(R.string.entity_availability_title),
+                    st.daily,
+                    onDismiss = { sheet = false },
+                    outages = st.outages.map { it.outage },
+                    zone = zone,
+                )
+            }
+            DayStripLegend()
         }
     }
 }
@@ -184,6 +206,14 @@ private fun OutagesCard(outages: List<OutageItem>, zone: ZoneId, today: LocalDat
     AppCard {
         Column(Modifier.padding(top = 16.dp, bottom = 8.dp)) {
             CardTitle(stringResource(R.string.entity_outages_title), Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
+            if (outages.isEmpty()) {
+                // Always shown (V3.2): an empty card says there is nothing, rather than disappearing.
+                Text(
+                    stringResource(R.string.entity_outages_none, PERIOD_DAYS),
+                    Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+                    style = style(14, 20, color = c.onSurfaceVariant),
+                )
+            }
             shown.forEach { item ->
                 val o = item.outage
                 ListRow(
@@ -191,6 +221,9 @@ private fun OutagesCard(outages: List<OutageItem>, zone: ZoneId, today: LocalDat
                     height = 56.dp,
                     horizontalPadding = 20.dp,
                     subtitle = outageDuration(item.durationS, o.endReason, item.ongoing),
+                    // V3.2-19 (G7): "durée · agent arrêté pendant la coupure" may wrap rather than be cut.
+                    titleMaxLines = 2,
+                    subtitleMaxLines = 2,
                     subtitleColor = if (item.ongoing) c.onErrorContainer else c.onSurfaceVariant,
                     leading = {
                         IconBadge(
@@ -226,25 +259,38 @@ private fun AttributesCard(entity: Entity, zone: ZoneId, now: Instant) {
         stringResource(R.string.entity_type) to typeLabel(entity.domain),
         stringResource(R.string.entity_last_changed) to formatSince(entity.lastChanged, zone, now.atZone(zone).toLocalDate()),
     )
-    // friendly_name is already shown as "Nom".
-    val rest = attributePairs(entity.attributes).filter { it.first != "friendly_name" }
+    // V3.2-22 (G14): translated attributes follow, then the raw ones under "Autres attributs" (nothing hidden).
+    val groups = groupAttributes(entity.attributes)
     AppCard {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)) {
             CardTitle(stringResource(R.string.entity_attributes), Modifier.padding(bottom = 4.dp))
-            (first + rest).forEachIndexed { i, (label, value) ->
-                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(label, Modifier.widthIn(max = 140.dp), style = style(14, 20, color = c.onSurfaceVariant))
-                    Text(
-                        value, Modifier.weight(1f), style = style(14, 20, color = c.onSurface),
-                        textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    )
-                }
+            AttributeRows(first + groups.known)
+            if (groups.others.isNotEmpty()) {
+                CardTitle(
+                    stringResource(R.string.entity_attributes_others),
+                    Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
+                )
+                AttributeRows(groups.others)
             }
+        }
+    }
+}
+
+@Composable
+private fun AttributeRows(rows: List<Pair<String, String>>) {
+    val c = LocalAppColors.current
+    rows.forEachIndexed { i, (label, value) ->
+        if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(label, Modifier.widthIn(max = 140.dp), style = style(14, 20, color = c.onSurfaceVariant))
+            Text(
+                value, Modifier.weight(1f), style = style(14, 20, color = c.onSurface),
+                textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

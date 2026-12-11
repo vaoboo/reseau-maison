@@ -70,4 +70,10 @@ object ChartGeometry {
         val byDate = daily.associate { it.date to it.availabilityPct }
         return (0 until days).filter { i -> byDate[end.minusDays((days - 1 - i).toLong()).toString()] == null }.toSet()
     }
+
+    /** Days of the period with a measure, partial days included: the measured bars of the strip (V3.2-18). */
+    fun measuredDays(daily: List<DayPoint>, days: Int, end: LocalDate): Int = days - unknownDays(daily, days, end).size
+
+    /** Fewest measured days for the speed curve to be drawn: 7, or half of a shorter period (V3.2-18). */
+    fun speedChartMinDays(days: Int): Int = minOf(7, (days + 1) / 2)
 }

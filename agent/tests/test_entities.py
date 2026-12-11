@@ -38,3 +38,11 @@ def test_normalize_entity_keeps_api_shape():
     n = normalize_entity({"entity_id": "sensor.t", "state": "3", "last_changed": "x",
                           "attributes": {"unit_of_measurement": "C"}})
     assert n["unit"] == "C" and n["domain"] == "sensor" and n["last_changed"] == "x"
+
+
+def test_parse_states_keeps_last_changed():
+    # V3.2-21 (G9): the start of an outage seen at start-up.
+    raw = [{"entity_id": "light.a", "state": "unavailable", "last_changed": "2026-12-11T05:41:00.123+00:00"},
+           {"entity_id": "light.b", "state": "on"}]
+    got = {e.entity_id: e.last_changed for e in parse_states(raw, [])}
+    assert got == {"light.a": "2026-12-11T05:41:00.123+00:00", "light.b": None}

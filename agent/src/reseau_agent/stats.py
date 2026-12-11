@@ -158,7 +158,9 @@ def _compute(observed: list[Interval], outages: list[tuple[Interval, bool]], win
         observed_pct=_pct(100.0 * _length(obs) / wlen) if wlen > 0 else 0.0,
         outage_count=len(relevant),
         total_downtime_s=int(_length(intersect(down_ivs, obs))),
-        longest_outage_s=int(max((_length(c) for c in clipped), default=0)),
+        # V3.2-21 (G10): the length of the outage as listed in the Detail (start to end, or now), clipped to the
+        # window only; the availability and total_downtime_s keep to the observed time.
+        longest_outage_s=int(max((_length(intersect([iv], w)) for iv, _ in relevant), default=0)),
         daily=daily,
     )
 

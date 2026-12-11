@@ -14,13 +14,26 @@ import kotlinx.coroutines.launch
 
 sealed interface StatsUiState {
     data object Loading : StatsUiState
-    data class Data(val period: Int, val components: ComponentsStats, val box: BoxStats) : StatsUiState
+    /** [watch]: the least reliable entities of the period ("À surveiller"), empty when /stats/entities fails. */
+    data class Data(
+        val period: Int,
+        val components: ComponentsStats,
+        val box: BoxStats,
+        val watch: List<EntityStats> = emptyList(),
+    ) : StatsUiState
     data class Unreachable(val lastKnown: Data?) : StatsUiState
     data object Unavailable : StatsUiState   // agent without /stats (404)
     data object Unauthorized : StatsUiState
 }
 
-data class HomeKpis(val boxAvailability30: Double?, val avgDownMbps7: Double?)
+/** [avgDownMbps7]: average traffic (not a line rate); [lineDownMbps7]: highest line rate over 7 days, null on an older agent. */
+data class HomeKpis(val boxAvailability30: Double?, val avgDownMbps7: Double?, val lineDownMbps7: Double? = null)
+
+/** Entities with at least one outage, least available first (then entity id), [n] at most; unknown availability left out. */
+fun watchList(stats: List<EntityStats>, n: Int = 5): List<EntityStats> =
+    stats.filter { it.outageCount >= 1 && it.availabilityPct != null }
+        .sortedWith(compareBy<EntityStats> { it.availabilityPct }.thenBy { it.entityId })
+        .take(n)
 
 class StatsViewModel(private val api: StatsSource) : ViewModel() {
     private val _uiState = MutableStateFlow<StatsUiState>(StatsUiState.Loading)
@@ -56,11 +69,13 @@ class StatsViewModel(private val api: StatsSource) : ViewModel() {
         val days = _selectedPeriod.value
         val components = async { api.statsComponents(days) }
         val box = async { api.statsBox(days) }
+        val entities = async { api.statsEntities(days, Thresholds.ENTITIES_LIMIT) }
         val c = components.await()
         val b = box.await()
+        val watch = (entities.await() as? ApiResult.Ok)?.value?.entities?.let(::watchList).orEmpty()
         _uiState.value = when {
             c is ApiResult.Ok && b is ApiResult.Ok ->
-                StatsUiState.Data(days, c.value, b.value).also { lastKnown = it }
+                StatsUiState.Data(days, c.value, b.value, watch).also { lastKnown = it }
             c is ApiResult.Unauthorized || b is ApiResult.Unauthorized -> StatsUiState.Unauthorized
             c is ApiResult.NotFound || b is ApiResult.NotFound -> StatsUiState.Unavailable
             else -> StatsUiState.Unreachable(lastKnown)
@@ -83,6 +98,7 @@ class StatsViewModel(private val api: StatsSource) : ViewModel() {
             _homeKpis.value = HomeKpis(
                 boxAvailability30 = k30.value.availability?.availabilityPct,
                 avgDownMbps7 = k7.value.speeds.summary?.rateDown?.avg,
+                lineDownMbps7 = k7.value.speeds.summary?.lineDown?.max,
             )
         }
     }

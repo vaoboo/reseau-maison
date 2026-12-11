@@ -55,7 +55,7 @@ async def test_run_cycle_records_four_components():
     latest = deps.store.latest()
     assert set(latest) == {"freebox", "home_assistant", "tapo", "agent"}
     assert latest["agent"].ok and latest["agent"].detail is None
-    assert latest["tapo"].metrics == {"online": 1, "total": 1}
+    assert latest["tapo"].metrics == {"online": 1, "total": 1, "offline_ids": []}
 
 
 async def test_run_cycle_tapo_unknown_when_ha_down():

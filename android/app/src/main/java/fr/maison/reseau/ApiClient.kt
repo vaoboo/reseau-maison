@@ -20,6 +20,8 @@ data class ComponentStatus(
     val detail: String?,
     val metrics: Map<String, Double>,
     @SerialName("checked_at") val checkedAt: String,
+    /** Tapo only: entity ids of the offline devices (V3.2 agent); empty on an older agent. */
+    val offline: List<String> = emptyList(),
 )
 
 @Serializable
@@ -41,6 +43,9 @@ data class Entity(
 
 @Serializable
 private data class EntitiesResponse(val entities: List<Entity>)
+
+/** Answer of [AgentApi.probeStatus]: HTTP [code], and [validBody] when it parses as a /status response. */
+data class StatusProbe(val code: Int, val validBody: Boolean)
 
 sealed interface ApiResult<out T> {
     data class Ok<T>(val value: T) : ApiResult<T>
@@ -69,6 +74,26 @@ class AgentApi(
 
     suspend fun status(): ApiResult<StatusResponse> =
         get("/status", StatusResponse.serializer(), client, unavailableOn503 = false)
+
+    /**
+     * One GET /status for "Tester la connexion" (read only): the HTTP code and whether the body reads as a
+     * status, or null when the agent gave no answer (network error, timeout, invalid address).
+     */
+    suspend fun probeStatus(): StatusProbe? =
+        withContext(Dispatchers.IO) {
+            try {
+                client.newCall(authorized("$base/status".toHttpUrl())).execute().use { response ->
+                    val valid = response.isSuccessful &&
+                        runCatching { json.decodeFromString(StatusResponse.serializer(), response.body.string()) }.isSuccess
+                    StatusProbe(response.code, valid)
+                }
+            } catch (e: Exception) {
+                null
+            }
+        }
+
+    private fun authorized(url: okhttp3.HttpUrl): Request =
+        Request.Builder().url(url).header("Authorization", "Bearer $token").build()
 
     /** Longer timeouts than status(): the agent itself waits up to 10 s for Home Assistant. */
     suspend fun entities(): ApiResult<List<Entity>> {
@@ -127,10 +152,7 @@ class AgentApi(
                         .encodedQuery(query)
                         .build()
                 }
-                val request = Request.Builder()
-                    .url(url)
-                    .header("Authorization", "Bearer $token")
-                    .build()
+                val request = authorized(url)
                 client.newCall(request).execute().use { response ->
                     when {
                         response.code == 401 -> ApiResult.Unauthorized
