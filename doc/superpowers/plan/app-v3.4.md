@@ -8,7 +8,7 @@
 
 **Technique :** Kotlin, Jetpack Compose, Material 3 déjà présents (BOM 2026.06.01). Aucune nouvelle dépendance. JUnit 4.
 
-**Spec :** `doc/superpowers/specs/app-v3-design.md`, section « Changements de la V3.4 ». **Modèles de données :** aucun modèle de données ne change pour VAO-7, VAO-8 ni VAO-10 (ni l'agent, ni son API, ni la base SQLite). VAO-11 ajoute à `/entities` les champs `device_id`, `device_name` et `devices_known` (spec, tableau des sources) ; VAO-6 les lit dans le modèle de l'application (`Entity`, champs facultatifs), noté dans `doc/superpowers/specs/2026-12-10-statistiques-modele-de-donnees.md`. La base SQLite ne change pas.
+**Spec :** `doc/superpowers/specs/app-v3-design.md`, section « Changements de la V3.4 ». **Modèles de données :** aucun modèle de données ne change pour VAO-7, VAO-8, VAO-10 ni VAO-9 (ni l'agent, ni son API, ni la base SQLite). VAO-11 ajoute à `/entities` les champs `device_id`, `device_name` et `devices_known` (spec, tableau des sources) ; VAO-6 les lit dans le modèle de l'application (`Entity`, champs facultatifs), noté dans `doc/superpowers/specs/2026-12-10-statistiques-modele-de-donnees.md`. La base SQLite ne change pas.
 
 ## Contraintes globales
 
@@ -47,8 +47,11 @@
 | VAO-6 | VAO-6-5 | Puce par défaut Indisponibles, « Voir tout », retour du Détail, messages vides (tests d'abord) | 30 min |
 | VAO-6 | VAO-6-6 | Écran : puces, séparateur, en-têtes, tablette, aperçus à 1,0 et 1,3, `strings.xml` | 1 h |
 | VAO-6 | VAO-6-7 | Vérification S25 et tablette, clair et sombre (testeur) | 40 min |
-| VAO-9 | | Voir l'analyse BA du ticket (à détailler au démarrage) | selon l'analyse |
-| **Total** | | VAO-7 (1 h 20), VAO-8 (1 h 55), VAO-10 (1 h 30), VAO-11 (2 h 35) et VAO-6 (5 h 20) ; VAO-9 s'ajoute à son démarrage | **12 h 40** |
+| VAO-9 | VAO-9-1 | Section VAO-9 du plan, spec (§Détail point 4, §V3.4) | 10 min |
+| VAO-9 | VAO-9-2 | Fonction pure `attributeLayout` (côte à côte / deux étages), tests d'abord | 25 min |
+| VAO-9 | VAO-9-3 | `AttributeRows` : nom jusqu'à 50 % de la ligne, sinon deux étages ; aperçus à 1,0 et 1,3 | 35 min |
+| VAO-9 | VAO-9-4 | Vérification tablette (paysage et portrait) et S25 (testeur) | 20 min |
+| **Total** | | VAO-7 (1 h 20), VAO-8 (1 h 55), VAO-10 (1 h 30), VAO-11 (2 h 35), VAO-6 (5 h 20) et VAO-9 (1 h 30) | **14 h 10** |
 
 ## VAO-7 : « Statistiques » coupé au milieu du mot dans le rail
 
@@ -223,6 +226,37 @@ Branche `vaoboo/vao-6-dans-entite-filtre-par-defaut-les-entites`, partie de la b
 - [ ] S25 et tablette (portrait, paysage), clair et sombre, police 1,0 et 1,3 : ouverture sur Indisponibles, puces dans l'ordre, filtres combinés, groupes par appareil, noms courts, aucun texte coupé, zones tactiles d'au moins 48 dp.
 - [ ] Juste après un redémarrage de l'agent (`devices_known: false`) : groupes par type, pas d'erreur.
 
-## VAO-9
+## VAO-9 : Détail, carte « Attributs », nom d'attribut coupé au milieu du mot
 
-À détailler au démarrage du ticket, d'après le commentaire « [BA] Analyse » de VAO-9. Applique la règle « Grandes polices » (R1 à R5) de la spec.
+Branche `vaoboo/vao-9-detail-carte-attributs-nom-dattribut-coupe-au`, partie de la branche de VAO-6 (ce plan, la version 3.4). L'analyse qui fait foi est le commentaire « [BA] Analyse » du ticket. Applique la règle « Grandes polices » (R1, R2, R3, R5). Cause : dans `ui/EntityDetailScreen.kt`, `AttributeRows` plafonne le nom à 140 dp (`widthIn(max = 140.dp)`) sans `maxLines` ; à 1,3 en gras, « supported_features » passe à la ligne au milieu du mot (« supported_featu / res »), même dans un panneau de plus de 600 dp. Aucun modèle de données ne change (ni l'agent, ni son API, ni la base SQLite, ni le modèle de l'application).
+
+### VAO-9-1 : plan et spec
+**Durée estimée :** 10 min
+**Fichiers :** ce plan, `doc/superpowers/specs/app-v3-design.md`.
+- [x] Détailler cette section (tâches, durées, total).
+- [x] Spec : §Détail point 4 (mise en page des lignes d'attributs), §V3.4 (sous-section VAO-9). Aucun modèle de données ne change : le noter.
+- [x] Tests et build ; commit.
+
+### VAO-9-2 : choix « côte à côte / deux étages »
+**Durée estimée :** 25 min
+**Fichiers :** `ui/EntityDetailLabels.kt`, `ui/EntityDetailLabelsTest.kt`.
+**Interfaces :** `const val ATTRIBUTE_LABEL_MAX_FRACTION = 0.5f` ; `enum class AttributeLayout { SideBySide, Stacked }` ; `fun attributeLayout(labelWidth: Int, rowWidth: Int): AttributeLayout` (largeurs en pixels, nom mesuré sur une ligne).
+- [ ] Test d'abord : nom plus étroit que 50 % de la ligne → côte à côte ; exactement 50 % → côte à côte ; plus large → deux étages ; ligne de largeur nulle ou négative → deux étages ; nom vide → côte à côte.
+- [ ] Implémenter.
+- [ ] Tests et build ; commit.
+
+### VAO-9-3 : lignes d'attributs
+**Durée estimée :** 35 min
+**Fichiers :** `ui/EntityDetailScreen.kt`.
+- [ ] `AttributeRows` (attributs connus et « Autres attributs ») : chaque ligne mesure son nom sur une ligne (`rememberTextMeasurer`, résultat gardé par `remember` pour le nom, le style et la largeur) et lit sa largeur (`BoxWithConstraints`).
+- [ ] Côte à côte : nom sur une ligne (`maxLines = 1`, `softWrap = false`, R1), largeur selon le contenu jusqu'à 50 % (R3), valeur à droite sur le reste, 3 lignes au plus, points de suspension.
+- [ ] Deux étages : nom sur sa propre ligne (une ligne, points de suspension à la fin s'il dépasse même la largeur totale), valeur dessous, alignée à droite, 3 lignes au plus (R2).
+- [ ] Lignes d'au moins 44 dp (valeur V3.3), marge verticale de 8 dp, séparateurs inchangés ; couleurs `onSurfaceVariant` et `onSurface` de `LocalAppColors`.
+- [ ] Aperçus de la carte « Attributs » à 1,0 (390 dp) et 1,3 (390 dp et 600 dp), clair et sombre (R5).
+- [ ] Tests et build ; commit.
+
+### VAO-9-4 : vérification sur appareils (testeur)
+**Durée estimée :** 20 min
+- [ ] Tablette, paysage et portrait, police 1,3 en gras : aucun nom d'attribut coupé au milieu du mot ; en paysage, « Dernier changement » et « supported_features » tiennent chacun sur une ligne, à côté de leur valeur.
+- [ ] Un nom plus large que 50 % de la ligne passe sur sa propre ligne, valeur dessous ; les valeurs longues (« Alarme (alarm_control_panel) ») restent lisibles, alignées à droite, sur 3 lignes au plus.
+- [ ] S25 (police 1,0) : aucun texte coupé, pas de régression (les noms qui passaient à la ligne entre 140 dp et 50 % de la ligne tiennent maintenant sur une ligne : amélioration voulue).
