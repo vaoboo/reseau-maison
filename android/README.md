@@ -72,3 +72,13 @@ Ces étapes nécessitent le téléphone, le VPN et le vrai Home Assistant.
    - attendre environ 5 minutes : une notification « hors ligne » arrive via ntfy ;
    - rétablir le jeton : exactement une notification « de nouveau en ligne » arrive ;
    - remettre `alert_after_minutes = 60` et redémarrer le service (`nssm restart ReseauAgent`).
+
+## Revue UI/UX
+
+Un sous-agent Claude Code, `revue-ui` (`.claude/agents/revue-ui.md`), relit l'application et propose des améliorations, en lecture seule.
+
+1. Déposer une ou plusieurs captures dans `doc/captures/` (nommage dans son README).
+2. Dans une session Claude Code ouverte dans le dépôt, demander « lance la revue UI » ou `@agent-revue-ui`, avec un sujet éventuel (« seulement l'écran des entités »).
+3. Lire le rapport dans `doc/revues/`.
+
+L'agent utilise le modèle le plus capable et consulte des pages web : une revue consomme beaucoup de tokens.
