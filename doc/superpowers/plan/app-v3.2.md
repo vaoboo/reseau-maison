@@ -172,8 +172,8 @@ Choix fixé : la recherche est vidée quand on ouvre l'onglet depuis un autre on
 
 ### V3.2-16 : version 3.2 et vérification
 **Durée estimée :** 30 à 45 min (dont la vérification sur le téléphone, faite hors de l'agent)
-- [ ] `versionName = "3.2"`, `versionCode = 5` ; section « Changements de la V3.2 » dans la spec ; `CLAUDE.md` (non versionné) : version 3.2.
-- [ ] `.\gradlew.bat testDebugUnitTest assembleDebug` et `pytest -v` verts ; `git grep` sans adresse privée, jeton ni topic.
+- [x] `versionName = "3.2"`, `versionCode = 5` ; section « Changements de la V3.2 » dans la spec ; `CLAUDE.md` (non versionné) : version 3.2.
+- [x] `.\gradlew.bat testDebugUnitTest assembleDebug` et `pytest -v` verts ; `git grep` sans adresse privée, jeton ni topic.
 - [ ] Sur le téléphone : test complet de `CLAUDE.md` (périmètre à confirmer avec l'utilisateur), plus TalkBack sur un sélecteur, une puce et une bande de jours, et le panneau Tapo. Tableau dans `verification-v3.md`, durée réelle de chaque tâche comparée à l'estimation.
 - [ ] Commit `chore(app): V3.2-16 version 3.2 et vérification`. Ni merge ni push sans demander.
 
