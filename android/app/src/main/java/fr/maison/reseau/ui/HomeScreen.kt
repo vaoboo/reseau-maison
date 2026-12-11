@@ -172,7 +172,7 @@ private fun HomeContent(
     val lastResponse = if (reachable) null else status?.generatedAt?.let(::parseInstantOrNull)
     val banner = homeBanner(status, vpnActive, reachable, now, lastResponse)
     StatusBanner(banner.level, banner.title, banner.detail, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), liveTitle = true) {
-        VpnPill(vpnActive)
+        VpnPill(vpnActive, reachable)
     }
     val unavailable = statsState is StatsUiState.Unavailable
     Row(
@@ -214,20 +214,36 @@ private fun HomeContent(
 }
 
 @Composable
-private fun VpnPill(active: Boolean) {
+private fun VpnPill(active: Boolean, agentReachable: Boolean) {
     val colors = LocalAppColors.current
     val shape = RoundedCornerShape(8.dp)
-    val fg = if (active) colors.onOkContainer else colors.onErrorContainer
+    val level = vpnPill(active, agentReachable).first
+    val label = stringResource(
+        when (level) {
+            StatusLevel.Ok -> R.string.vpn_active
+            StatusLevel.Unknown -> R.string.vpn_local
+            StatusLevel.Error -> R.string.vpn_inactive
+        },
+    )
+    val fg = when (level) {
+        StatusLevel.Ok -> colors.onOkContainer
+        StatusLevel.Error -> colors.onErrorContainer
+        StatusLevel.Unknown -> colors.onSurfaceVariant
+    }
     Row(
         Modifier.height(32.dp).let {
-            if (active) it.border(1.dp, colors.okBorder, shape) else it.clip(shape).background(colors.errorContainer, shape)
+            when (level) {
+                StatusLevel.Ok -> it.border(1.dp, colors.okBorder, shape)
+                StatusLevel.Error -> it.clip(shape).background(colors.errorContainer, shape)
+                StatusLevel.Unknown -> it.clip(shape).background(colors.neutralChip, shape)
+            }
         }.padding(start = 8.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(AppIcons.Lock, null, Modifier.size(18.dp), tint = fg)
         Text(
-            stringResource(if (active) R.string.vpn_active else R.string.vpn_inactive),
+            label,
             style = TextStyle(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = fg),
         )
     }

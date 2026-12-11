@@ -51,6 +51,7 @@
     <string name="tab_entities">Entités</string>
     <string name="vpn_active">VPN actif</string>
     <string name="vpn_inactive">VPN inactif</string>
+    <string name="vpn_local">Réseau local</string>
     <string name="stats_unavailable">Statistiques indisponibles</string>
     <string name="component_freebox">Freebox</string>
     <string name="component_home_assistant">Home Assistant</string>

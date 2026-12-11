@@ -136,8 +136,8 @@ Choix fixé : la recherche est vidée quand on ouvre l'onglet depuis un autre on
 **Durée estimée :** 5 à 10 min
 **Fichiers :** `ui/HomeScreen.kt` (`VpnPill`), nouveau `ui/VpnPillModel.kt`, test, `strings.xml`, spec.
 **Interfaces :** produit `fun vpnPill(vpn: Boolean, agentReachable: Boolean): Pair<StatusLevel, String>`.
-- [ ] Tests d'abord : (true, *) → Ok « VPN actif » ; (false, true) → Unknown « Réseau local » ; (false, false) → Error « VPN inactif ».
-- [ ] Implémenter ; tests et build ; commit `feat(app): V3.2-11 pastille VPN`.
+- [x] Tests d'abord : (true, *) → Ok « VPN actif » ; (false, true) → Unknown « Réseau local » ; (false, false) → Error « VPN inactif ».
+- [x] Implémenter ; tests et build ; commit `feat(app): V3.2-11 pastille VPN`.
 
 ### V3.2-12 : carte « À surveiller » (11)
 **Durée estimée :** 15 à 20 min

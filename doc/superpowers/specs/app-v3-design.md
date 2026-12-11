@@ -122,7 +122,7 @@ Précisions : « Impossible de joindre l'agent » s'affiche dès que l'agent est
 
 **Panneau « Appareils Tapo » (V3.2).** Un appui sur la ligne Tapo ouvre un panneau du bas (`ModalBottomSheet`) : chaque appareil de la liste `offline` de `/status` (nom tiré de `/entities` si la liste des entités est déjà chargée, sinon l'identifiant) avec « Indisponible » sur fond `errorContainer`, puis une ligne « N autres en ligne » (« N en ligne » si aucun n'est hors ligne). Si la liste ne correspond pas au décompte (agent plus ancien sans `offline`, ou Home Assistant injoignable), le panneau dit « Détail non fourni par l'agent » avec « X sur Y en ligne ».
 
-La pastille VPN affiche « VPN actif » quand Android signale un réseau de type VPN, sinon « VPN inactif » avec le fond `errorContainer`.
+La pastille VPN affiche « VPN actif » quand Android signale un réseau de type VPN. Sans VPN (V3.2) : si l'agent répond (téléphone sur le wifi de la maison), pastille neutre « Réseau local » sur fond `neutralChip` ; le rouge « VPN inactif » sur fond `errorContainer` est réservé au cas où l'agent est aussi injoignable (`vpnPill` dans `ui/VpnPillModel.kt`).
 
 Sources des chiffres : « mis à jour à » vient de l'heure de la dernière réponse de `/status` ; la disponibilité de la box vient de `/stats/box` sur 30 jours ; le débit moyen de `/stats/box` sur 7 jours ; les lignes de composants de `/status` (la ligne Freebox utilise les débits mesurés, la ligne Home Assistant le nombre d'entités suivies, la ligne Tapo le décompte en ligne sur total, la ligne Agent l'ancienneté du dernier contrôle). Tirer pour rafraîchir est possible en plus du bouton. Un chiffre inconnu s'affiche « — ».
 
