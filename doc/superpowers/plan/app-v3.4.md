@@ -8,7 +8,7 @@
 
 **Technique :** Kotlin, Jetpack Compose, Material 3 déjà présents (BOM 2026.06.01). Aucune nouvelle dépendance. JUnit 4.
 
-**Spec :** `doc/superpowers/specs/app-v3-design.md`, section « Changements de la V3.4 ». **Modèles de données :** aucun modèle de données ne change pour VAO-7 (ni l'agent, ni son API, ni la base SQLite) ; `doc/superpowers/specs/statistiques-modele-de-donnees.md` reste valable tel quel. Les tickets suivants indiqueront s'ils en changent un.
+**Spec :** `doc/superpowers/specs/app-v3-design.md`, section « Changements de la V3.4 ». **Modèles de données :** aucun modèle de données ne change pour VAO-7 ni pour VAO-8 (ni l'agent, ni son API, ni la base SQLite) ; `doc/superpowers/specs/statistiques-modele-de-donnees.md` reste valable tel quel. Les tickets suivants indiqueront s'ils en changent un.
 
 ## Contraintes globales
 
@@ -30,10 +30,14 @@
 | VAO-7 | VAO-7-3 | Version 3.4 / versionCode 7 | 5 min |
 | VAO-7 | VAO-7-4 | Vérification tablette (clair, sombre, portrait, paysage) et S25 (testeur) | 25 min |
 | VAO-6 | | Voir l'analyse BA du ticket (à détailler au démarrage) | selon l'analyse |
-| VAO-8 | | Voir l'analyse BA du ticket (à détailler au démarrage) | selon l'analyse |
+| VAO-8 | VAO-8-1 | Section VAO-8 du plan, spec (§Entités, §tablette, §V3.4) | 15 min |
+| VAO-8 | VAO-8-2 | `ListRow` : paramètre facultatif `idLine` (une ligne, points de suspension au milieu), aperçu à 1,3 | 40 min |
+| VAO-8 | VAO-8-3 | `EntityRowItem` : identifiant sur sa ligne, état sur 2 lignes au plus (`entityRowText`, test d'abord) | 20 min |
+| VAO-8 | VAO-8-4 | `LIST_PANE_WIDTH_DP` à 420, test associé | 10 min |
+| VAO-8 | VAO-8-5 | Vérification tablette (paysage et portrait, clair et sombre) et S25 (testeur) | 30 min |
 | VAO-10 | | Voir l'analyse BA du ticket (à détailler au démarrage) | selon l'analyse |
 | VAO-9 | | Voir l'analyse BA du ticket (à détailler au démarrage) | selon l'analyse |
-| **Total** | | VAO-7 seul (les autres tickets s'ajoutent à leur démarrage) | **1 h 20** |
+| **Total** | | VAO-7 (1 h 20) et VAO-8 (1 h 55) ; les autres tickets s'ajoutent à leur démarrage | **3 h 15** |
 
 ## VAO-7 : « Statistiques » coupé au milieu du mot dans le rail
 
@@ -70,9 +74,45 @@ Branche `vaoboo/vao-7-rail-de-navigation-statistiques-coupe-au-milieu`. Cause : 
 
 À détailler au démarrage du ticket, d'après le commentaire « [BA] Analyse » de VAO-6.
 
-## VAO-8
+## VAO-8 : Entités (tablette), durée d'indisponibilité tronquée et identifiants coupés
 
-À détailler au démarrage du ticket, d'après le commentaire « [BA] Analyse » de VAO-8. Applique la règle « Grandes polices » (R1 à R5) de la spec.
+Branche `vaoboo/vao-8-entites-tablette-duree-dindisponibilite`, partie de la branche de VAO-7 (pour garder ce plan et la version 3.4). Applique la règle « Grandes polices » (R1 à R3, R5) de la spec. Cause : dans `ui/EntitiesScreen.kt`, `EntityRowItem` met l'identifiant d'un homonyme et l'état dans un seul sous-titre (`"$hint · $state"`) qui passe à la ligne n'importe où ; sans homonyme, l'état tient sur 1 ligne et « Indisponible depuis 5 h 37 » perd la durée à 1,3 en gras ; la liste ne fait que 380 dp en Expanded. Aucun modèle de données ne change (ni l'agent, ni son API, ni la base SQLite).
+
+### VAO-8-1 : plan et spec
+**Durée estimée :** 15 min
+**Fichiers :** ce plan, `doc/superpowers/specs/app-v3-design.md`.
+- [x] Détailler cette section (tâches, durées, total).
+- [x] Spec : §Entités (ligne d'entité et homonymes), §tablette (liste à 420 dp), §V3.4 (sous-section VAO-8).
+- [x] Tests et build ; commit.
+
+### VAO-8-2 : ligne d'identifiant séparée dans `ListRow`
+**Durée estimée :** 40 min
+**Fichiers :** `ui/Components.kt`.
+**Interface :** nouveau paramètre facultatif `idLine: String? = null` de `ListRow`, placé entre le titre et le sous-titre. Valeur par défaut `null` : Accueil, Statistiques, Réglages, Détail et panneaux ne changent pas.
+- [ ] `idLine` non nul : une ligne 14/20 dans la couleur du sous-titre, `maxLines = 1`, `softWrap = false`, `overflow = TextOverflow.MiddleEllipsis` (R1, fourni par Compose UI, sans nouvelle dépendance). La ligne devient extensible (hauteur minimale `height`, marge verticale de 8 dp), comme avec `subtitleMaxLines > 1`.
+- [ ] Aperçu Compose à l'échelle de police 1,3 (R5), clair et sombre, sur 380 dp de large : ligne indisponible, ligne d'homonyme à identifiant long.
+- [ ] Tests et build ; commit.
+
+### VAO-8-3 : ligne d'entité
+**Durée estimée :** 20 min
+**Fichiers :** nouveau `ui/EntityRowText.kt`, nouveau test `ui/EntityRowTextTest.kt`, `ui/EntitiesScreen.kt`.
+**Interface :** `data class EntityRowText(val idLine: String?, val state: String, val stateMaxLines: Int)`, `fun entityRowText(hint: String?, state: String): EntityRowText`, `const val ENTITY_STATE_MAX_LINES = 2`.
+- [ ] Test d'abord : sans homonyme, pas de ligne d'identifiant ; avec homonyme, l'identifiant est seul sur sa ligne et l'état ne le contient pas ; l'état tient sur 2 lignes au plus (R2 : la durée n'est plus coupée à 1,3).
+- [ ] `EntityRowItem` passe `idLine`, `subtitle` et `subtitleMaxLines` depuis `entityRowText`. Ligne d'au moins 64 dp, qui grandit si besoin. Couleurs inchangées (`onErrorContainer` pour une entité indisponible, sinon `onSurfaceVariant`).
+- [ ] Tests et build ; commit.
+
+### VAO-8-4 : liste à 420 dp en Expanded
+**Durée estimée :** 10 min
+**Fichiers :** `ui/AdaptiveLayout.kt`, `ui/ListDetailTest.kt`.
+- [ ] Test d'abord : `LIST_PANE_WIDTH_DP` vaut 420 et, sur la tablette en paysage (environ 1 333 dp, rail de 80 dp), le détail garde au moins 600 dp.
+- [ ] `LIST_PANE_WIDTH_DP = 420`.
+- [ ] Tests et build ; commit.
+
+### VAO-8-5 : vérification sur appareils (testeur)
+**Durée estimée :** 30 min
+- [ ] Tablette en paysage, police 1,3 en gras, clair et sombre : chaque ligne indisponible montre la durée en entier ; aucun identifiant coupé au milieu du mot ; liste à 420 dp, détail d'au moins 600 dp.
+- [ ] Tablette en portrait : liste centrée lisible, rien de coupé au milieu d'un mot.
+- [ ] S25 (police 1,0) : liste identique à la V3.3, sauf les lignes d'homonymes (identifiant sur sa propre ligne au-dessus de l'état). Lignes d'au moins 64 dp, contraste inchangé.
 
 ## VAO-10
 
