@@ -50,6 +50,7 @@ import fr.maison.reseau.EntityFilter
 import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
 import fr.maison.reseau.MainViewModel
+import fr.maison.reseau.OfferPrefs
 import fr.maison.reseau.R
 import fr.maison.reseau.SettingsStore
 import fr.maison.reseau.StatsViewModel
@@ -75,8 +76,9 @@ fun back(screen: Screen, settingsFrom: Screen, detailFrom: Screen = Screen.Entit
 private val ScreenSaver = Saver<Screen, String>(save = { it.name }, restore = { Screen.valueOf(it) })
 
 @Composable
-fun MainNav(store: SettingsStore, themePrefs: ThemePrefs) {
+fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs) {
     val themeMode by themePrefs.mode.collectAsStateWithLifecycle()
+    val offer by offerPrefs.flow.collectAsStateWithLifecycle()
     var url by remember { mutableStateOf(store.baseUrl) }
     var token by remember { mutableStateOf(store.token) }
     var screen by rememberSaveable(stateSaver = ScreenSaver) {
@@ -126,6 +128,8 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs) {
                     token,
                     themeMode,
                     onThemeChange = { themePrefs.themeMode = it },
+                    offer = offer,
+                    onOfferChange = { offerPrefs.offer = it },
                     onBack = if (configured) ({ back(screen, settingsFrom)?.let { screen = it } }) else null,
                 ) { newUrl, newToken ->
                     store.baseUrl = newUrl
@@ -173,6 +177,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs) {
                         onRefresh = { statsVm.refresh() },
                         onOpenSettings = ::openSettings,
                         onOpenEntity = { openDetail(it, Screen.Stats) },
+                        offer = offer,
                         onSeeAllUnavailable = { go(Screen.Entities, EntityFilter.Unavailable) },
                     )
                 }

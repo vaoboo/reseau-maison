@@ -158,9 +158,9 @@ Choix fixé : la recherche est vidée quand on ouvre l'onglet depuis un autre on
 **Durée estimée :** 15 à 20 min
 **Fichiers :** nouveau `FreeboxOffers.kt`, test `FreeboxOffersTest.kt`, `ThemePrefs.kt` (ou un `OfferPrefs` voisin, même SharedPreferences, clé `freebox_offer`), `ui/SettingsScreen.kt`, `ui/StatsScreen.kt`, `strings.xml`, spec (table datée).
 **Interfaces :** `enum class FreeboxOffer(val label: String, val maxDownMbps: Int)` avec `None` par défaut ; `fun offerComparison(lineDownMbps: Double?, offer: FreeboxOffer): String?`.
-- [ ] Avant de coder : vérifier sur free.fr les débits maximaux descendants des offres en vente (la revue cite 8 Gb/s Ultra, 5 Gb/s Pop, 1 Gb/s Révolution Light, d'après lafibreoptique.fr) et recopier la table, datée et sourcée, dans la spec. Ne mettre dans l'enum que des valeurs vérifiées.
-- [ ] Tests d'abord : `offerComparison(1000.0, <offre 5 Gb/s>) == "Ligne : 1 Gb/s sur 5 Gb/s annoncés"` ; `offerComparison(1000.0, FreeboxOffer.None) == null` ; `offerComparison(null, <offre>) == null` ; une valeur inconnue relue des préférences donne `None`.
-- [ ] Implémenter : Réglages, carte « Ma box » avec un sélecteur d'offre (« Non précisée » par défaut) ; Statistiques, sous la ligne « Débit de la ligne » (V3.2-3), la comparaison et la note « débit partagé, limité par le port ou le wifi ». Tests et build ; commit `feat(app): V3.2-14 comparaison avec l'offre Freebox`.
+- [x] Avant de coder : vérifier sur free.fr les débits maximaux descendants des offres en vente (la revue cite 8 Gb/s Ultra, 5 Gb/s Pop, 1 Gb/s Révolution Light, d'après lafibreoptique.fr) et recopier la table, datée et sourcée, dans la spec. Ne mettre dans l'enum que des valeurs vérifiées.
+- [x] Tests d'abord : `offerComparison(1000.0, <offre 5 Gb/s>) == "Ligne : 1 Gb/s sur 5 Gb/s annoncés"` ; `offerComparison(1000.0, FreeboxOffer.None) == null` ; `offerComparison(null, <offre>) == null` ; une valeur inconnue relue des préférences donne `None`.
+- [x] Implémenter : Réglages, carte « Ma box » avec un sélecteur d'offre (« Non précisée » par défaut) ; Statistiques, sous la ligne « Débit de la ligne » (V3.2-3), la comparaison et la note « débit partagé, limité par le port ou le wifi ». Tests et build ; commit `feat(app): V3.2-14 comparaison avec l'offre Freebox`.
 
 ### V3.2-15 : corrections de cohérence (14)
 **Durée estimée :** 15 à 25 min

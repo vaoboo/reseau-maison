@@ -2,6 +2,15 @@ package fr.maison.reseau.ui
 
 import android.content.Context
 import androidx.compose.foundation.background
+import fr.maison.reseau.FreeboxOffer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +41,18 @@ import fr.maison.reseau.R
 import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.isValidAgentUrl
 
+@Composable
+private fun offerName(o: FreeboxOffer): String = stringResource(
+    when (o) {
+        FreeboxOffer.None -> R.string.offer_none
+        FreeboxOffer.Ultra -> R.string.offer_ultra
+        FreeboxOffer.UltraEssentiel -> R.string.offer_ultra_essentiel
+        FreeboxOffer.Pop -> R.string.offer_pop
+        FreeboxOffer.PopS -> R.string.offer_pop_s
+        FreeboxOffer.RevolutionLight -> R.string.offer_revolution_light
+    },
+)
+
 /** Version name from the installed package (not hardcoded); empty when unreadable. */
 private fun appVersion(context: Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
@@ -55,6 +76,8 @@ fun SettingsScreen(
     initialToken: String,
     themeMode: ThemeMode,
     onThemeChange: (ThemeMode) -> Unit,
+    offer: FreeboxOffer,
+    onOfferChange: (FreeboxOffer) -> Unit,
     onBack: (() -> Unit)?,
     onSave: (url: String, token: String) -> Unit,
 ) {
@@ -85,6 +108,42 @@ fun SettingsScreen(
                     { onThemeChange(ThemeMode.entries[it]) },
                     Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 )
+            }
+
+            SectionTitle(stringResource(R.string.settings_box))
+            AppCard(Modifier.padding(horizontal = 16.dp)) {
+                ListRow(
+                    stringResource(R.string.settings_offer),
+                    subtitle = offerName(offer),
+                    leading = { IconBadge(AppIcons.Wifi) },
+                )
+                // One radio row per offer (a segmented selector would not fit six choices).
+                Column(Modifier.selectableGroup().padding(bottom = 8.dp)) {
+                    FreeboxOffer.entries.forEach { o ->
+                        val active = o == offer
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .selectable(active, role = Role.RadioButton) { onOfferChange(o) }
+                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    offerName(o),
+                                    style = TextStyle(
+                                        fontSize = 16.sp, lineHeight = 24.sp, color = c.onSurface,
+                                        fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
+                                    ),
+                                )
+                                if (o != FreeboxOffer.None) Text(
+                                    stringResource(R.string.offer_max_down, formatLineRate(o.maxDownMbps.toDouble()).orEmpty()),
+                                    style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, color = c.onSurfaceVariant),
+                                )
+                            }
+                            if (active) Icon(AppIcons.Check, contentDescription = null, tint = c.primary, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                }
             }
 
             SectionTitle(stringResource(R.string.settings_connection))

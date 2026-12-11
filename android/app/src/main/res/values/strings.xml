@@ -12,6 +12,16 @@
     <string name="theme_system">Système</string>
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
+    <string name="settings_box">Ma box</string>
+    <string name="settings_offer">Offre Freebox</string>
+    <string name="offer_none">Non précisée</string>
+    <string name="offer_ultra">Freebox Ultra</string>
+    <string name="offer_ultra_essentiel">Freebox Ultra Essentiel</string>
+    <string name="offer_pop">Freebox Pop</string>
+    <string name="offer_pop_s">Freebox Pop S</string>
+    <string name="offer_revolution_light">Freebox Révolution Light</string>
+    <string name="offer_max_down">jusqu\'à %1$s</string>
+    <string name="stats_offer_note">Débit partagé, limité par le port ou le wifi</string>
     <string name="settings_connection">Connexion à l\'agent</string>
     <string name="settings_about">À propos</string>
     <string name="settings_version">Version</string>

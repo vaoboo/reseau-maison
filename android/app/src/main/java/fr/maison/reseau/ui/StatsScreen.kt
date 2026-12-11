@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import fr.maison.reseau.BoxStats
 import fr.maison.reseau.ComponentStats
 import fr.maison.reseau.EntityStats
+import fr.maison.reseau.FreeboxOffer
+import fr.maison.reseau.offerComparison
 import fr.maison.reseau.R
 import fr.maison.reseau.StatsUiState
 import java.time.LocalDate
@@ -63,6 +65,7 @@ fun StatsScreen(
     onOpenSettings: () -> Unit,
     onOpenEntity: (String) -> Unit = {},
     onSeeAllUnavailable: () -> Unit = {},
+    offer: FreeboxOffer = FreeboxOffer.None,
 ) {
     val c = LocalAppColors.current
     val scope = rememberCoroutineScope()
@@ -108,11 +111,11 @@ fun StatsScreen(
                                 // Agent unreachable: the last data stay readable, dimmed, under a retry strip.
                                 StaleStrip(last.components.generatedAt) { onRefresh() }
                                 Column(Modifier.alpha(0.6f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    StatsContent(last, onOpenEntity, onSeeAllUnavailable)
+                                    StatsContent(last, onOpenEntity, onSeeAllUnavailable, offer)
                                 }
                             }
                         }
-                        is StatsUiState.Data -> StatsContent(state, onOpenEntity, onSeeAllUnavailable)
+                        is StatsUiState.Data -> StatsContent(state, onOpenEntity, onSeeAllUnavailable, offer)
                     }
                 }
             }
@@ -157,14 +160,19 @@ private fun LoadingCard(title: String) {
 }
 
 @Composable
-private fun StatsContent(data: StatsUiState.Data, onOpenEntity: (String) -> Unit, onSeeAll: () -> Unit) {
+private fun StatsContent(
+    data: StatsUiState.Data,
+    onOpenEntity: (String) -> Unit,
+    onSeeAll: () -> Unit,
+    offer: FreeboxOffer,
+) {
     val empty = data.components.components.all { it.availabilityPct == null } && data.box.speeds.daily.isEmpty()
     if (empty) {
         Message(stringResource(R.string.stats_empty))
         return
     }
     val end = ChartGeometry.parisDate(data.components.generatedAt) ?: LocalDate.now()
-    SpeedCard(data.box, data.period, end, coverageNote(data.components.observedPct, data.period))
+    SpeedCard(data.box, data.period, end, coverageNote(data.components.observedPct, data.period), offer)
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CardTitle(stringResource(R.string.stats_availability_title))
@@ -215,7 +223,7 @@ private fun WatchCard(watch: List<EntityStats>, days: Int, onOpenEntity: (String
 }
 
 @Composable
-private fun SpeedCard(box: BoxStats, days: Int, end: LocalDate, coverage: String?) {
+private fun SpeedCard(box: BoxStats, days: Int, end: LocalDate, coverage: String?, offer: FreeboxOffer) {
     val c = LocalAppColors.current
     val summary = box.speeds.summary?.rateDown
     val values = ChartGeometry.dailyAverages(box.speeds.daily, days, end)
@@ -254,6 +262,11 @@ private fun SpeedCard(box: BoxStats, days: Int, end: LocalDate, coverage: String
             val line = box.speeds.summary?.lineDown
             lineRateRange(line?.min, line?.max)?.let {
                 Text(stringResource(R.string.stats_line_rate, it), style = style(14, 20, color = c.onSurface))
+            }
+            // Compared with the offer chosen in Settings; nothing when no offer is chosen or no line rate is known.
+            offerComparison(line?.max, offer)?.let {
+                Text(it, style = style(14, 20, color = c.onSurface))
+                Text(stringResource(R.string.stats_offer_note), style = style(12, 16, color = c.onSurfaceVariant))
             }
         }
     }
