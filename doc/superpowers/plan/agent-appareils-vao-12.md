@@ -62,7 +62,7 @@
 
 ### VAO-12-6 : documentation
 
-- [ ] Spec `app-v3-design.md` : paragraphe de lecture des appareils (préchargement, délai de fond 20 s, attente bornée 5 s, journal) et tableau des sources.
-- [ ] Commit « VAO-12 : VAO-12-6 … ».
+- [x] Spec `app-v3-design.md` : paragraphe de lecture des appareils (préchargement, délai de fond 20 s, attente bornée 5 s, journal) et tableau des sources.
+- [x] Commit « VAO-12 : VAO-12-6 … ».
 - [ ] À reporter par l'utilisateur (fichiers qui portent ses changements non commités) : `agent/README.md` (comportement du cache des appareils) et `doc/superpowers/specs/statistiques-modele-de-donnees.md` si elle décrit le cache (aucune forme de données ne change).
 - [ ] Redéploiement par l'agent support, avec l'accord de l'utilisateur : sauvegarde de `reseau.db`, `nssm restart ReseauAgent`, attendre 20 s, `/entities` renvoie `devices_known: true` ; le journal ne montre pas « illisibles ».
