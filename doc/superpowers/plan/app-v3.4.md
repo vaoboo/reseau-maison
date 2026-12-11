@@ -141,9 +141,9 @@ Branche `vaoboo/vao-10-entites-tablette-theme-sombre-pourcentage-et`, partie de 
 **Durée estimée :** 15 min
 **Fichiers :** `ui/Components.kt`.
 **Interfaces :** `IconBadge(..., ring: Boolean = false)` : liseré de 2 dp en `surface` autour du disque (taille totale inchangée) ; `ListRow(..., titleColor: Color = onSurface)`. Valeurs par défaut : Accueil, Statistiques, Réglages, Détail et panneaux ne changent pas.
-- [ ] `IconBadge` et `ListRow` : paramètres facultatifs.
-- [ ] Aperçu de la pastille avec liseré sur fond `primaryContainer`, clair et sombre.
-- [ ] Tests et build ; commit.
+- [x] `IconBadge` et `ListRow` : paramètres facultatifs.
+- [x] Aperçu de la pastille avec liseré sur fond `primaryContainer`, clair et sombre.
+- [x] Tests et build ; commit.
 
 ### VAO-10-4 : ligne choisie
 **Durée estimée :** 20 min
