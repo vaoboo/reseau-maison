@@ -260,3 +260,54 @@ async def test_storage_failure_does_not_block_the_down_alert():
     for minutes in range(0, 62):
         await run_cycle(deps, T0 + timedelta(minutes=minutes))
     assert [t for t, _ in notifier.sent] == ["Home Assistant hors ligne"]
+
+
+# --- VAO-11 : le cycle de 60 s ne lit pas les appareils ---------------------------------------------
+
+async def test_cycle_makes_no_template_call():
+    from reseau_agent.collectors.home_assistant import HomeAssistantClient
+
+    paths = []
+
+    def handler(request):
+        paths.append((request.method, request.url.path))
+        return httpx.Response(200, json=[{"entity_id": "switch.a", "state": "on"}])
+
+    store = Store(":memory:")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        ha = HomeAssistantClient("http://ha", "tok", http)
+        deps = Deps(store, ha, FakeFreebox(), AlertTracker(store), FakeNotifier(), ["switch.a"])
+        await run_cycle(deps, T0)
+    assert paths == [("GET", "/api/states")]
+
+
+async def test_serve_wires_the_device_cache_into_the_api(tmp_path, monkeypatch):
+    from reseau_agent import main as main_mod
+    from reseau_agent.config import Config
+    from reseau_agent.devices import DeviceCache
+
+    seen = {}
+    real_create_app = main_mod.create_app
+
+    def spy_create_app(*args, **kwargs):
+        seen.update(kwargs)
+        return real_create_app(*args, **kwargs)
+
+    class FakeServer:
+        def __init__(self, config):
+            pass
+
+        async def serve(self):
+            return None
+
+    async def noop(*args):
+        return None
+
+    monkeypatch.setattr(main_mod, "create_app", spy_create_app)
+    monkeypatch.setattr(main_mod.uvicorn, "Server", FakeServer)
+    monkeypatch.setattr(main_mod, "collect_loop", noop)
+    monkeypatch.setattr(main_mod, "purge_loop", noop)
+    cfg = Config("127.0.0.1", 1, "t", "http://ha", "h", ["switch.a"], "fb", "id", "ft", "topic",
+                 db_path=str(tmp_path / "r.db"))
+    await main_mod.serve(cfg)
+    assert isinstance(getattr(seen.get("get_devices"), "__self__", None), DeviceCache)

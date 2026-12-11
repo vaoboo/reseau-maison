@@ -1,0 +1,251 @@
+"""VAO-11 : appareil Home Assistant de chaque entité (POST /api/template) et cache mémoire."""
+import json
+import logging
+
+import httpx
+import pytest
+
+from reseau_agent.collectors.home_assistant import (
+    DEVICES_TEMPLATE,
+    HaUnreachable,
+    HomeAssistantClient,
+    parse_devices,
+)
+from reseau_agent.devices import DeviceCache
+
+HA_URL = "http://ha-prive.example:8123"
+HA_TOKEN = "jeton-tres-secret"
+
+
+def _client(handler) -> httpx.AsyncClient:
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+
+# --- parse_devices : lecture de la réponse du modèle --------------------------------------------
+
+
+def test_parse_devices_reads_rows():
+    text = json.dumps([
+        ["binary_sensor.camera_garage_motion", "dev1", None, "C200 garage"],
+        ["button.camera_garage_pan_left", "dev1", None, "C200 garage"],
+    ])
+    assert parse_devices(text) == {
+        "binary_sensor.camera_garage_motion": ("dev1", "C200 garage"),
+        "button.camera_garage_pan_left": ("dev1", "C200 garage"),
+    }
+
+
+def test_parse_devices_entity_without_device_gives_none():
+    text = json.dumps([["sun.sun", None, None, None], ["zone.home", "", None, None]])
+    assert parse_devices(text) == {"sun.sun": (None, None), "zone.home": (None, None)}
+
+
+def test_parse_devices_name_by_user_wins_over_name():
+    text = json.dumps([["switch.prise", "dev2", "Prise du bureau", "P110"]])
+    assert parse_devices(text) == {"switch.prise": ("dev2", "Prise du bureau")}
+
+
+def test_parse_devices_blank_name_by_user_falls_back_to_name():
+    text = json.dumps([["switch.a", "d", "  ", "P110"], ["switch.b", "d2", None, ""]])
+    assert parse_devices(text) == {"switch.a": ("d", "P110"), "switch.b": ("d2", None)}
+
+
+def test_parse_devices_skips_malformed_rows():
+    text = json.dumps([
+        "junk", None, ["trop", "court"], [3, "d", None, "n"],
+        ["light.ok", "d", 5, ["pas", "un", "nom"]],
+    ])
+    assert parse_devices(text) == {"light.ok": ("d", None)}
+
+
+@pytest.mark.parametrize("text", ["", "pas du json", "{\"a\": 1}", "42", "null"])
+def test_parse_devices_rejects_unreadable_answer(text):
+    with pytest.raises(ValueError):
+        parse_devices(text)
+
+
+def test_template_reads_device_id_and_both_names():
+    assert "device_id(" in DEVICES_TEMPLATE
+    assert "name_by_user" in DEVICES_TEMPLATE and "'name'" in DEVICES_TEMPLATE
+    assert "to_json" in DEVICES_TEMPLATE
+
+
+# --- fetch_devices : un seul POST /api/template --------------------------------------------------
+
+
+async def test_fetch_devices_posts_the_template_with_token():
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, text=json.dumps([["switch.a", "d", None, "Prise"]]),
+                              headers={"content-type": "text/plain"})
+
+    async with _client(handler) as http:
+        ha = HomeAssistantClient(HA_URL + "/", HA_TOKEN, http)
+        assert await ha.fetch_devices() == {"switch.a": ("d", "Prise")}
+    assert len(seen) == 1
+    req = seen[0]
+    assert req.method == "POST" and req.url.path == "/api/template"
+    assert req.headers["Authorization"] == f"Bearer {HA_TOKEN}"
+    assert json.loads(req.content) == {"template": DEVICES_TEMPLATE}
+
+
+@pytest.mark.parametrize("status", [401, 403, 500])
+async def test_fetch_devices_raises_on_http_error(status):
+    async with _client(lambda r: httpx.Response(status, text="Unauthorized")) as http:
+        ha = HomeAssistantClient(HA_URL, HA_TOKEN, http)
+        with pytest.raises(HaUnreachable) as info:
+            await ha.fetch_devices()
+    assert info.value.status_code == status
+
+
+async def test_fetch_devices_raises_on_timeout():
+    def handler(request):
+        raise httpx.ReadTimeout("slow")
+
+    async with _client(handler) as http:
+        with pytest.raises(HaUnreachable):
+            await HomeAssistantClient(HA_URL, HA_TOKEN, http).fetch_devices()
+
+
+async def test_fetch_devices_raises_on_unreadable_answer():
+    async with _client(lambda r: httpx.Response(200, text="TemplateError: boom")) as http:
+        with pytest.raises(HaUnreachable):
+            await HomeAssistantClient(HA_URL, HA_TOKEN, http).fetch_devices()
+
+
+# --- DeviceCache : horloge simulée -----------------------------------------------------------------
+
+
+class Clock:
+    def __init__(self):
+        self.t = 1000.0
+
+    def __call__(self) -> float:
+        return self.t
+
+
+class FakeFetch:
+    def __init__(self, *results):
+        self.results = list(results)
+        self.calls = 0
+
+    async def __call__(self):
+        self.calls += 1
+        r = self.results.pop(0) if len(self.results) > 1 else self.results[0]
+        if isinstance(r, BaseException):
+            raise r
+        return dict(r)
+
+
+A = {"switch.a": ("d1", "Prise"), "sun.sun": (None, None)}
+B = {"switch.a": ("d1", "Prise renommée"), "sun.sun": (None, None), "light.new": ("d2", "Lampe")}
+
+
+async def test_cache_first_lookup_reads_devices():
+    fetch, clock = FakeFetch(A), Clock()
+    cache = DeviceCache(fetch, now=clock)
+    assert await cache.lookup(["switch.a", "sun.sun"]) == (A, True)
+    assert fetch.calls == 1
+
+
+async def test_cache_keeps_result_for_ten_minutes():
+    fetch, clock = FakeFetch(A, B), Clock()
+    cache = DeviceCache(fetch, now=clock)
+    await cache.lookup(["switch.a"])
+    clock.t += 599
+    assert await cache.lookup(["switch.a"]) == (A, True)
+    assert fetch.calls == 1
+    clock.t += 1
+    assert await cache.lookup(["switch.a"]) == (B, True)
+    assert fetch.calls == 2
+
+
+async def test_cache_unknown_entity_rereads_at_most_once_a_minute():
+    fetch, clock = FakeFetch(A, A, B), Clock()
+    cache = DeviceCache(fetch, now=clock)
+    await cache.lookup(["switch.a"])
+    clock.t += 30
+    # inconnue, mais la dernière lecture date de moins d'une minute
+    assert await cache.lookup(["switch.a", "light.new"]) == (A, True)
+    assert fetch.calls == 1
+    clock.t += 30
+    await cache.lookup(["switch.a", "light.new"])
+    assert fetch.calls == 2
+    # toujours inconnue (Home Assistant ne la donne pas encore) : pas avant une minute
+    clock.t += 59
+    await cache.lookup(["switch.a", "light.new"])
+    assert fetch.calls == 2
+    clock.t += 1
+    assert await cache.lookup(["switch.a", "light.new"]) == (B, True)
+    assert fetch.calls == 3
+
+
+async def test_cache_known_entities_do_not_trigger_reread():
+    fetch, clock = FakeFetch(A, B), Clock()
+    cache = DeviceCache(fetch, now=clock)
+    await cache.lookup(["switch.a"])
+    clock.t += 120
+    await cache.lookup(["switch.a", "sun.sun"])
+    assert fetch.calls == 1
+
+
+@pytest.mark.parametrize("error", [HaUnreachable("refusé", 401), HaUnreachable("refusé", 403),
+                                   HaUnreachable("délai"), RuntimeError("imprévu")])
+async def test_cache_failure_without_data_gives_unknown(error):
+    cache = DeviceCache(FakeFetch(error), now=Clock())
+    assert await cache.lookup(["switch.a"]) == ({}, False)
+
+
+async def test_cache_failure_keeps_last_known_result():
+    fetch, clock = FakeFetch(A, HaUnreachable("refusé", 403)), Clock()
+    cache = DeviceCache(fetch, now=clock)
+    await cache.lookup(["switch.a"])
+    clock.t += 600
+    assert await cache.lookup(["switch.a"]) == (A, True)
+    assert fetch.calls == 2
+
+
+async def test_cache_failures_are_retried_at_most_once_a_minute():
+    fetch, clock = FakeFetch(HaUnreachable("refusé", 403)), Clock()
+    cache = DeviceCache(fetch, now=clock)
+    await cache.lookup(["switch.a"])
+    clock.t += 59
+    await cache.lookup(["switch.a"])
+    assert fetch.calls == 1
+    clock.t += 1
+    await cache.lookup(["switch.a"])
+    assert fetch.calls == 2
+
+
+async def test_cache_after_stale_failure_retries_once_a_minute_not_each_call():
+    fetch, clock = FakeFetch(A, HaUnreachable("délai"), HaUnreachable("délai"), B), Clock()
+    cache = DeviceCache(fetch, now=clock)
+    await cache.lookup(["switch.a"])
+    clock.t += 600
+    await cache.lookup(["switch.a"])  # échec, garde A
+    clock.t += 10
+    await cache.lookup(["switch.a"])
+    assert fetch.calls == 2
+    clock.t += 50
+    await cache.lookup(["switch.a"])  # échec
+    clock.t += 60
+    assert await cache.lookup(["switch.a"]) == (B, True)
+    assert fetch.calls == 4
+
+
+async def test_cache_logs_never_contain_token_nor_address(caplog):
+    def handler(request):
+        return httpx.Response(401, text="401: Unauthorized")
+
+    # httpx (qui écrit l'URL) est ramené à WARNING par main.setup_logging, testé dans test_cycle.py.
+    caplog.set_level(logging.DEBUG, logger="reseau_agent")
+    async with _client(handler) as http:
+        ha = HomeAssistantClient(HA_URL, HA_TOKEN, http)
+        cache = DeviceCache(ha.fetch_devices, now=Clock())
+        assert await cache.lookup(["switch.a"]) == ({}, False)
+    ours = [r for r in caplog.records if r.name.startswith("reseau_agent")]
+    text = "\n".join(r.getMessage() + " " + str(r.exc_info or "") for r in ours)
+    assert ours, "l'échec doit être journalisé"
+    assert HA_TOKEN not in text and "ha-prive" not in text

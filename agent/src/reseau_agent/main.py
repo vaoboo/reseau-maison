@@ -16,6 +16,7 @@ from reseau_agent.collectors.freebox import FreeboxCollector, speed_from_result
 from reseau_agent.collectors.home_assistant import HomeAssistantClient
 from reseau_agent.collectors.tapo import tapo_check
 from reseau_agent.config import Config, load_config
+from reseau_agent.devices import DeviceCache
 from reseau_agent.entities import parse_states
 from reseau_agent.models import CheckResult
 from reseau_agent.notify import NtfyNotifier
@@ -143,7 +144,10 @@ async def serve(cfg: Config) -> None:
         )
         store.start_observation(datetime.now(timezone.utc))
         stats = StatsService(store, cfg.timezone, cfg.keep_days, now=lambda: datetime.now(timezone.utc))
-        app = create_app(cfg.api_token, store.latest, ha.fetch_states, stats, cfg.keep_days)
+        # VAO-11 : appareils lus seulement par /entities (cache de 10 min), jamais par le cycle de 60 s.
+        devices = DeviceCache(ha.fetch_devices)
+        app = create_app(cfg.api_token, store.latest, ha.fetch_states, stats, cfg.keep_days,
+                         get_devices=devices.lookup)
         server = uvicorn.Server(
             uvicorn.Config(app, host=cfg.bind_host, port=cfg.port, log_level="info")
         )

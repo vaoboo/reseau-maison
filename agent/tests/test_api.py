@@ -11,13 +11,13 @@ AUTH = {"Authorization": f"Bearer {TOKEN}"}
 NOW = datetime(2026, 12, 10, 8, 0, tzinfo=timezone.utc)
 
 
-def make_client(latest=None, states=None, exc=None):
+def make_client(latest=None, states=None, exc=None, get_devices=None):
     async def get_states():
         if exc:
             raise exc
         return states if states is not None else []
 
-    app = create_app(TOKEN, lambda: latest or {}, get_states)
+    app = create_app(TOKEN, lambda: latest or {}, get_states, get_devices=get_devices)
     return TestClient(app)
 
 
@@ -102,6 +102,7 @@ def test_entities_handles_missing_unit_name_and_nested_attributes():
     assert ents[1] == {
         "entity_id": "light.lamp", "domain": "light", "state": "on",
         "friendly_name": None, "unit": None, "last_changed": "", "attributes": {},
+        "device_id": None, "device_name": None,
     }
     assert ents[2]["domain"] == "nodot"
     assert ents[2]["state"] == "unknown"
@@ -122,3 +123,82 @@ def test_entities_returns_503_with_error_body_when_ha_unreachable():
     r = make_client(exc=HaUnreachable("down")).get("/entities", headers=AUTH)
     assert r.status_code == 503
     assert r.json() == {"error": "home_assistant_unreachable"}
+
+
+# --- VAO-11 : appareil Home Assistant dans /entities ----------------------------------------------
+
+DEVICE_STATES = [
+    {"entity_id": "binary_sensor.cam_motion", "state": "off", "attributes": {"friendly_name": "Cam Mouvement"},
+     "last_changed": "2026-12-10T08:00:00+00:00"},
+    {"entity_id": "sun.sun", "state": "above_horizon", "attributes": {}, "last_changed": "2026-12-10T07:00:00+00:00"},
+]
+
+
+def _devices(result=None, exc=None, calls=None):
+    async def get_devices(entity_ids):
+        if calls is not None:
+            calls.append(list(entity_ids))
+        if exc:
+            raise exc
+        return result
+
+    return get_devices
+
+
+def test_entities_add_device_fields_and_devices_known():
+    calls = []
+    get_devices = _devices(({"binary_sensor.cam_motion": ("dev1", "Caméra garage"),
+                             "sun.sun": (None, None)}, True), calls=calls)
+    body = make_client(states=DEVICE_STATES, get_devices=get_devices).get("/entities", headers=AUTH).json()
+    assert calls == [["binary_sensor.cam_motion", "sun.sun"]]
+    assert body["devices_known"] is True
+    cam, sun = body["entities"]
+    assert (cam["device_id"], cam["device_name"]) == ("dev1", "Caméra garage")
+    assert (sun["device_id"], sun["device_name"]) == (None, None)
+
+
+def test_entities_existing_fields_do_not_change():
+    get_devices = _devices(({"binary_sensor.cam_motion": ("dev1", "Caméra garage")}, True))
+    body = make_client(states=DEVICE_STATES, get_devices=get_devices).get("/entities", headers=AUTH).json()
+    for raw, ent in zip(DEVICE_STATES, body["entities"]):
+        rest = {k: v for k, v in ent.items() if k not in ("device_id", "device_name")}
+        assert rest == normalize_entity(raw)
+    assert set(body) == {"generated_at", "entities", "devices_known"}
+
+
+def test_entities_entity_unknown_to_the_devices_has_no_device():
+    get_devices = _devices(({"sun.sun": (None, None)}, True))
+    ents = make_client(states=DEVICE_STATES, get_devices=get_devices).get("/entities", headers=AUTH).json()["entities"]
+    assert ents[0]["device_id"] is None and ents[0]["device_name"] is None
+
+
+def test_entities_without_device_reader_has_null_devices_and_unknown():
+    r = make_client(states=DEVICE_STATES).get("/entities", headers=AUTH)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["devices_known"] is False
+    assert all(e["device_id"] is None and e["device_name"] is None for e in body["entities"])
+
+
+def test_entities_devices_unknown_is_not_a_503():
+    r = make_client(states=DEVICE_STATES, get_devices=_devices(({}, False))).get("/entities", headers=AUTH)
+    assert r.status_code == 200
+    assert r.json()["devices_known"] is False
+    assert all(e["device_id"] is None for e in r.json()["entities"])
+
+
+def test_entities_device_reader_crash_is_not_a_503():
+    get_devices = _devices(exc=HaUnreachable("refusé", 403))
+    r = make_client(states=DEVICE_STATES, get_devices=get_devices).get("/entities", headers=AUTH)
+    assert r.status_code == 200 and r.json()["devices_known"] is False
+    get_devices = _devices(exc=RuntimeError("imprévu"))
+    r = make_client(states=DEVICE_STATES, get_devices=get_devices).get("/entities", headers=AUTH)
+    assert r.status_code == 200 and r.json()["devices_known"] is False
+
+
+def test_entities_ha_unreachable_is_still_503_without_reading_devices():
+    calls = []
+    client = make_client(exc=HaUnreachable("down"), get_devices=_devices(({}, True), calls=calls))
+    r = client.get("/entities", headers=AUTH)
+    assert r.status_code == 503 and r.json() == {"error": "home_assistant_unreachable"}
+    assert calls == []
