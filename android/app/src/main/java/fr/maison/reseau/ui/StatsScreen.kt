@@ -1,6 +1,7 @@
 package fr.maison.reseau.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.maison.reseau.BoxStats
 import fr.maison.reseau.ComponentStats
+import fr.maison.reseau.EntityStats
 import fr.maison.reseau.R
 import fr.maison.reseau.StatsUiState
 import java.time.LocalDate
@@ -58,6 +60,8 @@ fun StatsScreen(
     onSelectPeriod: (Int) -> Unit,
     onRefresh: () -> Job,
     onOpenSettings: () -> Unit,
+    onOpenEntity: (String) -> Unit = {},
+    onSeeAllUnavailable: () -> Unit = {},
 ) {
     val c = LocalAppColors.current
     val scope = rememberCoroutineScope()
@@ -103,11 +107,11 @@ fun StatsScreen(
                                 // Agent unreachable: the last data stay readable, dimmed, under a retry strip.
                                 StaleStrip(last.components.generatedAt) { onRefresh() }
                                 Column(Modifier.alpha(0.6f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    StatsContent(last)
+                                    StatsContent(last, onOpenEntity, onSeeAllUnavailable)
                                 }
                             }
                         }
-                        is StatsUiState.Data -> StatsContent(state)
+                        is StatsUiState.Data -> StatsContent(state, onOpenEntity, onSeeAllUnavailable)
                     }
                 }
             }
@@ -152,7 +156,7 @@ private fun LoadingCard(title: String) {
 }
 
 @Composable
-private fun StatsContent(data: StatsUiState.Data) {
+private fun StatsContent(data: StatsUiState.Data, onOpenEntity: (String) -> Unit, onSeeAll: () -> Unit) {
     val empty = data.components.components.all { it.availabilityPct == null } && data.box.speeds.daily.isEmpty()
     if (empty) {
         Message(stringResource(R.string.stats_empty))
@@ -167,6 +171,44 @@ private fun StatsContent(data: StatsUiState.Data) {
                 data.components.components.forEach { ComponentStrip(it, data.period, end) }
             }
             DayStripLegend()
+        }
+    }
+    if (data.watch.isNotEmpty()) WatchCard(data.watch, data.period, onOpenEntity, onSeeAll)
+}
+
+/** "À surveiller": the least available entities of the period with at least one outage; a row opens the Detail. */
+@Composable
+private fun WatchCard(watch: List<EntityStats>, days: Int, onOpenEntity: (String) -> Unit, onSeeAll: () -> Unit) {
+    val c = LocalAppColors.current
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(top = 16.dp, bottom = 4.dp)) {
+            Text(
+                stringResource(R.string.stats_watch_title, days),
+                Modifier.padding(horizontal = 20.dp).padding(bottom = 4.dp),
+                style = style(14, 20, FontWeight.Medium, c.onSurfaceVariant),
+            )
+            watch.forEach { e ->
+                ListRow(
+                    e.friendlyName ?: e.entityId,
+                    height = 64.dp,
+                    horizontalPadding = 20.dp,
+                    subtitle = outageNote(e.outageCount, e.longestOutageS),
+                    leading = {
+                        if (e.currentlyDown) IconBadge(AppIcons.Warning, tint = c.onErrorContainer, background = c.errorContainer)
+                        else IconBadge(AppIcons.Warning, tint = c.onSurfaceVariant, background = c.neutralChip)
+                    },
+                    trailing = {
+                        Text(formatPct(e.availabilityPct), style = style(14, 20, FontWeight.Medium, pctColor(e.availabilityPct)))
+                    },
+                    onClick = { onOpenEntity(e.entityId) },
+                )
+            }
+            Box(
+                Modifier.fillMaxWidth().height(48.dp).clickable(onClick = onSeeAll).padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(stringResource(R.string.stats_watch_all), style = style(14, 20, FontWeight.Medium, c.primary))
+            }
         }
     }
 }

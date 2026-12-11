@@ -143,9 +143,9 @@ Choix fixé : la recherche est vidée quand on ouvre l'onglet depuis un autre on
 **Durée estimée :** 15 à 20 min
 **Fichiers :** `StatsViewModel.kt`, `StatsViewModelTest.kt`, `ui/StatsScreen.kt`, `ui/MainNav.kt` (ouvrir le Détail ou Entités filtrées), `strings.xml`, spec.
 **Interfaces :** `StatsUiState.Data` ajoute `watch: List<EntityStats> = emptyList()` ; produit `fun watchList(stats: List<EntityStats>, n: Int = 5): List<EntityStats>`.
-- [ ] Tests d'abord : garde les entités avec `outageCount >= 1`, triées par `availabilityPct` croissant puis `entityId`, 5 au plus ; ignore `availabilityPct == null` ; liste vide si aucune coupure. Un échec de `/stats/entities` n'empêche pas les autres cartes (liste vide).
-- [ ] Test d'abord dans `MainNavTest` : `back` prend un paramètre `detailFrom: Screen` (mémorisé comme `settingsFrom`) ; `back(Screen.Detail, settingsFrom = Screen.Home, detailFrom = Screen.Stats) == Screen.Stats`, et `detailFrom = Screen.Entities` redonne `Screen.Entities` (comportement actuel). Adapter les appels existants.
-- [ ] Implémenter : carte « À surveiller (N jours) » en bas de Statistiques, lignes « 6 coupures · la plus longue : 2 h » et pourcentage coloré par `Thresholds` ; toucher une ligne ouvre le Détail (retour vers Statistiques) ; « Voir tout » ouvre Entités sur le filtre « Indisponibles ». Carte absente si la liste est vide. Tests et build ; commit `feat(app): V3.2-12 carte À surveiller`.
+- [x] Tests d'abord : garde les entités avec `outageCount >= 1`, triées par `availabilityPct` croissant puis `entityId`, 5 au plus ; ignore `availabilityPct == null` ; liste vide si aucune coupure. Un échec de `/stats/entities` n'empêche pas les autres cartes (liste vide).
+- [x] Test d'abord dans `MainNavTest` : `back` prend un paramètre `detailFrom: Screen` (mémorisé comme `settingsFrom`) ; `back(Screen.Detail, settingsFrom = Screen.Home, detailFrom = Screen.Stats) == Screen.Stats`, et `detailFrom = Screen.Entities` redonne `Screen.Entities` (comportement actuel). Adapter les appels existants.
+- [x] Implémenter : carte « À surveiller (N jours) » en bas de Statistiques, lignes « 6 coupures · la plus longue : 2 h » et pourcentage coloré par `Thresholds` ; toucher une ligne ouvre le Détail (retour vers Statistiques) ; « Voir tout » ouvre Entités sur le filtre « Indisponibles ». Carte absente si la liste est vide. Tests et build ; commit `feat(app): V3.2-12 carte À surveiller`.
 
 ### V3.2-13 : temps d'arrêt et panneau d'un jour (12)
 **Durée estimée :** 15 à 25 min

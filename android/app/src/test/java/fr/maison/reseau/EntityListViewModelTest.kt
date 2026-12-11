@@ -95,6 +95,16 @@ class EntityListViewModelTest {
     }
 
     @Test
+    fun an_opening_can_start_on_the_unavailable_filter() = runTest {
+        val vm = vm()
+        vm.loadForOpening(1, EntityFilter.Unavailable).join()
+        assertEquals(EntityFilter.Unavailable, vm.filter.value)
+        vm.setFilter(EntityFilter.All)
+        vm.loadForOpening(1, EntityFilter.Unavailable).join()  // same opening: the user's choice stays
+        assertEquals(EntityFilter.All, vm.filter.value)
+    }
+
+    @Test
     fun ha_503_maps_to_HaUnavailable_state() = runTest {
         entitiesResponse = { MockResponse().setResponseCode(503) }
         val vm = vm()

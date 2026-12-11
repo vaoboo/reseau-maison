@@ -65,7 +65,7 @@ Règles :
 
 ## Navigation, icône B et composants communs
 
-**Navigation.** Trois onglets en barre du bas : Accueil, Statistiques, Entités. La barre fait 80 dp de haut, fond `navBar`. L'onglet actif a une pastille de 64 × 32 dp, rayon 16, fond `primaryContainer`, icône `onPrimaryContainer`, et son libellé en gras. Le Détail d'une entité et les Réglages s'ouvrent par-dessus, sans barre du bas, avec une flèche Retour (descriptif d'accessibilité « Retour »).
+**Navigation.** Trois onglets en barre du bas : Accueil, Statistiques, Entités. La barre fait 80 dp de haut, fond `navBar`. L'onglet actif a une pastille de 64 × 32 dp, rayon 16, fond `primaryContainer`, icône `onPrimaryContainer`, et son libellé en gras. Le Détail d'une entité et les Réglages s'ouvrent par-dessus, sans barre du bas, avec une flèche Retour (descriptif d'accessibilité « Retour »). Le Retour du Détail ramène à l'écran qui l'a ouvert : Entités, ou Statistiques depuis la carte « À surveiller » (V3.2). Ouvert depuis Statistiques avant tout chargement de la liste, le Détail charge d'abord `/entities` (indicateur de progression, puis « Entité introuvable » ou l'erreur avec « Réessayer »).
 
 **Icône B.** Icône adaptative Android sur une grille de 512 × 512, façade de la maison dessinée d'après la photo :
 
@@ -133,7 +133,8 @@ Titre de page « Statistiques », puis :
 1. **Sélecteur de période** à trois segments : 7 jours, 30 jours, 60 jours (60 par défaut). Le segment choisi porte une coche, fond `primaryContainer`, contour `outline`, hauteur 40, rayon 20. Le choix recharge les deux cartes avec `days` = 7, 30 ou 60.
 2. **Carte « Trafic descendant »** (« Vitesse descendante » jusqu'en V3.1) : en haut à droite une pastille « 99,8 % disponible » (disponibilité de la box sur la période choisie) ; au centre un graphique en aire et ligne, ligne `primary`, aire `primaryContainer`, étiquette d'axe « 60 Mb/s », trois dates sous l'axe (début, milieu, fin, par exemple « 11 oct. », « 10 nov. », « 10 déc. ») ; en bas trois chiffres : Moyenne, Minimum, « Pic instantané » (le maximum instantané de `speeds.summary`, qui n'est pas sur l'échelle des moyennes journalières), en Mb/s. Dessous, ligne « Débit de la ligne : 940 Mb/s à 1 Gb/s » (minimum et maximum de `speeds.summary.line_down_mbps` ; « 1 Gb/s (stable) » si les deux sont égaux ; à partir de 1000 Mb/s l'unité devient Gb/s, « 2,5 Gb/s »), absente si l'agent ne fournit pas cette donnée (V3.2).
 3. **Carte « Disponibilité, jour par jour »** : une ligne par composant (Freebox, Home Assistant, Appareils Tapo). Chaque ligne montre le nom, le pourcentage, une bande de barres (une par jour, `okBar`, ou `error` en demi-hauteur si le jour contient une coupure) et une note « 2 coupures · la plus longue : 1 h 50 » ou « 1 coupure · 1 h 20 ». Sans coupure : « Aucune coupure ».
-4. Barre du bas, onglet Statistiques actif.
+4. **Carte « À surveiller (N jours) »** (V3.2), en bas : les 5 entités les moins disponibles sur la période choisie qui ont au moins une coupure (`watchList` dans `StatsViewModel.kt` : `outage_count` ≥ 1, `availability_pct` connu, tri par disponibilité croissante puis `entity_id`), lues dans `/stats/entities?days=N`. Chaque ligne (64 dp) : pastille d'avertissement (rouge `errorContainer` si l'entité est en coupure en ce moment, sinon `neutralChip`), le nom, « 6 coupures · la plus longue : 2 h », et à droite le pourcentage coloré par les seuils. Toucher une ligne ouvre le Détail ; son Retour revient à Statistiques. Une ligne « Voir tout » ouvre Entités sur la puce « Indisponibles ». La carte est absente si la liste est vide ou si `/stats/entities` échoue (les autres cartes restent affichées).
+5. Barre du bas, onglet Statistiques actif.
 
 Règles de calcul côté application :
 
@@ -198,6 +199,7 @@ Aucune route nouvelle côté agent : la V3 est une refonte d'interface sur l'API
 | Accueil | disponibilité de la box (30 j), débit moyen (7 j) | `/stats/box` |
 | Statistiques | vitesse (graphique, moyenne, minimum, maximum), disponibilité de la box | `/stats/box` avec `days` = 7, 30 ou 60 |
 | Statistiques | disponibilité par composant, jours, coupures | `/stats/components` avec `days` |
+| Statistiques | carte « À surveiller » (V3.2) | `/stats/entities` avec `days` |
 | Entités | liste et états ; disponibilité sur 60 jours | `/entities` fusionné avec `/stats/entities` par `entity_id` |
 | Détail | attributs, état | `/entities` |
 | Détail | disponibilité, jours, dernières coupures | `/stats/entities/{entity_id}` |

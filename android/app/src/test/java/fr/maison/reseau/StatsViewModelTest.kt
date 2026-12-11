@@ -33,8 +33,13 @@ class StatsViewModelTest {
             return box(days)
         }
 
-        override suspend fun statsEntities(days: Int, limit: Int, offset: Int): ApiResult<EntitiesStats> =
-            ApiResult.Unreachable
+        val entityCalls = mutableListOf<Int>()
+        var entities: ApiResult<EntitiesStats> = ApiResult.Unreachable
+
+        override suspend fun statsEntities(days: Int, limit: Int, offset: Int): ApiResult<EntitiesStats> {
+            entityCalls += days
+            return entities
+        }
 
         override suspend fun statsEntity(entityId: String, days: Int): ApiResult<EntityDetailStats> =
             ApiResult.Unreachable
@@ -122,6 +127,34 @@ class StatsViewModelTest {
         vm.refreshKpis(); advanceUntilIdle()
         assertNull(vm.homeKpis.value!!.lineDownMbps7)
         assertEquals(42.0, vm.homeKpis.value!!.avgDownMbps7)
+    }
+
+    private fun es(id: String, pct: Double?, outages: Int) = EntityStats(id, availabilityPct = pct, outageCount = outages)
+
+    @Test
+    fun watch_list_keeps_unstable_entities_least_available_first() {
+        val list = listOf(
+            es("switch.b", 98.7, 3), es("switch.a", 98.7, 1), es("light.ok", 100.0, 0), es("sensor.x", null, 4),
+            es("plug.c", 91.4, 6), es("e.1", 99.0, 1), es("e.2", 99.5, 1), es("e.3", 99.9, 2),
+        )
+        assertEquals(listOf("plug.c", "switch.a", "switch.b", "e.1", "e.2"), watchList(list).map { it.entityId })
+        assertEquals(listOf("plug.c"), watchList(list, n = 1).map { it.entityId })
+        assertTrue(watchList(listOf(es("a", 100.0, 0), es("b", 50.0, 0))).isEmpty())
+    }
+
+    @Test
+    fun watch_list_is_loaded_with_the_period_and_its_failure_spares_the_other_cards() = runTest {
+        val f = Fake()
+        f.entities = ApiResult.Ok(EntitiesStats(2, listOf(es("switch.a", 97.0, 2), es("light.b", 100.0, 0))))
+        val vm = StatsViewModel(f)
+        vm.refresh(); advanceUntilIdle()
+        assertEquals(listOf("switch.a"), (vm.uiState.value as StatsUiState.Data).watch.map { it.entityId })
+        assertEquals(listOf(60), f.entityCalls)
+        f.entities = ApiResult.Unreachable
+        vm.selectPeriod(7); advanceUntilIdle()
+        val d = vm.uiState.value as StatsUiState.Data
+        assertEquals(7, d.period)
+        assertTrue(d.watch.isEmpty())
     }
 
     @Test

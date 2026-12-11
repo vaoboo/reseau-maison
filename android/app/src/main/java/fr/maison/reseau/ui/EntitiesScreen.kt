@@ -95,12 +95,13 @@ fun EntitiesScreen(
     listState: LazyListState,
     onOpenEntity: (Entity) -> Unit,
     onOpenSettings: () -> Unit,
+    filterOnOpening: EntityFilter = EntityFilter.All,
 ) {
     val c = LocalAppColors.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel, opening) { viewModel.loadForOpening(opening) }
+    LaunchedEffect(viewModel, opening) { viewModel.loadForOpening(opening, filterOnOpening) }
 
     Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding()) {
         TopBar(stringResource(R.string.tab_entities))
