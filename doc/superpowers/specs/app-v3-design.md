@@ -303,3 +303,22 @@ L'état de navigation reste celui de la V3.2 (`screen`, `settingsFrom`, `detailF
 - **V3.3-5** : Entités et Détail côte à côte (`isListDetail`, `paneSelection`), libellé « Choisis une entité ».
 - **V3.3-6** : Réglages à 600 dp, panneaux à 640 dp au plus (`SHEET_MAX_WIDTH`).
 - **V3.3-7** : versionName 3.3, versionCode 6 ; « À propos » affiche 3.3. La vérification sur les deux appareils (V3.3-8) attend l'étiquette `go-déploiement` et sera consignée dans `doc/superpowers/verification-v3.md` (tableau « écran × appareil × thème »).
+
+## Changements de la V3.4 : grandes polices
+
+Version 3.4 (versionCode 7), plan `doc/superpowers/plan/app-v3.4.md`, tickets Linear VAO-7, VAO-6, VAO-8, VAO-10 et VAO-9 (dans cet ordre). Origine commune : au test de la V3.3, la Galaxy Tab S6 Lite a une police système réglée à 1,3, en gras, et plusieurs textes y sont coupés. Le Galaxy S25 (police 1,0) garde le rendu de la V3.3. **Aucun modèle de données ne change pour VAO-7** : ni l'agent, ni son API, ni la base SQLite ; l'application reste en lecture seule, sans nouvelle dépendance.
+
+### Grandes polices (règle commune)
+Elle s'applique à tout texte ajouté ou modifié à partir de la V3.4, et à chaque correction de la série.
+
+- **R1, aucun mot coupé au milieu.** Un libellé ou un identifiant d'un seul mot tient sur une ligne (`maxLines = 1`, `softWrap = false`), avec points de suspension (à la fin, ou au milieu pour un identifiant).
+- **R2, l'information utile n'est jamais tronquée.** Une durée, une valeur ou un pourcentage n'est jamais la partie coupée : il passe en premier ou dans son propre texte.
+- **R3, pas de largeur fixe pour un texte quand la place existe.** Largeur selon le contenu, avec un plafond (par exemple 50 % de la ligne).
+- **R4, libellés de navigation sur une ligne.** Barre du bas et rail : la taille du libellé baisse seule (`TextAutoSize.StepBased`, fourni par Compose Foundation), de 12 sp jusqu'à 10 sp au plus petit, par pas de 1 sp. En dernier recours, points de suspension.
+- **R5, contrôle.** Un aperçu Compose à l'échelle de police 1,3 pour chaque composant concerné, et un passage sur la tablette (police 1,3 en gras). Les zones tactiles restent d'au moins 48 dp.
+
+### VAO-7 : libellés du rail et de la barre du bas
+- `NavItem` (commun au rail et à la barre du bas) : libellé sur une ligne, centré, réduit automatiquement de 12 sp à 10 sp (R4), points de suspension en dernier recours. Plus de « Statistiqu » / « es » sur deux lignes.
+- Le rail reste à 80 dp (norme Material 3), les éléments à 56 dp de haut ; les libellés ne sont pas raccourcis (pas de « Stats »).
+- À la police 1,0, les libellés tiennent déjà à 12 sp : la barre du bas du S25 ne change pas.
+- Aperçus « rail » et « barre du bas » à l'échelle 1,3, en clair et en sombre (R5).
