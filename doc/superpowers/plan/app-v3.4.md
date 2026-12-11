@@ -89,9 +89,9 @@ Branche `vaoboo/vao-8-entites-tablette-duree-dindisponibilite`, partie de la bra
 **Durée estimée :** 40 min
 **Fichiers :** `ui/Components.kt`.
 **Interface :** nouveau paramètre facultatif `idLine: String? = null` de `ListRow`, placé entre le titre et le sous-titre. Valeur par défaut `null` : Accueil, Statistiques, Réglages, Détail et panneaux ne changent pas.
-- [ ] `idLine` non nul : une ligne 14/20 dans la couleur du sous-titre, `maxLines = 1`, `softWrap = false`, `overflow = TextOverflow.MiddleEllipsis` (R1, fourni par Compose UI, sans nouvelle dépendance). La ligne devient extensible (hauteur minimale `height`, marge verticale de 8 dp), comme avec `subtitleMaxLines > 1`.
-- [ ] Aperçu Compose à l'échelle de police 1,3 (R5), clair et sombre, sur 380 dp de large : ligne indisponible, ligne d'homonyme à identifiant long.
-- [ ] Tests et build ; commit.
+- [x] `idLine` non nul : une ligne 14/20 dans la couleur du sous-titre, `maxLines = 1`, `softWrap = false`, `overflow = TextOverflow.MiddleEllipsis` (R1, fourni par Compose UI, sans nouvelle dépendance). La ligne devient extensible (hauteur minimale `height`, marge verticale de 8 dp), comme avec `subtitleMaxLines > 1`.
+- [x] Aperçu Compose à l'échelle de police 1,3 (R5), clair et sombre, sur 380 dp de large : ligne indisponible, ligne d'homonyme à identifiant long.
+- [x] Tests et build ; commit.
 
 ### VAO-8-3 : ligne d'entité
 **Durée estimée :** 20 min
