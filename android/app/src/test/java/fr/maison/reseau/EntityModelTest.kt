@@ -101,13 +101,33 @@ class EntityModelTest {
     }
 
     @Test
-    fun unavailable_filter_keeps_unavailable_unknown_or_currently_down_and_matches_chip_count() {
+    fun unavailable_filter_keeps_unavailable_or_currently_down_and_matches_chip_count() {
         val r = rows()
         val ids = filterRows(r, EntityFilter.Unavailable, "").map { it.entity.entityId }
         assertEquals(listOf("switch.prise", "switch.tv"), ids)
         assertEquals(ids.size, unavailableCount(r))
         val unknown = mergeAvailability(listOf(e("sensor.u", state = "unknown")), emptyList())
-        assertEquals(1, filterRows(unknown, EntityFilter.Unavailable, "").size)
+        assertEquals(0, filterRows(unknown, EntityFilter.Unavailable, "").size)
+        assertEquals(0, unavailableCount(unknown))
+    }
+
+    @Test
+    fun unknown_with_open_outage_stays_unavailable() {
+        assertTrue(isUnavailable(EntityRow(e("button.x", state = "unknown"), 100.0, currentlyDown = true)))
+    }
+
+    @Test
+    fun unavailable_without_stats_stays_unavailable() {
+        val r = mergeAvailability(listOf(e("switch.y", state = "unavailable")), emptyList()).single()
+        assertTrue(isUnavailable(r))
+        assertEquals(null, r.availabilityPct)
+    }
+
+    @Test
+    fun unknown_state_reads_inconnu() {
+        assertEquals("Inconnu", entityStateText(e("button.x", state = "unknown")))
+        val row = EntityRow(e("button.x", state = "unknown"), 100.0, currentlyDown = false)
+        assertEquals("Inconnu", rowStateText(row, java.time.Instant.parse("2026-12-10T09:00:00Z")) { "1 h" })
     }
 
     @Test
@@ -134,6 +154,33 @@ class EntityModelTest {
         )
         assertEquals(listOf("light.chambre", "light.salon"), g.getValue("light").map { it.entity.entityId })
         assertEquals("custom_domain", domainLabel("custom_domain"))
+    }
+
+    @Test
+    fun new_domains_have_french_labels() {
+        assertEquals("Tâches IA", domainLabel("ai_task"))
+        assertEquals("Alarmes", domainLabel("alarm_control_panel"))
+        assertEquals("Alarme (alarm_control_panel)", typeLabel("alarm_control_panel"))
+        assertEquals("Caméra (camera)", typeLabel("camera"))
+    }
+
+    @Test
+    fun unknown_domain_type_label_is_not_repeated() {
+        assertEquals("custom_domain", typeLabel("custom_domain"))
+        assertEquals("custom_domain", domainLabel("custom_domain"))
+    }
+
+    @Test
+    fun groups_are_sorted_by_displayed_label() {
+        val r = mergeAvailability(
+            listOf("switch", "alarm_control_panel", "ai_task", "light", "custom_domain", "automation")
+                .map { e("$it.x") },
+            emptyList(),
+        )
+        assertEquals(
+            listOf("alarm_control_panel", "automation", "custom_domain", "light", "switch", "ai_task"),
+            groupRowsByDomain(r).keys.toList(),
+        )
     }
 
     @Test

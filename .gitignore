@@ -14,3 +14,5 @@ local.properties
 .idea/
 *.iml
 agent/logs/
+ui-captures/
+ui_preview.png

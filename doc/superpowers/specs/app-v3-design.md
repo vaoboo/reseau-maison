@@ -142,7 +142,7 @@ Règles de calcul côté application :
 1. Titre de page « Entités ».
 2. **Recherche** : champ de 56 dp, rayon 28, fond `neutralChip`, texte d'aide « Rechercher parmi 186 entités » (le nombre est le total réel). Elle filtre sur le nom et sur l'identifiant, sans tenir compte des majuscules ni des accents.
 3. **Puces de filtre** (hauteur 40, rayon 10) : « Toutes » (choisie par défaut, avec coche, fond `primaryContainer`), « Indisponibles · 3 » (icône avertissement rouge, le nombre est le décompte réel), puis les quatre types les plus fréquents (« Lumières », « Capteurs »…) et « Autres », en défilement horizontal.
-4. **Groupes par type** : en-tête « Lumières · 12 », « Capteurs · 64 », « Prises · 8 », chacun suivi d'une carte blanche de lignes de 64 dp.
+4. **Groupes par type** : en-tête « Lumières · 12 », « Capteurs · 64 », « Prises · 8 », chacun suivi d'une carte blanche de lignes de 64 dp. Les groupes sont rangés dans l'ordre alphabétique du libellé affiché (sans tenir compte des accents ni des majuscules), puis du domaine ; un type sans libellé français garde son nom technique (« custom\_domain ») et se range parmi les libellés français à ce nom. Les libellés couvrent les domaines courants de Home Assistant (Alarmes, Boutons, Caméras, Scènes, Scripts, Mises à jour, Météo, Zones…, liste complète dans `EntityModel.kt`). Les puces gardent leur ordre par fréquence.
 5. **Ligne d'entité** : pastille d'icône ronde de 40 à gauche ; au centre le nom (16) et une ligne d'état (14) ; à droite le pourcentage de disponibilité (14, poids 500) au-dessus de « 60 jours » (12).
 6. Barre du bas, onglet Entités actif.
 
@@ -157,14 +157,18 @@ Règles de calcul côté application :
 
 La disponibilité de chaque ligne est celle de `/stats/entities` sur 60 jours (quelle que soit la période de l'écran Statistiques). Les lignes d'une entité sans historique affichent « — ». Les lumières et les prises s'affichent « Allumée » (avec la luminosité en % pour une lumière) ou « Éteinte » (seules elles ont la pastille grise quand elles sont éteintes) ; un détecteur d'ouverture (porte, fenêtre, porte de garage, ouvrant) affiche « Ouverte » ou « Fermée » avec une pastille bleue ; les nombres prennent la virgule décimale ; les autres états sont affichés tels que Home Assistant les envoie. Un appui sur une ligne ouvre le Détail.
 
+Une entité est indisponible quand son état est `unavailable` ou quand l'agent a une coupure ouverte ; l'état `unknown` s'affiche « Inconnu », pastille bleue, et n'est pas compté dans « Indisponibles » (même règle que le modèle de données, qui ne change pas en V3.1). Une entité `unknown` avec une coupure ouverte côté agent reste indisponible : c'est l'agent qui décide.
+
+Le retour du Détail garde la position de la liste (ainsi que la recherche et la puce choisie) ; un changement de puce ou de recherche ramène la liste en haut. Ouvrir l'onglet Entités depuis un autre onglet recharge la liste et la montre depuis le haut.
+
 ### Détail d'une entité
 
 Ouvert sans barre du bas. Barre du haut : flèche Retour et le nom de l'entité (« Prise du bureau »).
 
-1. **Bannière d'état** (rayon 28) : icône de 44, titre (« Indisponible », ou l'état de l'entité quand elle répond), « depuis 11:04 · il y a 3 h », et une puce avec l'identifiant (« switch.prise\_bureau »). Rouge quand l'entité est indisponible, verte sinon.
+1. **Bannière d'état** (rayon 28) : icône de 44, titre (« Indisponible », ou l'état de l'entité quand elle répond ; « Inconnu » pour l'état `unknown`, bannière verte), « depuis 11:04 · il y a 3 h », et une puce avec l'identifiant (« switch.prise\_bureau »). Rouge quand l'entité est indisponible, verte sinon.
 2. **Carte « Disponibilité sur 60 jours »** : pourcentage en grand (94,2 %), ligne « 9 coupures · 3 j 12 h au total », bande de 60 barres (une par jour, `okBar` ou `error`), dates de début et de fin en dessous (« 11 oct. », « 10 déc. »).
 3. **Carte « Dernières coupures »** : lignes de 56 dp avec pastille d'icône de 36. Format : « Aujourd'hui, depuis 11:04 » avec « En cours · 3 h » en rouge ; « 5 déc., de 02:10 à 13:30 » avec « 11 h 20 » ; « 28 nov., de 18:45 à 19:10 » avec « 25 min ». Les plus récentes d'abord, trois lignes affichées, au plus dix si on déroule (ligne « Voir tout (n) » / « Réduire »). Une fin sur un autre jour que le début s'écrit « Hier, de 23:30 à aujourd'hui 00:20 ».
-4. **Carte « Attributs »** : trois lignes d'abord, dans cet ordre : Nom (nom d'affichage), Type (« Prise (switch) » : libellé français puis domaine entre parenthèses), Dernier changement (heure « 11:04 »). Les autres attributs renvoyés par Home Assistant (unité, classe d'appareil, luminosité, etc.) se placent après ces trois lignes dans la même carte, triés par nom. C'est un ajout par rapport à la maquette, qui ne montre que les trois premières lignes ; il garde la promesse de la v1 de montrer le maximum d'informations.
+4. **Carte « Attributs »** : trois lignes d'abord, dans cet ordre : Nom (nom d'affichage), Type (« Prise (switch) » : libellé français puis domaine entre parenthèses ; un type sans libellé français s'affiche avec le domaine seul, « custom\_domain », sans le répéter), Dernier changement (heure « 11:04 »). Les autres attributs renvoyés par Home Assistant (unité, classe d'appareil, luminosité, etc.) se placent après ces trois lignes dans la même carte, triés par nom. C'est un ajout par rapport à la maquette, qui ne montre que les trois premières lignes ; il garde la promesse de la v1 de montrer le maximum d'informations.
 
 Les raisons d'une fin de coupure sont affichées en français à la suite de la durée (« 25 min · revenue »), sans changer la maquette quand la raison est absente : `recovered` « revenue », `agent_stopped` « agent arrêté pendant la coupure », `entity_removed` « entité supprimée ». Quand les statistiques sont absentes (agent injoignable, plus ancien ou sans /stats), les cartes Disponibilité et Dernières coupures sont remplacées par une seule carte « Statistiques indisponibles » avec un bouton « Réessayer » qui relance le chargement ; sur un jeton refusé (401), la carte affiche « Jeton refusé : vérifiez le jeton dans les réglages » avec un bouton « Ouvrir les réglages ». La bannière et les attributs restent affichés. Une entité inconnue de l'agent (404 `entity_not_found`) affiche « Entité introuvable » avec un bouton Retour.
 
@@ -172,7 +176,7 @@ Les raisons d'une fin de coupure sont affichées en français à la suite de la 
 
 ### Réglages
 
-Écran ouvert depuis Plus d'options → Réglages, sans barre du bas, flèche Retour. Il garde les champs déjà présents dans la v1 (adresse de l'agent, jeton d'accès) et ajoute en premier un bloc « Apparence » : une carte « Thème » (icône lune, la valeur actuelle en sous-titre) avec un sélecteur à trois boutons, Système, Clair, Sombre (hauteur 40, rayon 20, le choix actif porte une coche sur fond primaryContainer). Un appui change le thème immédiatement. Viennent ensuite les cartes « Connexion à l'agent » et « À propos » (version 3.0, lue depuis le paquet installé, jamais écrite en dur). Au premier lancement, sans adresse ni jeton, il n'y a nulle part où revenir : la flèche Retour et le geste Retour sont désactivés. L'écran reprend les cartes, la police et les jetons du thème ; il n'est pas dans la maquette, son aspect suit donc les composants communs. Le jeton reste dans le stockage de l'application, jamais dans le code ni dans l'APK.
+Écran ouvert depuis Plus d'options → Réglages, sans barre du bas, flèche Retour. Il garde les champs déjà présents dans la v1 (adresse de l'agent, jeton d'accès) et ajoute en premier un bloc « Apparence » : une carte « Thème » (icône lune, la valeur actuelle en sous-titre) avec un sélecteur à trois boutons, Système, Clair, Sombre (hauteur 40, rayon 20, le choix actif porte une coche sur fond primaryContainer). Un appui change le thème immédiatement. Viennent ensuite les cartes « Connexion à l'agent » et « À propos » (version 3.1, lue depuis le paquet installé, jamais écrite en dur). Au premier lancement, sans adresse ni jeton, il n'y a nulle part où revenir : la flèche Retour et le geste Retour sont désactivés. L'écran reprend les cartes, la police et les jetons du thème ; il n'est pas dans la maquette, son aspect suit donc les composants communs. Le jeton reste dans le stockage de l'application, jamais dans le code ni dans l'APK.
 
 ### Données lues par l'application
 
@@ -193,8 +197,17 @@ Seuils des couleurs : bon ≥ 99,0 %, attention de 95,0 % à 99,0 %, mauvais < 9
 ### Critères d'acceptation
 
 - Chaque écran, rendu sur un téléphone de 390 dp de large, se superpose à la planche correspondante de la maquette (libellés, ordre, tailles, couleurs).
-- La version de l'application est 3.0 (versionCode 3) ; l'icône est l'icône B, y compris en version monochrome.
+- La version de l'application est 3.1 (versionCode 4) ; l'icône est l'icône B, y compris en version monochrome.
 - Les trois choix de thème fonctionnent, le choix survit à un redémarrage, et les quatre écrans sont lisibles en clair et en sombre.
 - Aucun jeton, aucune adresse privée ni topic ntfy ne figure dans l'APK.
 - Mode lecture seule : aucune commande n'est envoyée à l'agent.
 - Les tests unitaires (formats, seuils, bannière, fusion des entités, géométrie du graphique) passent, et `assembleDebug` compile.
+
+## Changements de la V3.1
+
+Version 3.1 (versionCode 4), corrections des écarts relevés au test complet du 11 décembre 2026 (`doc/superpowers/verification-v3.md`). L'agent, son API, la base et les modèles de données ne changent pas.
+
+- **E1, position perdue au retour du Détail.** L'état de la liste des entités est gardé tant qu'on reste dans Entités ou dans le Détail : le retour du Détail retrouve la même position, la même recherche et la même puce.
+- **E2, position gardée au changement de filtre.** Un changement de puce ou de recherche ramène la liste en haut. Ouvrir l'onglet Entités depuis un autre onglet la montre aussi depuis le haut.
+- **E3, types non traduits.** Les libellés français couvrent les domaines courants de Home Assistant ; un domaine sans libellé garde son nom technique, sans répétition dans le Détail ; les groupes sont rangés par libellé affiché.
+- **E4, `unknown` traité comme une panne.** L'état `unknown` s'affiche « Inconnu » et n'est plus compté comme indisponible, conformément au modèle de données ; une coupure ouverte côté agent reste prioritaire.

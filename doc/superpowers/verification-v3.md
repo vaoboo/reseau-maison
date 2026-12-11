@@ -49,3 +49,46 @@ Contrôles communs à tous les écrans, à faire en clair puis en sombre (Régla
 ## Icône
 
 - [ ] Voir « V3-3 : icône B » en haut de ce fichier (lanceur, masque rond, icône thématique, nom, version).
+
+## Test complet sur le Galaxy S25 — 11 décembre 2026
+
+APK 3.0 (versionCode 3) construit depuis `feat/app-v3` (58ecca2), tests unitaires verts, installé par ADB. Thème de l'application sur « Système », thème du téléphone forcé par `cmd uimode`. **Passe claire faite ; passe sombre interrompue à la demande de l'utilisateur** (seul l'écran Réglages et l'Accueil ont été vus en sombre, via le choix « Sombre » de l'application). Captures dans `ui-captures/` (non versionné). Aucune erreur `AndroidRuntime` pendant la passe.
+
+Données réelles au moment du test : un appareil Tapo hors ligne (bannière rouge « 1 composant indisponible »), historique des statistiques commencé le 10 décembre vers 20 h 50 (les graphiques n'ont donc que deux jours de mesures).
+
+| Écran | Clair | Sombre |
+| --- | --- | --- |
+| 1. Accueil | OK : titre, Actualiser, Plus d'options, bannière avec pastille VPN, deux cartes, carte de 4 composants ; Actualiser fait passer l'heure de 01:27 à 01:28 (`clair-accueil`, `clair-accueil-bas`) | OK au premier coup d'œil (`clair-relance-sombre-conserve`, thème « Sombre » de l'application) ; passe complète non faite |
+| 2. Menu Plus d'options | OK : « Réglages » (`clair-menu`) | non testé |
+| 3. Réglages | OK : retour, Apparence avec coche, jeton masqué, version 3.0 ; Sombre / Clair / Système appliqués aussitôt ; choix conservé après relance (`clair-reglages`, `clair-reglages-choix-sombre`, `clair-reglages-choix-clair`, `clair-reglages-systeme`) | OK (`clair-reglages-choix-sombre`) |
+| 4. Statistiques | OK : 60 jours par défaut avec coche, 7 et 30 jours rechargent les cartes, rien sous la barre du bas (`clair-stats`, `clair-stats-7j`, `clair-stats-bas`). Remarque : l'échelle du graphique (moyennes par jour, « 20 Mb/s ») et le « Maximum » (mesure brute, 235 Mb/s) ne parlent pas de la même chose | non testé |
+| 5. Entités | **Écart E2** : changer de puce garde la position de défilement, la liste s'ouvre au milieu sans en-tête de groupe. **Écart E3** : en-têtes `ai_task · 1`, `alarm_control_panel · 1` non traduits. **Écart E4** : des entités à l'état `unknown` (boutons de caméra, tâche IA) sont affichées « Indisponible depuis 19 h 09 » en rouge, comptées dans « Indisponibles · 165 », avec 100,0 % de disponibilité. Recherche et puces filtrent correctement (`clair-entites`, `clair-entites-recherche`, `clair-entites-indispo2`). Remarque : pas de bouton pour effacer la recherche | non testé |
+| 6. Détail | OK : pas de barre du bas, flèche Retour, bannière avec identifiant, 60 barres, Dernières coupures, Attributs dans l'ordre Nom / Type / Dernier changement (`clair-detail`, `clair-detail-bas`). **Écart E3** : Type « alarm_control_panel (alarm_control_panel) ». **Écart E1** : au retour, la liste revient en haut au lieu de la position quittée (vu deux fois) | non testé |
+| 7. Barre de navigation | OK : onglets dans les deux sens, pastille sur l'onglet actif, Retour depuis Statistiques ramène à l'Accueil sans plantage (`clair-nav`) | non testé |
+| 8. Icône | OK : icône B, nom « Réseau maison » (`clair-icone`) | — |
+| 9. États d'erreur | non testé (VPN et agent joignables) | non testé |
+
+### Analyse des écarts
+
+- **E1, position perdue au retour du Détail.** `EntitiesScreen` crée l'état de sa `LazyColumn` lui-même ; quand le Détail s'affiche, l'écran quitte la composition et l'état est perdu.
+- **E2, position gardée au changement de filtre.** Le même état de liste est réutilisé quand la puce ou la recherche change ; rien ne ramène la liste en haut.
+- **E3, types non traduits.** `DOMAIN_LABELS` et `TYPE_LABELS` (`EntityModel.kt`) ne couvrent que 8 domaines ; pour un domaine inconnu, `typeLabel` répète le domaine deux fois. Les groupes sont triés par nom technique, pas par libellé affiché.
+- **E4, `unknown` traité comme une panne.** `isUnavailable` compte l'état `unknown`, alors que le modèle de données dit « Une entité est en coupure quand son état est « unavailable ». L'état « unknown » n'en est pas une. » L'agent est donc cohérent (pas de coupure, 100 %) et c'est l'application qui se contredit. Dans Home Assistant, `unknown` est l'état normal d'un bouton jamais pressé ou d'une tâche IA.
+- **Non retenu comme écart :** dans le Détail de « Gateway Cuisine », la bannière dit « depuis hier 06:21 » (dernier changement selon Home Assistant) et la coupure « Hier, depuis 20:49 » (début de l'historique de l'agent). Cette différence ne concerne que les entités déjà en panne quand l'historique a commencé ; elle disparaît pour les coupures suivantes.
+
+Corrections prévues dans `doc/superpowers/plan/app-v3.1.md`.
+
+## Vérification V3.1 sur le Galaxy S25 — 11 décembre 2026
+
+APK 3.1 (versionCode 4) de `feat/app-v3.1` (515add1), 104 tests unitaires verts. **Périmètre réduit à la demande de l'utilisateur : écran Entités (et Détail ouvert depuis la liste), thème clair seulement.** Le reste du test complet n'a pas été refait. Thème du téléphone remis sur `auto` à la fin. Aucune erreur `AndroidRuntime`.
+
+Durée de développement : environ 8 min pour l'agent développeur (V3.1-1 à V3.1-4), pour une estimation de 25 à 40 min.
+
+| Écran | Clair | Sombre |
+| --- | --- | --- |
+| Entités, E4 (`unknown`) | OK : lignes « Inconnu » en pastille bleue, « Indisponibles » passe de 165 à 90 (`v31-clair-entites`) | non testé (hors périmètre) |
+| Entités, E3 (libellés) | OK : tous les en-têtes vus sont en français (« Alarmes », « Assistants vocaux », « Boutons », « Caméras », « Événements » … « Tâches IA », « Télécommandes », « Zones ») et rangés par libellé, accents ignorés (`v31-clair-entites`, `v31-clair-entites-fin`) | non testé |
+| Entités, E1 (retour du Détail) | OK : même première ligne avant et après (`v31-clair-entites-retour`) ; idem avec une recherche active, recherche conservée (`v31-clair-entites-recherche-retour`) | non testé |
+| Entités, E2 (changement de puce) | OK : « Indisponibles » puis « Toutes » repartent sur l'en-tête « Alarmes · 1 » (`v31-clair-entites-indispo`) | non testé |
+| Entités, retour sur l'onglet | OK : liste en haut. Remarque : la recherche saisie reste active (comportement de la V3.0, non demandé par le plan) | non testé |
+| Détail | OK : entité `unknown`, bannière verte « Inconnu », Type « Bouton (button) » (`v31-clair-detail`) ; Type « Alarme (alarm_control_panel) » pour Gateway Cuisine | non testé |

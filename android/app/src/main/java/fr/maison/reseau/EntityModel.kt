@@ -25,9 +25,10 @@ fun isGreyOff(e: Entity): Boolean = (e.domain == "light" || e.domain == "switch"
 
 /**
  * Row state line: lights and switches "Allumée · 80 %" / "Éteinte", numbers with a decimal comma and a
- * no-break space before the unit, anything else as sent by Home Assistant.
+ * no-break space before the unit, `unknown` as "Inconnu", anything else as sent by Home Assistant.
  */
 fun entityStateText(e: Entity): String {
+    if (e.state == "unknown") return "Inconnu"
     if (e.domain == "binary_sensor" && deviceClass(e) in OPENING_CLASSES) {
         if (e.state == "on") return "Ouverte"
         if (e.state == "off") return "Fermée"
@@ -103,6 +104,50 @@ private val DOMAIN_LABELS = mapOf(
     "cover" to "Volets",
     "media_player" to "Lecteurs",
     "automation" to "Automatisations",
+    "ai_task" to "Tâches IA",
+    "alarm_control_panel" to "Alarmes",
+    "assist_satellite" to "Satellites vocaux",
+    "button" to "Boutons",
+    "calendar" to "Calendriers",
+    "camera" to "Caméras",
+    "conversation" to "Assistants vocaux",
+    "date" to "Dates",
+    "time" to "Heures",
+    "datetime" to "Dates et heures",
+    "device_tracker" to "Localisation",
+    "event" to "Événements",
+    "fan" to "Ventilateurs",
+    "humidifier" to "Humidificateurs",
+    "image" to "Images",
+    "input_boolean" to "Interrupteurs virtuels",
+    "input_button" to "Boutons virtuels",
+    "input_datetime" to "Dates virtuelles",
+    "input_number" to "Nombres virtuels",
+    "input_select" to "Listes virtuelles",
+    "input_text" to "Textes virtuels",
+    "lawn_mower" to "Tondeuses",
+    "lock" to "Serrures",
+    "notify" to "Notifications",
+    "number" to "Réglages numériques",
+    "person" to "Personnes",
+    "remote" to "Télécommandes",
+    "scene" to "Scènes",
+    "script" to "Scripts",
+    "select" to "Listes de choix",
+    "siren" to "Sirènes",
+    "stt" to "Reconnaissance vocale",
+    "tts" to "Synthèse vocale",
+    "wake_word" to "Mots d'activation",
+    "sun" to "Soleil",
+    "tag" to "Étiquettes NFC",
+    "text" to "Textes",
+    "todo" to "Listes de tâches",
+    "update" to "Mises à jour",
+    "vacuum" to "Aspirateurs",
+    "valve" to "Vannes",
+    "water_heater" to "Chauffe-eau",
+    "weather" to "Météo",
+    "zone" to "Zones",
 )
 
 fun domainLabel(domain: String): String =
@@ -117,10 +162,54 @@ private val TYPE_LABELS = mapOf(
     "cover" to "Volet",
     "media_player" to "Lecteur",
     "automation" to "Automatisation",
+    "ai_task" to "Tâche IA",
+    "alarm_control_panel" to "Alarme",
+    "assist_satellite" to "Satellite vocal",
+    "button" to "Bouton",
+    "calendar" to "Calendrier",
+    "camera" to "Caméra",
+    "conversation" to "Assistant vocal",
+    "date" to "Date",
+    "time" to "Heure",
+    "datetime" to "Date et heure",
+    "device_tracker" to "Traceur",
+    "event" to "Événement",
+    "fan" to "Ventilateur",
+    "humidifier" to "Humidificateur",
+    "image" to "Image",
+    "input_boolean" to "Interrupteur virtuel",
+    "input_button" to "Bouton virtuel",
+    "input_datetime" to "Date virtuelle",
+    "input_number" to "Nombre virtuel",
+    "input_select" to "Liste virtuelle",
+    "input_text" to "Texte virtuel",
+    "lawn_mower" to "Tondeuse",
+    "lock" to "Serrure",
+    "notify" to "Notification",
+    "number" to "Réglage numérique",
+    "person" to "Personne",
+    "remote" to "Télécommande",
+    "scene" to "Scène",
+    "script" to "Script",
+    "select" to "Liste de choix",
+    "siren" to "Sirène",
+    "stt" to "Reconnaissance vocale",
+    "tts" to "Synthèse vocale",
+    "wake_word" to "Mot d'activation",
+    "sun" to "Soleil",
+    "tag" to "Étiquette NFC",
+    "text" to "Texte",
+    "todo" to "Liste de tâches",
+    "update" to "Mise à jour",
+    "vacuum" to "Aspirateur",
+    "valve" to "Vanne",
+    "water_heater" to "Chauffe-eau",
+    "weather" to "Météo",
+    "zone" to "Zone",
 )
 
-/** Detail "Type" value: French label then the domain, "Prise (switch)". */
-fun typeLabel(domain: String): String = "${TYPE_LABELS[domain] ?: domain} ($domain)"
+/** Detail "Type" value: French label then the domain, "Prise (switch)"; the bare domain when no label. */
+fun typeLabel(domain: String): String = TYPE_LABELS[domain]?.let { "$it ($domain)" } ?: domain
 
 fun mergeAvailability(entities: List<Entity>, stats: List<EntityStats>): List<EntityRow> {
     val byId = stats.associateBy { it.entityId }
@@ -130,8 +219,9 @@ fun mergeAvailability(entities: List<Entity>, stats: List<EntityStats>): List<En
     }
 }
 
+/** Down when Home Assistant says `unavailable` or the agent has an open outage; `unknown` is not an outage. */
 fun isUnavailable(r: EntityRow): Boolean =
-    r.currentlyDown || r.entity.state == "unavailable" || r.entity.state == "unknown"
+    r.currentlyDown || r.entity.state == "unavailable"
 
 data class DomainChip(val domain: String, val label: String, val count: Int)
 
@@ -166,10 +256,16 @@ fun filterRows(
 
 fun unavailableCount(rows: List<EntityRow>): Int = rows.count(::isUnavailable)
 
-fun groupRowsByDomain(rows: List<EntityRow>): Map<String, List<EntityRow>> =
-    rows.groupBy { it.entity.domain }.toSortedMap().mapValues { (_, list) ->
-        list.sortedWith(compareBy<EntityRow> { sortKey(it.entity) }.thenBy { it.entity.entityId })
+/** Groups in the order of their displayed label (accents and case ignored), then domain; rows by name. */
+fun groupRowsByDomain(rows: List<EntityRow>): Map<String, List<EntityRow>> {
+    val groups = rows.groupBy { it.entity.domain }
+    val result = LinkedHashMap<String, List<EntityRow>>()
+    groups.keys.sortedWith(compareBy<String> { fold(domainLabel(it)) }.thenBy { it }).forEach { domain ->
+        result[domain] = groups.getValue(domain)
+            .sortedWith(compareBy<EntityRow> { sortKey(it.entity) }.thenBy { it.entity.entityId })
     }
+    return result
+}
 
 /** "Indisponible depuis 3 h" for a down entity (since its last change), else the usual state. */
 fun rowStateText(r: EntityRow, now: Instant, formatDuration: (Long) -> String): String {

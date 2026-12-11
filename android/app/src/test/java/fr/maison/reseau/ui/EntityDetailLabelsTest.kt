@@ -41,6 +41,7 @@ class EntityDetailLabelsTest {
     @Test
     fun type_label_is_french_then_the_domain() {
         assertEquals("Prise (switch)", typeLabel("switch"))
-        assertEquals("zone (zone)", typeLabel("zone"))
+        assertEquals("Zone (zone)", typeLabel("zone"))
+        assertEquals("custom_domain", typeLabel("custom_domain"))
     }
 }
