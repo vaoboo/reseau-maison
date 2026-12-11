@@ -41,8 +41,8 @@
 **Durée estimée :** 10 à 15 min
 **Fichiers :** nouveau `ui/AdaptiveLayout.kt`, test `ui/AdaptiveLayoutTest.kt`, `ui/MainNav.kt`, spec.
 **Interfaces :** `enum class AppLayout { Compact, Medium, Expanded }` ; `fun layoutFor(widthDp: Int): AppLayout` ; `val LocalAppLayout` ; `fun contentMaxWidthDp(layout: AppLayout, screen: Screen, detailFrom: Screen): Int?` (null : pleine largeur).
-- [ ] Tests d'abord : 411 → Compact, 599 → Compact, 600 → Medium, 839 → Medium, 840 → Expanded, 1333 → Expanded. `contentMaxWidthDp` : Compact → null partout ; Medium → 840 (Accueil, Statistiques, Entités, Détail), 600 (Réglages) ; Expanded → 1 200 (Accueil, Statistiques), 840 (Détail ouvert depuis Statistiques), 600 (Réglages), null (Entités et Détail ouvert depuis Entités : deux panneaux).
-- [ ] Implémenter ; `MainNav` fournit `LocalAppLayout` et centre l'écran à sa largeur max. hors Compact. Tests et build ; commit.
+- [x] Tests d'abord : 411 → Compact, 599 → Compact, 600 → Medium, 839 → Medium, 840 → Expanded, 1333 → Expanded. `contentMaxWidthDp` : Compact → null partout ; Medium → 840 (Accueil, Statistiques, Entités, Détail), 600 (Réglages) ; Expanded → 1 200 (Accueil, Statistiques), 840 (Détail ouvert depuis Statistiques), 600 (Réglages), null (Entités et Détail ouvert depuis Entités : deux panneaux).
+- [x] Implémenter ; `MainNav` fournit `LocalAppLayout` et centre l'écran à sa largeur max. hors Compact. Tests et build ; commit.
 
 ### V3.3-2 : rail de navigation
 **Durée estimée :** 15 à 25 min
