@@ -58,6 +58,7 @@
     <string name="entity_name">Nom</string>
     <string name="entity_last_changed">Dernier changement</string>
     <string name="entity_attributes">Attributs</string>
+    <string name="entity_attributes_others">Autres attributs</string>
     <string name="home_title">VaoHome</string>
     <string name="tab_home">Accueil</string>
     <string name="tab_stats">Statistiques</string>

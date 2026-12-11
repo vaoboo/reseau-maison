@@ -64,6 +64,7 @@ import fr.maison.reseau.isUnavailable
 import kotlinx.coroutines.launch
 import fr.maison.reseau.rowStateText
 import fr.maison.reseau.unavailableCount
+import fr.maison.reseau.homonymHints
 import java.time.Instant
 
 private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color) =
@@ -146,6 +147,7 @@ private fun DataContent(
     val chips = remember(rows) { domainChips(rows) }
     val unavailable = remember(rows) { unavailableCount(rows) }
     val index = remember(rows) { searchIndex(rows) }
+    val hints = remember(rows) { homonymHints(rows.map { it.entity }) }
     // Back to the top on a user change only: a LaunchedEffect(filter, query) would also fire on return from Detail.
     val scope = rememberCoroutineScope()
     val toTop = { scope.launch { listState.scrollToItem(0) } }
@@ -185,7 +187,7 @@ private fun DataContent(
             items(list.size, key = { list[it].entity.entityId }) { i ->
                 Column(Modifier.padding(horizontal = 16.dp).cardSegment(first = i == 0, last = i == list.size - 1)) {
                     if (i > 0) Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(c.divider))
-                    EntityRowItem(list[i], now, onOpenEntity)
+                    EntityRowItem(list[i], now, onOpenEntity, hints[list[i].entity.entityId])
                 }
             }
         }
@@ -231,14 +233,17 @@ private fun SearchField(query: String, hint: String, onChange: (String) -> Unit)
 }
 
 @Composable
-private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit) {
+private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit, hint: String? = null) {
     val c = LocalAppColors.current
     val down = isUnavailable(r)
     val off = !down && isGreyOff(r.entity)
+    val state = rowStateText(r, now) { formatDuration(it) }
     ListRow(
         title = displayName(r.entity),
         height = 64.dp,
-        subtitle = rowStateText(r, now) { formatDuration(it) },
+        // V3.2-22 (G15): two entities with the same name are told apart by the end of their entity_id.
+        subtitle = if (hint != null) "$hint · $state" else state,
+        subtitleMaxLines = if (hint != null) 2 else 1,
         subtitleColor = if (down) c.onErrorContainer else c.onSurfaceVariant,
         leading = {
             when {

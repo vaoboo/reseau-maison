@@ -46,7 +46,9 @@ import fr.maison.reseau.EntityDetailViewModel
 import fr.maison.reseau.OutageItem
 import fr.maison.reseau.R
 import fr.maison.reseau.StatsPart
-import fr.maison.reseau.attributePairs
+import fr.maison.reseau.groupAttributes
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import fr.maison.reseau.displayName
 import fr.maison.reseau.entityStateText
 import fr.maison.reseau.typeLabel
@@ -257,25 +259,38 @@ private fun AttributesCard(entity: Entity, zone: ZoneId, now: Instant) {
         stringResource(R.string.entity_type) to typeLabel(entity.domain),
         stringResource(R.string.entity_last_changed) to formatSince(entity.lastChanged, zone, now.atZone(zone).toLocalDate()),
     )
-    // friendly_name is already shown as "Nom".
-    val rest = attributePairs(entity.attributes).filter { it.first != "friendly_name" }
+    // V3.2-22 (G14): translated attributes follow, then the raw ones under "Autres attributs" (nothing hidden).
+    val groups = groupAttributes(entity.attributes)
     AppCard {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)) {
             CardTitle(stringResource(R.string.entity_attributes), Modifier.padding(bottom = 4.dp))
-            (first + rest).forEachIndexed { i, (label, value) ->
-                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(label, Modifier.widthIn(max = 140.dp), style = style(14, 20, color = c.onSurfaceVariant))
-                    Text(
-                        value, Modifier.weight(1f), style = style(14, 20, color = c.onSurface),
-                        textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    )
-                }
+            AttributeRows(first + groups.known)
+            if (groups.others.isNotEmpty()) {
+                CardTitle(
+                    stringResource(R.string.entity_attributes_others),
+                    Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
+                )
+                AttributeRows(groups.others)
             }
+        }
+    }
+}
+
+@Composable
+private fun AttributeRows(rows: List<Pair<String, String>>) {
+    val c = LocalAppColors.current
+    rows.forEachIndexed { i, (label, value) ->
+        if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(label, Modifier.widthIn(max = 140.dp), style = style(14, 20, color = c.onSurfaceVariant))
+            Text(
+                value, Modifier.weight(1f), style = style(14, 20, color = c.onSurface),
+                textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

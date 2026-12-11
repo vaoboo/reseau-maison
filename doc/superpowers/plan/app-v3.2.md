@@ -232,7 +232,7 @@ Actions sur les appareils, test de débit actif, durée depuis le dernier redém
 ### V3.2-22 : détails mineurs (G13, G14, G15)
 **Durée estimée :** 20 à 30 min
 **Fichiers :** `ui/SettingsScreen.kt`, `ui/EntityDetailScreen.kt`, `EntityModel.kt`, `EntityModelTest.kt`, `ui/EntitiesScreen.kt`, `strings.xml`, spec.
-- [ ] G13 : l'offre Freebox utilise l'icône de la box ; la liste des 6 offres devient une ligne compacte qui ouvre un panneau (`ModalBottomSheet`), pour que « Connexion à l'agent » remonte.
-- [ ] G14 : les attributs bruts sans traduction connue sont regroupés à la fin, sous « Autres attributs » ; rien n'est masqué.
-- [ ] G15, test d'abord : deux entités au même nom affiché reçoivent un sous-libellé qui les distingue (appareil ou fin de l'`entity_id`).
-- [ ] Tests et build ; commit `feat(app): V3.2-22 détails mineurs`.
+- [x] G13 : l'offre Freebox utilise l'icône de la box ; la liste des 6 offres devient une ligne compacte qui ouvre un panneau (`ModalBottomSheet`), pour que « Connexion à l'agent » remonte.
+- [x] G14 : les attributs bruts sans traduction connue sont regroupés à la fin, sous « Autres attributs » ; rien n'est masqué.
+- [x] G15, test d'abord : deux entités au même nom affiché reçoivent un sous-libellé qui les distingue (appareil ou fin de l'`entity_id`).
+- [x] Tests et build ; commit `feat(app): V3.2-22 détails mineurs`.

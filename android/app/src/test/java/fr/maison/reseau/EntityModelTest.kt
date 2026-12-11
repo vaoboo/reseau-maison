@@ -266,4 +266,44 @@ class EntityModelTest {
             filterRows(many, EntityFilter.Domain(c.last().domain), "").size,
         )
     }
+
+    @Test
+    fun attributes_are_split_into_known_then_others() {
+        // V3.2-22 (G14): known keys translated, sorted by label; raw keys kept, after, under "Autres attributs".
+        val attrs = JsonObject(
+            mapOf(
+                "supported_features" to JsonPrimitive(0),
+                "unit_of_measurement" to JsonPrimitive("°C"),
+                "restored" to JsonPrimitive(true),
+                "device_class" to JsonPrimitive("temperature"),
+                "friendly_name" to JsonPrimitive("Salon"),
+            ),
+        )
+        val g = groupAttributes(attrs)
+        assertEquals(listOf("Classe d'appareil" to "temperature", "Unité" to "°C"), g.known)
+        assertEquals(listOf("restored" to "true", "supported_features" to "0"), g.others)
+    }
+
+    @Test
+    fun homonyms_get_the_end_of_their_entity_id() {
+        // V3.2-22 (G15): only entities sharing a display name (case and accents ignored) get a hint.
+        val list = listOf(
+            e("button.camera_salon_tilt_down", "Tilt down"),
+            e("button.camera_bureau_tilt_down", "tilt down"),
+            e("light.salon", "Salon"),
+            e("light.cuisine", "Cuisine"),
+            e("switch.cuisine", "Cuisine"),
+        )
+        assertEquals(
+            mapOf(
+                "button.camera_salon_tilt_down" to "camera_salon_tilt_down",
+                "button.camera_bureau_tilt_down" to "camera_bureau_tilt_down",
+                // Same object id in two domains: the whole entity_id.
+                "light.cuisine" to "light.cuisine",
+                "switch.cuisine" to "switch.cuisine",
+            ),
+            homonymHints(list),
+        )
+        assertEquals(emptyMap<String, String>(), homonymHints(listOf(e("light.a", "A"), e("light.b", "B"))))
+    }
 }

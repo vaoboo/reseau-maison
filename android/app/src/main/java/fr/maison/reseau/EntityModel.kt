@@ -111,6 +111,46 @@ fun renderAttributeValue(v: JsonElement): String = when (v) {
 fun attributePairs(attributes: JsonObject): List<Pair<String, String>> =
     attributes.entries.sortedBy { it.key }.map { it.key to renderAttributeValue(it.value) }
 
+/** French labels of common Home Assistant attribute keys (V3.2-22); other keys stay raw. */
+private val ATTRIBUTE_LABELS = mapOf(
+    "unit_of_measurement" to "Unité",
+    "device_class" to "Classe d'appareil",
+    "state_class" to "Type de mesure",
+    "icon" to "Icône",
+    "brightness" to "Luminosité",
+    "color_mode" to "Mode de couleur",
+    "battery_level" to "Batterie",
+    "temperature" to "Température",
+    "current_temperature" to "Température actuelle",
+    "latitude" to "Latitude",
+    "longitude" to "Longitude",
+    "attribution" to "Source",
+    "entity_picture" to "Image",
+)
+
+/** Attributes of the Detail: translated keys first (by label), then the raw ones under "Autres attributs". */
+data class AttributeGroups(val known: List<Pair<String, String>>, val others: List<Pair<String, String>>)
+
+/** V3.2-22 (G14): nothing is hidden but friendly_name, already shown as "Nom". */
+fun groupAttributes(attributes: JsonObject): AttributeGroups {
+    val pairs = attributePairs(attributes).filter { it.first != "friendly_name" }
+    val (known, others) = pairs.partition { it.first in ATTRIBUTE_LABELS }
+    return AttributeGroups(known.map { ATTRIBUTE_LABELS.getValue(it.first) to it.second }.sortedBy { it.first }, others)
+}
+
+/**
+ * V3.2-22 (G15): a hint for entities sharing a display name (case and accents ignored): the end of the
+ * entity_id (after the domain), or the whole entity_id when two of the group have the same end.
+ */
+fun homonymHints(entities: List<Entity>): Map<String, String> =
+    entities.groupBy { fold(displayName(it)) }.values.filter { it.size > 1 }.flatMap { group ->
+        val ends = group.groupingBy { it.entityId.substringAfter('.') }.eachCount()
+        group.map { e ->
+            val end = e.entityId.substringAfter('.')
+            e.entityId to (if (ends.getValue(end) > 1) e.entityId else end)
+        }
+    }.toMap()
+
 /** An entity with its availability (null when /stats is missing or does not know it). */
 data class EntityRow(val entity: Entity, val availabilityPct: Double?, val currentlyDown: Boolean)
 

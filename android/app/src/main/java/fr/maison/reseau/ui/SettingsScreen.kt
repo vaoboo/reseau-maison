@@ -9,6 +9,11 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.OutlinedButton
 import fr.maison.reseau.FreeboxOffer
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Icon
@@ -123,40 +128,18 @@ fun SettingsScreen(
             }
 
             SectionTitle(stringResource(R.string.settings_box))
+            // V3.2-22 (G13): one compact row with the box icon; the six offers are in a bottom sheet.
+            var offerSheet by remember { mutableStateOf(false) }
             AppCard(Modifier.padding(horizontal = 16.dp)) {
                 ListRow(
                     stringResource(R.string.settings_offer),
                     subtitle = offerName(offer),
-                    leading = { IconBadge(AppIcons.Wifi) },
+                    leading = { IconBadge(AppIcons.Server) },
+                    trailing = { Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = c.onSurfaceVariant) },
+                    onClick = { offerSheet = true },
                 )
-                // One radio row per offer (a segmented selector would not fit six choices).
-                Column(Modifier.selectableGroup().padding(bottom = 8.dp)) {
-                    FreeboxOffer.entries.forEach { o ->
-                        val active = o == offer
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .selectable(active, role = Role.RadioButton) { onOfferChange(o) }
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    offerName(o),
-                                    style = TextStyle(
-                                        fontSize = 16.sp, lineHeight = 24.sp, color = c.onSurface,
-                                        fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
-                                    ),
-                                )
-                                if (o != FreeboxOffer.None) Text(
-                                    stringResource(R.string.offer_max_down, formatLineRate(o.maxDownMbps.toDouble()).orEmpty()),
-                                    style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, color = c.onSurfaceVariant),
-                                )
-                            }
-                            if (active) Icon(AppIcons.Check, contentDescription = null, tint = c.primary, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                }
             }
+            if (offerSheet) OfferSheet(offer, onSelect = { onOfferChange(it); offerSheet = false }, onDismiss = { offerSheet = false })
 
             SectionTitle(stringResource(R.string.settings_connection))
             AppCard(Modifier.padding(horizontal = 16.dp)) {
@@ -237,6 +220,53 @@ fun SettingsScreen(
                 ListRow(stringResource(R.string.settings_version), height = 56.dp, trailing = {
                     Text(version, style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, color = c.onSurfaceVariant))
                 })
+            }
+        }
+    }
+}
+
+/** Choice of the Freebox offer (V3.2-22): one radio row of 48 dp per offer, the check on the active one. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OfferSheet(offer: FreeboxOffer, onSelect: (FreeboxOffer) -> Unit, onDismiss: () -> Unit) {
+    val c = LocalAppColors.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = c.surface,
+        contentColor = c.onSurface,
+    ) {
+        Column(Modifier.padding(bottom = 24.dp)) {
+            Text(
+                stringResource(R.string.settings_offer),
+                Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() },
+                style = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, color = c.onSurface),
+            )
+            Column(Modifier.selectableGroup()) {
+                FreeboxOffer.entries.forEach { o ->
+                    val active = o == offer
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .selectable(active, role = Role.RadioButton) { onSelect(o) }
+                            .padding(horizontal = 24.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                offerName(o),
+                                style = TextStyle(
+                                    fontSize = 16.sp, lineHeight = 24.sp, color = c.onSurface,
+                                    fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
+                                ),
+                            )
+                            if (o != FreeboxOffer.None) Text(
+                                stringResource(R.string.offer_max_down, formatLineRate(o.maxDownMbps.toDouble()).orEmpty()),
+                                style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, color = c.onSurfaceVariant),
+                            )
+                        }
+                        if (active) Icon(AppIcons.Check, contentDescription = null, tint = c.primary, modifier = Modifier.size(20.dp))
+                    }
+                }
             }
         }
     }
