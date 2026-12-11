@@ -7,25 +7,46 @@ from reseau_agent.models import CheckResult
 
 
 class HaUnreachable(Exception):
-    def __init__(self, message: str = "", status_code: int | None = None) -> None:
+    """kind (VAO-12) : "http" (code HTTP), "timeout" (délai dépassé), "unreachable" (injoignable),
+    "unreadable" (réponse illisible) ; None quand l'appelant ne le précise pas."""
+
+    def __init__(self, message: str = "", status_code: int | None = None, kind: str | None = None,
+                 timeout: float | None = None) -> None:
         super().__init__(message)
         self.status_code = status_code
+        self.kind = kind if kind is not None else ("http" if status_code else None)
+        self.timeout = timeout
+
+    def reason(self) -> str:
+        """Short cause for the logs, without token nor address (never the httpx message)."""
+        if self.status_code:
+            return f"HTTP {self.status_code}"
+        if self.kind == "timeout":
+            return f"délai dépassé ({self.timeout:g} s)" if self.timeout else "délai dépassé"
+        if self.kind == "unreachable":
+            return "injoignable"
+        if self.kind == "unreadable":
+            return "réponse illisible"
+        return "injoignable ou réponse illisible"
 
 
 # VAO-11 : un seul rendu pour toutes les entités. Chaque ligne : [entity_id, device_id, name_by_user, name].
 # Les noms passent par to_json : guillemets et accents restent protégés.
+# VAO-12 : chaque ligne est écrite directement (plus de liste recopiée à chaque entité), même réponse.
 DEVICES_TEMPLATE = (
-    "{%- set ns = namespace(rows=[]) -%}"
+    "["
     "{%- for s in states -%}"
     "{%- set d = device_id(s.entity_id) -%}"
-    "{%- set ns.rows = ns.rows + [[s.entity_id, d,"
+    "{{ [s.entity_id, d,"
     " device_attr(d, 'name_by_user') if d else none,"
-    " device_attr(d, 'name') if d else none]] -%}"
+    " device_attr(d, 'name') if d else none] | to_json }}"
+    "{{ ',' if not loop.last else '' }}"
     "{%- endfor -%}"
-    "{{ ns.rows | to_json }}"
+    "]"
 )
 
-DEVICES_TIMEOUT_SECONDS = 5.0
+DEVICES_TIMEOUT_SECONDS = 5.0  # délai par défaut d'un appel
+DEVICES_BACKGROUND_TIMEOUT_SECONDS = 20.0  # VAO-12 : lectures en tâche de fond (premier rendu lent sur le Pi)
 
 
 def _text(value) -> str | None:
@@ -72,21 +93,27 @@ class HomeAssistantClient:
             raise HaUnreachable("réponse inattendue : liste attendue")
         return states
 
-    async def fetch_devices(self) -> dict[str, tuple[str | None, str | None]]:
-        """Appareil de chaque entité, par un seul POST /api/template (lecture seule, VAO-11)."""
+    async def fetch_devices(self, timeout: float = DEVICES_TIMEOUT_SECONDS) -> dict[str, tuple[str | None, str | None]]:
+        """Appareil de chaque entité, par un seul POST /api/template (lecture seule, VAO-11).
+
+        VAO-12 : délai en paramètre ; l'erreur levée dit pourquoi (HaUnreachable.kind)."""
         try:
             response = await self._http.post(
                 f"{self._base_url}/api/template",
                 headers={"Authorization": f"Bearer {self._token}"},
                 json={"template": DEVICES_TEMPLATE},
-                timeout=DEVICES_TIMEOUT_SECONDS,
+                timeout=timeout,
             )
             response.raise_for_status()
             return parse_devices(response.text)
         except httpx.HTTPStatusError as exc:
             raise HaUnreachable(str(exc), exc.response.status_code) from exc
-        except (httpx.HTTPError, ValueError) as exc:
-            raise HaUnreachable(str(exc)) from exc
+        except httpx.TimeoutException as exc:
+            raise HaUnreachable(str(exc), kind="timeout", timeout=timeout) from exc
+        except httpx.HTTPError as exc:
+            raise HaUnreachable(str(exc), kind="unreachable") from exc
+        except ValueError as exc:
+            raise HaUnreachable(str(exc), kind="unreadable") from exc
 
     async def check(self, now: datetime) -> CheckResult:
         try:

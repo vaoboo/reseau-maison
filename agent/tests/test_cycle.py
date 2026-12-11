@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime, timedelta, timezone
 
 import logging
@@ -226,6 +227,7 @@ async def test_startup_calls_start_observation_once(tmp_path, monkeypatch):
     monkeypatch.setattr(main_mod.uvicorn, "Server", FakeServer)
     monkeypatch.setattr(main_mod, "collect_loop", noop)
     monkeypatch.setattr(main_mod, "purge_loop", noop)
+    monkeypatch.setattr(main_mod, "preload_devices", noop)  # VAO-12 : aucun appel réel
     cfg = Config("127.0.0.1", 1, "t", "http://ha", "h", ["switch.a"], "fb", "id", "ft", "topic",
                  db_path=str(tmp_path / "r.db"))
     await main_mod.serve(cfg)
@@ -307,7 +309,76 @@ async def test_serve_wires_the_device_cache_into_the_api(tmp_path, monkeypatch):
     monkeypatch.setattr(main_mod.uvicorn, "Server", FakeServer)
     monkeypatch.setattr(main_mod, "collect_loop", noop)
     monkeypatch.setattr(main_mod, "purge_loop", noop)
+    monkeypatch.setattr(main_mod, "preload_devices", noop)  # VAO-12 : aucun appel réel
     cfg = Config("127.0.0.1", 1, "t", "http://ha", "h", ["switch.a"], "fb", "id", "ft", "topic",
                  db_path=str(tmp_path / "r.db"))
     await main_mod.serve(cfg)
     assert isinstance(getattr(seen.get("get_devices"), "__self__", None), DeviceCache)
+
+
+# --- VAO-12 : préchargement des appareils au démarrage ------------------------------------------------
+
+async def test_serve_preloads_devices_and_cancels_at_shutdown(tmp_path, monkeypatch):
+    from reseau_agent import main as main_mod
+    from reseau_agent.collectors.home_assistant import DEVICES_BACKGROUND_TIMEOUT_SECONDS
+    from reseau_agent.config import Config
+    from reseau_agent.devices import DeviceCache
+
+    seen, state = {}, {"closed": 0}
+    started = asyncio.Event()
+    real_create_app = main_mod.create_app
+
+    def spy_create_app(*args, **kwargs):
+        seen.update(kwargs)
+        return real_create_app(*args, **kwargs)
+
+    async def fake_preload(cache):
+        state["cache"] = cache
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            state["cancelled"] = True
+            raise
+
+    async def spy_aclose(self):
+        state["closed"] += 1
+
+    class FakeServer:
+        def __init__(self, config):
+            pass
+
+        async def serve(self):
+            await asyncio.wait_for(started.wait(), 1.0)  # le préchargement tourne pendant le service
+
+    async def noop(*args):
+        return None
+
+    monkeypatch.setattr(main_mod, "create_app", spy_create_app)
+    monkeypatch.setattr(main_mod.uvicorn, "Server", FakeServer)
+    monkeypatch.setattr(main_mod, "collect_loop", noop)
+    monkeypatch.setattr(main_mod, "purge_loop", noop)
+    monkeypatch.setattr(main_mod, "preload_devices", fake_preload)
+    monkeypatch.setattr(DeviceCache, "aclose", spy_aclose)
+    cfg = Config("127.0.0.1", 1, "t", "http://ha", "h", ["switch.a"], "fb", "id", "ft", "topic",
+                 db_path=str(tmp_path / "r.db"))
+    await main_mod.serve(cfg)
+    cache = state["cache"]
+    assert cache is seen["get_devices"].__self__
+    assert state.get("cancelled") and state["closed"] == 1
+    fetch = cache._fetch
+    assert fetch.func.__name__ == "fetch_devices"
+    assert fetch.keywords == {"timeout": DEVICES_BACKGROUND_TIMEOUT_SECONDS}
+
+
+async def test_preload_devices_calls_the_cache_preload():
+    from reseau_agent.main import preload_devices
+
+    calls = []
+
+    class FakeCache:
+        async def preload(self):
+            calls.append(1)
+
+    await preload_devices(FakeCache())
+    assert calls == [1]

@@ -5,6 +5,7 @@ import argparse
 import asyncio
 import logging
 from dataclasses import dataclass, field
+from functools import partial
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -13,7 +14,7 @@ import uvicorn
 from reseau_agent.alerts import AlertTracker
 from reseau_agent.api import create_app
 from reseau_agent.collectors.freebox import FreeboxCollector, speed_from_result
-from reseau_agent.collectors.home_assistant import HomeAssistantClient
+from reseau_agent.collectors.home_assistant import DEVICES_BACKGROUND_TIMEOUT_SECONDS, HomeAssistantClient
 from reseau_agent.collectors.tapo import tapo_check
 from reseau_agent.config import Config, load_config
 from reseau_agent.devices import DeviceCache
@@ -129,6 +130,11 @@ async def purge_loop(store: Store, keep_days: int) -> None:
             log.exception("échec de la purge")
 
 
+async def preload_devices(devices: DeviceCache) -> None:
+    """VAO-12 : lire les appareils dès le démarrage, pour que le premier /entities les ait déjà."""
+    await devices.preload()
+
+
 async def serve(cfg: Config) -> None:
     store = Store(cfg.db_path)
     async with httpx.AsyncClient(timeout=10.0) as http:
@@ -145,7 +151,8 @@ async def serve(cfg: Config) -> None:
         store.start_observation(datetime.now(timezone.utc))
         stats = StatsService(store, cfg.timezone, cfg.keep_days, now=lambda: datetime.now(timezone.utc))
         # VAO-11 : appareils lus seulement par /entities (cache de 10 min), jamais par le cycle de 60 s.
-        devices = DeviceCache(ha.fetch_devices)
+        # VAO-12 : lectures en tâche de fond avec un délai de 20 s, préchargées au démarrage.
+        devices = DeviceCache(partial(ha.fetch_devices, timeout=DEVICES_BACKGROUND_TIMEOUT_SECONDS))
         app = create_app(cfg.api_token, store.latest, ha.fetch_states, stats, cfg.keep_days,
                          get_devices=devices.lookup)
         server = uvicorn.Server(
@@ -154,6 +161,7 @@ async def serve(cfg: Config) -> None:
         tasks = [
             asyncio.create_task(collect_loop(deps)),
             asyncio.create_task(purge_loop(store, cfg.keep_days)),
+            asyncio.create_task(preload_devices(devices)),
         ]
         try:
             await server.serve()
@@ -161,6 +169,7 @@ async def serve(cfg: Config) -> None:
             for t in tasks:
                 t.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
+            await devices.aclose()
 
 
 def setup_logging() -> None:
