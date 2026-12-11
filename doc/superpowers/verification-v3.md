@@ -108,3 +108,25 @@ APK `feat/app-v3.2` (3.2, versionCode 5), agent du PC en version `main` (sans V3
 | Détail | OK : bannière, 60 barres, note de couverture, Dernières coupures, Attributs. **Écarts** : G9 bannière « Indisponible depuis 06:41 » et liste « depuis 1 h 02 » contre « Aujourd'hui, depuis 07:37 · En cours » dans Dernières coupures (07:37 = redémarrage de l'agent) ; G7 « agent arrêté pendant la coup… » tronqué ; G11 Tilt down (salon) 95,2 % dans la liste, 94,8 % dans le Détail ; G14 attributs bruts « restored », « supported_features » (`clair-detail`, `clair-detail-bas`, `clair-detail-depuis-stats`) | non testé |
 | Navigation | OK : onglets dans les deux sens, retour système depuis un onglet revient à l'Accueil, sans plantage (`clair-nav`) | non testé |
 | Icône | non vérifiée : l'icône n'est pas sur la première page de l'écran d'accueil | non testé |
+
+### Revérification des corrections V3.2-17 à 22 (2026-12-11, thème clair)
+
+APK avec les corrections (`7709831`), agent du PC toujours en version `main` (corrections G9 et G10 non installées). Aucun plantage. Captures `v2-clair-*`.
+
+| Écart | Résultat |
+| --- | --- |
+| G1 lignes de l'Accueil | OK : noms et sous-titres entiers, sur 2 lignes si besoin (`v2-clair-accueil-bas`) |
+| G2 pastille Réseau local | OK : icône maison |
+| G3 courbe | OK : « Courbe affichée à partir de 7 jours mesurés (2 j pour l'instant) » (`v2-clair-stats-1`) |
+| G4 couverture | OK : « mesuré sur 2 j sur 60 », conforme à la bande |
+| G5 temps d'arrêt | OK : « ≈ 13 min d'arrêt sur 2 j mesurés » |
+| G6 légende | OK : barres dessinées vertes, rouges et grises (`v2-clair-stats-3`) |
+| G7 textes coupés | OK : 2 lignes dans À surveiller et Dernières coupures |
+| G8 retour du Détail vers Statistiques | OK à peu près : la carte À surveiller reste visible, avec un décalage d'environ 80 dp vers le haut (`v2-clair-stats-retour`) |
+| G9 début de la coupure en cours | à revoir après la réinstallation de l'agent : le Détail affiche encore « depuis 07:37 » (coupure enregistrée avant la correction) |
+| G10 plus longue coupure | à revoir après la réinstallation de l'agent : encore 7 h 06 contre 7 h 44 |
+| G11 | voulu, documenté dans la spec |
+| G12 clavier | OK : fermé après « Effacer la recherche » |
+| G13 offre Freebox | OK : une ligne qui ouvre un panneau ; « Connexion à l'agent » visible sans défiler (`v2-clair-reglages-offre`) |
+| G14 attributs | OK : « Autres attributs » regroupe `restored` et `supported_features` (`v2-clair-detail-attributs`) |
+| G15 homonymes | OK : « ipcam_garage_c211_pan_left · … » et « ipcam_salon_c211_pan_left · … » (`v2-clair-entites`) |
