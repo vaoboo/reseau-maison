@@ -112,10 +112,13 @@ De haut en bas, comme la maquette :
 | Niveau | Bannière | Pastille de ligne | Couleurs |
 | --- | --- | --- | --- |
 | Tout en ligne | « Tout est en ligne », icône coche | « En ligne », coche | okContainer |
-| Un composant en panne | « 1 composant indisponible » (ou « N composants indisponibles »), icône avertissement | « Hors ligne », avertissement | errorContainer |
+| Un composant en panne | V3.2 : le composant est nommé, « Freebox indisponible », « Home Assistant indisponible », ou « Appareils Tapo : 1 hors ligne » (nombre d'appareils hors ligne) ; détail inchangé « 4 composants · mis à jour à HH:MM » | « Hors ligne », avertissement ; pour Tapo, « 1 hors ligne » quand certains appareils répondent encore, « Hors ligne » quand aucun ne répond | errorContainer |
+| Plusieurs composants en panne | « 2 composants indisponibles », détail « Freebox, Appareils Tapo · mis à jour à HH:MM » (espaces insécables dans chaque nom : la ligne ne se coupe qu'entre deux noms) | « Hors ligne » | errorContainer |
 | Agent injoignable ou VPN coupé | « Impossible de joindre l'agent », icône avertissement | pastille « Inconnu », fond `neutralChip` | errorContainer sur la bannière |
 
 Précisions : « Impossible de joindre l'agent » s'affiche dès que l'agent est injoignable, quel que soit l'état du VPN (détail : « Le VPN est coupé ou l'agent est arrêté » si le VPN est inactif, sinon « Le PC ou l'agent est peut-être arrêté ») ; avec le VPN coupé mais l'agent joignable (wifi maison), la bannière suit l'état des composants. Si le dernier contrôle date de plus de 5 minutes, la bannière est neutre « Données périmées » et les lignes affichent « Inconnu ». /status est relu toutes les 30 s tant que l'écran est visible ; /stats n'est lu qu'à l'ouverture, au bouton Actualiser et au tirer pour rafraîchir, avec une nouvelle tentative unique quand l'agent redevient joignable sans chiffres. Agent injoignable sans aucune donnée en cache : les quatre composants restent affichés avec la pastille « Inconnu » et « — ». Jeton refusé : message et bouton « Ouvrir les réglages » (comme Statistiques et Entités).
+
+**Panneau « Appareils Tapo » (V3.2).** Un appui sur la ligne Tapo ouvre un panneau du bas (`ModalBottomSheet`) : chaque appareil de la liste `offline` de `/status` (nom tiré de `/entities` si la liste des entités est déjà chargée, sinon l'identifiant) avec « Indisponible » sur fond `errorContainer`, puis une ligne « N autres en ligne » (« N en ligne » si aucun n'est hors ligne). Si la liste ne correspond pas au décompte (agent plus ancien sans `offline`, ou Home Assistant injoignable), le panneau dit « Détail non fourni par l'agent » avec « X sur Y en ligne ».
 
 La pastille VPN affiche « VPN actif » quand Android signale un réseau de type VPN, sinon « VPN inactif » avec le fond `errorContainer`.
 

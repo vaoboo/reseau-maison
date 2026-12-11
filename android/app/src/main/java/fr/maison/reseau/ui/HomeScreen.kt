@@ -78,6 +78,7 @@ fun HomeScreen(
     statsViewModel: StatsViewModel,
     onOpenSettings: () -> Unit,
     onOpenEntities: () -> Unit,
+    entityNames: Map<String, String> = emptyMap(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val statsState by statsViewModel.uiState.collectAsStateWithLifecycle()
@@ -145,8 +146,8 @@ fun HomeScreen(
                         Text(stringResource(R.string.main_unauthorized), color = colors.error)
                         Button(onClick = onOpenSettings) { Text(stringResource(R.string.stats_unauthorized_settings)) }
                     }
-                    is MainUiState.Data -> HomeContent(s.status, true, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities)
-                    is MainUiState.Unreachable -> HomeContent(s.lastKnown, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities)
+                    is MainUiState.Data -> HomeContent(s.status, true, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames)
+                    is MainUiState.Unreachable -> HomeContent(s.lastKnown, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames)
                 }
             }
         }
@@ -164,8 +165,10 @@ private fun HomeContent(
     statsState: StatsUiState,
     kpis: fr.maison.reseau.HomeKpis?,
     onOpenEntities: () -> Unit,
+    entityNames: Map<String, String>,
 ) {
     val colors = LocalAppColors.current
+    var tapoOpen by remember { mutableStateOf(false) }
     val banner = homeBanner(status, vpnActive, reachable, now)
     StatusBanner(banner.level, banner.title, banner.detail, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), liveTitle = true) {
         VpnPill(vpnActive)
@@ -197,9 +200,16 @@ private fun HomeContent(
         val comps = status?.components ?: PLACEHOLDERS
         comps.forEachIndexed { i, c ->
             if (i > 0) Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(colors.divider))
-            ComponentRow(c, now, !reachable, onClick = if (c.id == "home_assistant") onOpenEntities else null)
+            val onClick: (() -> Unit)? = when (c.id) {
+                "home_assistant" -> onOpenEntities
+                "tapo" -> if (status != null) ({ tapoOpen = true }) else null
+                else -> null
+            }
+            ComponentRow(c, now, !reachable, onClick = onClick)
         }
     }
+    val tapo = status?.components?.firstOrNull { it.id == "tapo" }
+    if (tapoOpen && tapo != null) TapoSheet(tapo, entityNames) { tapoOpen = false }
 }
 
 @Composable
@@ -263,9 +273,11 @@ private fun ComponentRow(c: ComponentStatus, now: Instant, unreachable: Boolean,
         c.id == "agent" && ago != null -> stringResource(R.string.detail_checked, ago)
         else -> c.detail?.takeIf { it.isNotBlank() } ?: formatPct(null)
     }
+    val tapoCounts = if (c.id == "tapo") m["online"]?.toInt()?.let { o -> m["total"]?.toInt()?.let { o to it } } else null
     val chip = when (rowAppearance(c, now, unreachable).dot) {
         RowDot.Green -> StatusLevel.Ok to stringResource(R.string.chip_online)
-        RowDot.Red -> StatusLevel.Error to stringResource(R.string.chip_offline)
+        RowDot.Red -> StatusLevel.Error to
+            (tapoCounts?.let { (o, t) -> tapoChipText(o, t) } ?: stringResource(R.string.chip_offline))
         RowDot.Grey -> StatusLevel.Unknown to stringResource(R.string.chip_unknown)
     }
     ListRow(

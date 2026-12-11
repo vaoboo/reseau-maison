@@ -20,6 +20,8 @@ data class ComponentStatus(
     val detail: String?,
     val metrics: Map<String, Double>,
     @SerialName("checked_at") val checkedAt: String,
+    /** Tapo only: entity ids of the offline devices (V3.2 agent); empty on an older agent. */
+    val offline: List<String> = emptyList(),
 )
 
 @Serializable

@@ -50,6 +50,7 @@ import fr.maison.reseau.R
 import fr.maison.reseau.SettingsStore
 import fr.maison.reseau.StatsViewModel
 import fr.maison.reseau.ThemePrefs
+import fr.maison.reseau.displayName
 import fr.maison.reseau.isUnavailable
 import java.time.Clock
 
@@ -124,7 +125,19 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs) {
                         key = "stats:$url:$token",
                         factory = StatsViewModel.Factory(AgentApi(url, token)),
                     )
-                    HomeScreen(vm, statsVm, onOpenSettings = ::openSettings, onOpenEntities = { go(Screen.Entities) })
+                    // Device names for the Tapo panel, only if the entity list was already loaded (no extra request).
+                    val entitiesVm: EntityListViewModel = viewModel(
+                        key = "entities:$url:$token",
+                        factory = EntityListViewModel.Factory(AgentApi(url, token)),
+                    )
+                    val entitiesState by entitiesVm.state.collectAsStateWithLifecycle()
+                    val names = remember(entitiesState) {
+                        (entitiesState as? EntityListState.Data)?.rows
+                            ?.associate { it.entity.entityId to displayName(it.entity) }.orEmpty()
+                    }
+                    HomeScreen(
+                        vm, statsVm, onOpenSettings = ::openSettings, onOpenEntities = { go(Screen.Entities) }, entityNames = names,
+                    )
                 }
                 Screen.Stats -> {
                     val statsVm: StatsViewModel = viewModel(

@@ -100,9 +100,9 @@ Choix fixés : le Maximum devient « Pic instantané » (on garde l'échelle sur
 **Durée estimée :** 15 à 25 min
 **Fichiers :** `ApiClient.kt` (`ComponentStatus`), `ui/HomeBanner.kt`, `HomeBannerTest.kt`, `ui/HomeScreen.kt`, nouveau `ui/TapoSheet.kt`, `strings.xml`, spec.
 **Interfaces :** `ComponentStatus` ajoute `val offline: List<String> = emptyList()` (vérifier que le `Json` du client a `ignoreUnknownKeys = true`) ; produit `fun tapoChipText(online: Int, total: Int): String` et étend `homeBanner(...)` sans changer sa signature.
-- [ ] Tests d'abord dans `HomeBannerTest` : un seul composant en panne → titre « Appareils Tapo : 1 hors ligne » (Tapo) ou « Freebox indisponible » (autre) ; deux en panne → titre « 2 composants indisponibles », détail « Freebox, Appareils Tapo · mis à jour à HH:MM » ; `tapoChipText(3, 4) == "1 hors ligne"`, `tapoChipText(0, 4) == "Hors ligne"`, `tapoChipText(4, 4) == "En ligne"`. Un `/status` sans `offline` se lit sans erreur.
-- [ ] Implémenter. La ligne Tapo devient cliquable et ouvre un `ModalBottomSheet` « Appareils Tapo » : les appareils de `offline` (nom tiré de `/entities` si déjà chargé, sinon l'identifiant) avec « Indisponible », puis « N autres en ligne ». Sans `offline` (agent ancien), le panneau dit « Détail non fourni par l'agent ».
-- [ ] Tests et build ; commit `feat(app): V3.2-6 bannière explicite et panneau Tapo`.
+- [x] Tests d'abord dans `HomeBannerTest` : un seul composant en panne → titre « Appareils Tapo : 1 hors ligne » (Tapo) ou « Freebox indisponible » (autre) ; deux en panne → titre « 2 composants indisponibles », détail « Freebox, Appareils Tapo · mis à jour à HH:MM » ; `tapoChipText(3, 4) == "1 hors ligne"`, `tapoChipText(0, 4) == "Hors ligne"`, `tapoChipText(4, 4) == "En ligne"`. Un `/status` sans `offline` se lit sans erreur.
+- [x] Implémenter. La ligne Tapo devient cliquable et ouvre un `ModalBottomSheet` « Appareils Tapo » : les appareils de `offline` (nom tiré de `/entities` si déjà chargé, sinon l'identifiant) avec « Indisponible », puis « N autres en ligne ». Sans `offline` (agent ancien), le panneau dit « Détail non fourni par l'agent ».
+- [x] Tests et build ; commit `feat(app): V3.2-6 bannière explicite et panneau Tapo`.
 
 ### V3.2-7 : états Home Assistant traduits (4)
 **Durée estimée :** 10 à 15 min
