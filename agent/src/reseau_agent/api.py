@@ -1,3 +1,4 @@
+import logging
 import secrets
 from datetime import datetime, timezone
 from typing import Annotated, Awaitable, Callable
@@ -9,6 +10,11 @@ from reseau_agent.collectors.home_assistant import HaUnreachable
 from reseau_agent.entities import normalize_entity
 from reseau_agent.models import CheckResult
 from reseau_agent.stats import StatsService
+
+log = logging.getLogger("reseau_agent.api")
+
+# VAO-11 : get_devices(entity_ids) -> ({entity_id: (device_id, device_name)}, devices_known)
+GetDevices = Callable[[list[str]], Awaitable[tuple[dict[str, tuple[str | None, str | None]], bool]]]
 
 LABELS = {
     "freebox": "Freebox",
@@ -48,6 +54,7 @@ def create_app(
     get_states: Callable[[], Awaitable[list[dict]]],
     stats: StatsService | None = None,
     keep_days: int = 65,
+    get_devices: GetDevices | None = None,
 ) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     expected = f"Bearer {token}".encode()
@@ -78,7 +85,16 @@ def create_app(
             for s in states
             if isinstance(s, dict) and isinstance(s.get("entity_id"), str)
         ]
-        return {"generated_at": _now_iso(), "entities": entities}
+        devices, known = {}, False
+        if get_devices is not None:
+            try:  # jamais de 503 pour les appareils : sans eux, l'application groupe par type
+                devices, known = await get_devices([e["entity_id"] for e in entities])
+            except Exception as exc:
+                log.warning("appareils Home Assistant indisponibles (%s)", type(exc).__name__)
+                devices, known = {}, False
+        for e in entities:
+            e["device_id"], e["device_name"] = devices.get(e["entity_id"], (None, None))
+        return {"generated_at": _now_iso(), "entities": entities, "devices_known": known}
 
     # Async routes on purpose: they run on the event loop thread like the collector, which shares the
     # SQLite connection with them, so the queries never interleave with a record_cycle transaction.

@@ -221,8 +221,21 @@ Aucune route nouvelle côté agent : la V3 est une refonte d'interface sur l'API
 | Statistiques | disponibilité par composant, jours, coupures | `/stats/components` avec `days` |
 | Statistiques | carte « À surveiller » (V3.2) | `/stats/entities` avec `days` |
 | Entités | liste et états ; disponibilité sur 60 jours | `/entities` fusionné avec `/stats/entities` par `entity_id` |
+| Entités | appareil Home Assistant de chaque entité (VAO-11, regroupement de VAO-6) | `/entities` : `device_id`, `device_name`, `devices_known` |
 | Détail | attributs, état | `/entities` |
 | Détail | disponibilité, jours, dernières coupures | `/stats/entities/{entity_id}` |
+
+**Appareil Home Assistant dans `/entities` (VAO-11, agent).** L'agent ajoute à chaque entité de `/entities` deux champs, et un champ à la réponse. Les champs existants ne changent pas ; une application V3.3 ignore les nouveaux (`ignoreUnknownKeys`). La base SQLite ne change pas.
+
+| Champ | Type | Sens |
+| --- | --- | --- |
+| `entities[].device_id` | texte ou `null` | Identifiant de l'appareil Home Assistant de l'entité ; `null` pour une entité sans appareil (`sun.sun`, une zone…) ou quand les appareils sont inconnus |
+| `entities[].device_name` | texte ou `null` | Nom donné à l'appareil par l'utilisateur dans Home Assistant (`name_by_user`) s'il existe, sinon le nom de l'appareil (`name`) ; `null` sans appareil |
+| `devices_known` | booléen | Vrai quand l'agent a pu lire les appareils au moins une fois (le dernier résultat lu sert alors). Faux : tous les appareils sont `null` et l'application garde les groupes par type |
+
+Exemple : `{"generated_at": "…", "devices_known": true, "entities": [{"entity_id": "binary_sensor.camera_garage_motion", "domain": "binary_sensor", "state": "off", "friendly_name": "Caméra garage Mouvement", "unit": null, "last_changed": "…", "attributes": {…}, "device_id": "8f2c…", "device_name": "Caméra garage"}]}`.
+
+Lecture : un seul `POST /api/template` à Home Assistant (`DEVICES_TEMPLATE` dans `collectors/home_assistant.py` : pour chaque entité de `states`, `device_id(entity_id)`, `device_attr(…, 'name_by_user')` et `device_attr(…, 'name')`, rendu en JSON par `to_json`), délai de 5 s. Le résultat est gardé en mémoire (`DeviceCache` dans `devices.py`) : relu au plus toutes les 10 minutes, ou plus tôt quand une entité inconnue apparaît, mais jamais moins d'une minute après la lecture précédente (réussie ou non). Seul `/entities` déclenche la lecture ; le cycle de collecte de 60 s ne fait aucun appel en plus. Échec (401 ou 403 si le jeton n'a pas les droits d'administrateur, délai, réponse illisible) : dernier résultat connu, sinon `devices_known: false` ; `/entities` ne répond jamais 503 pour les appareils (il répond toujours 503 quand `/api/states` est injoignable). Le journal note l'échec avec le code HTTP seulement, sans jeton ni adresse.
 
 Seuils des couleurs : bon ≥ 99,0 %, attention de 95,0 % à 99,0 %, mauvais < 95,0 %. Périodes 7 / 30 / 60 jours. Ces valeurs sont des propositions, modifiables dans `Thresholds.kt`.
 
