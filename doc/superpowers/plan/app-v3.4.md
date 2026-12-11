@@ -50,10 +50,10 @@ Branche `vaoboo/vao-7-rail-de-navigation-statistiques-coupe-au-milieu`. Cause : 
 **Durée estimée :** 30 min
 **Fichiers :** `ui/MainNav.kt`, nouveau test `ui/NavLabelTest.kt`, spec.
 **Interfaces :** `const val NAV_LABEL_MAX_SP = 12`, `const val NAV_LABEL_MIN_SP = 10`, `const val NAV_LABEL_STEP_SP = 1` (dans `MainNav.kt`).
-- [ ] Test d'abord : les bornes de la taille automatique respectent R4 (12 sp au plus, 10 sp au moins, pas positif qui atteint 10 depuis 12).
-- [ ] `NavItem` (commun au rail et à la barre du bas) : `maxLines = 1`, `softWrap = false`, `overflow = TextOverflow.Ellipsis`, `autoSize = TextAutoSize.StepBased(10.sp, 12.sp, 1.sp)` (fourni par Compose Foundation, sans nouvelle dépendance), libellé centré et contenu dans la largeur de l'élément (rail : 80 dp). À 1,0, les libellés tiennent déjà à 12 sp : rendu du S25 inchangé.
-- [ ] Aperçu Compose du rail et de la barre du bas à l'échelle de police 1,3 (`fontScale = 1.3f`), clair et sombre.
-- [ ] Tests et build ; commit.
+- [x] Test d'abord : les bornes de la taille automatique respectent R4 (12 sp au plus, 10 sp au moins, pas positif qui atteint 10 depuis 12).
+- [x] `NavItem` (commun au rail et à la barre du bas) : `maxLines = 1`, `softWrap = false`, `overflow = TextOverflow.Ellipsis`, `autoSize = TextAutoSize.StepBased(10.sp, 12.sp, 1.sp)` (fourni par Compose Foundation, sans nouvelle dépendance), libellé centré et contenu dans la largeur de l'élément (rail : 80 dp). À 1,0, les libellés tiennent déjà à 12 sp : rendu du S25 inchangé.
+- [x] Aperçu Compose du rail et de la barre du bas à l'échelle de police 1,3 (`fontScale = 1.3f`), clair et sombre.
+- [x] Tests et build ; commit.
 
 ### VAO-7-3 : version 3.4
 **Durée estimée :** 5 min
