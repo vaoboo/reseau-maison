@@ -112,16 +112,16 @@ Domaines ajoutés (libellé de groupe / libellé de type) :
 | weather | Météo | Météo |
 | zone | Zones | Zone |
 
-- [ ] **Étape 1 : écrire les tests qui échouent.**
+- [x] **Étape 1 : écrire les tests qui échouent.**
   - `new_domains_have_french_labels` : `domainLabel("ai_task") == "Tâches IA"`, `domainLabel("alarm_control_panel") == "Alarmes"`, `typeLabel("alarm_control_panel") == "Alarme (alarm_control_panel)"`, `typeLabel("camera") == "Caméra (camera)"`.
   - `unknown_domain_type_label_is_not_repeated` : `typeLabel("custom_domain") == "custom_domain"` ; `domainLabel("custom_domain") == "custom_domain"` (déjà testé, garder).
   - `groups_are_sorted_by_displayed_label` : lignes des domaines `switch`, `alarm_control_panel`, `ai_task`, `light`, `custom_domain`, `automation` → clés dans l'ordre `alarm_control_panel` (Alarmes), `automation` (Automatisations), `custom_domain`, `light` (Lumières), `switch` (Prises), `ai_task` (Tâches IA).
   - Adapter `groups_use_french_labels_with_counts_and_sorted_names` si son ordre suppose le tri par domaine.
-- [ ] **Étape 2 : lancer** les tests → échec.
-- [ ] **Étape 3 : implémenter.** Compléter `DOMAIN_LABELS` et `TYPE_LABELS` avec le tableau ; `typeLabel` = `TYPE_LABELS[domain]?.let { "$it ($domain)" } ?: domain` ; `groupRowsByDomain` trie les entrées par `fold(domainLabel(key))` puis `key` et rend une `LinkedHashMap` (le tri des lignes dans un groupe ne change pas). Les puces gardent leur ordre par fréquence.
-- [ ] **Étape 4 : lancer** les tests → tout passe.
-- [ ] **Étape 5 : spec.** Section Entités : groupes rangés par libellé affiché ; un type sans libellé français garde son nom technique. Section Détail : un type sans libellé français s'affiche avec le domaine seul.
-- [ ] **Étape 6 : commit** `fix(app): V3.1-2 libellés français des types et tri des groupes`.
+- [x] **Étape 2 : lancer** les tests → échec.
+- [x] **Étape 3 : implémenter.** Compléter `DOMAIN_LABELS` et `TYPE_LABELS` avec le tableau ; `typeLabel` = `TYPE_LABELS[domain]?.let { "$it ($domain)" } ?: domain` ; `groupRowsByDomain` trie les entrées par `fold(domainLabel(key))` puis `key` et rend une `LinkedHashMap` (le tri des lignes dans un groupe ne change pas). Les puces gardent leur ordre par fréquence.
+- [x] **Étape 4 : lancer** les tests → tout passe.
+- [x] **Étape 5 : spec.** Section Entités : groupes rangés par libellé affiché ; un type sans libellé français garde son nom technique. Section Détail : un type sans libellé français s'affiche avec le domaine seul.
+- [x] **Étape 6 : commit** `fix(app): V3.1-2 libellés français des types et tri des groupes`.
 
 ### V3.1-3 : position de la liste des entités (E1, E2)
 

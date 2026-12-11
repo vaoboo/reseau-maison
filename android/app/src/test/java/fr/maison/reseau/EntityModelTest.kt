@@ -157,6 +157,33 @@ class EntityModelTest {
     }
 
     @Test
+    fun new_domains_have_french_labels() {
+        assertEquals("Tâches IA", domainLabel("ai_task"))
+        assertEquals("Alarmes", domainLabel("alarm_control_panel"))
+        assertEquals("Alarme (alarm_control_panel)", typeLabel("alarm_control_panel"))
+        assertEquals("Caméra (camera)", typeLabel("camera"))
+    }
+
+    @Test
+    fun unknown_domain_type_label_is_not_repeated() {
+        assertEquals("custom_domain", typeLabel("custom_domain"))
+        assertEquals("custom_domain", domainLabel("custom_domain"))
+    }
+
+    @Test
+    fun groups_are_sorted_by_displayed_label() {
+        val r = mergeAvailability(
+            listOf("switch", "alarm_control_panel", "ai_task", "light", "custom_domain", "automation")
+                .map { e("$it.x") },
+            emptyList(),
+        )
+        assertEquals(
+            listOf("alarm_control_panel", "automation", "custom_domain", "light", "switch", "ai_task"),
+            groupRowsByDomain(r).keys.toList(),
+        )
+    }
+
+    @Test
     fun search_ignores_accents_and_case() {
         val all = listOf(e("sensor.temp", "Température Salon"), e("light.k", "Cuisine"))
         assertEquals(listOf("sensor.temp"), filterEntities(all, "TEMPERATURE").map { it.entityId })
