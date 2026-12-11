@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -35,9 +37,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +49,7 @@ import fr.maison.reseau.Entity
 import fr.maison.reseau.EntityDetailViewModel
 import fr.maison.reseau.OutageItem
 import fr.maison.reseau.R
+import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.StatsPart
 import fr.maison.reseau.groupAttributes
 import androidx.compose.ui.semantics.heading
@@ -283,21 +288,98 @@ private fun AttributesCard(entity: Entity, zone: ZoneId, now: Instant) {
     }
 }
 
+// V3.4 (VAO-9): the name takes the width it needs, up to half the row (R3), on one line (R1); a wider name gets its own
+// line and the value goes below. Each name is measured once on one line and kept.
 @Composable
 private fun AttributeRows(rows: List<Pair<String, String>>) {
     val c = LocalAppColors.current
-    rows.forEachIndexed { i, (label, value) ->
-        if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(label, Modifier.widthIn(max = 140.dp), style = style(14, 20, color = c.onSurfaceVariant))
-            Text(
-                value, Modifier.weight(1f), style = style(14, 20, color = c.onSurface),
-                textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis,
-            )
+    val labelStyle = style(14, 20, color = c.onSurfaceVariant)
+    val valueStyle = style(14, 20, color = c.onSurface)
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val rowWidth = constraints.maxWidth
+        val labelMax = maxWidth * ATTRIBUTE_LABEL_MAX_FRACTION
+        Column(Modifier.fillMaxWidth()) {
+            rows.forEachIndexed { i, (label, value) ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+                val labelWidth = remember(label, labelStyle, measurer) {
+                    measurer.measure(label, labelStyle, maxLines = 1, softWrap = false).size.width
+                }
+                when (attributeLayout(labelWidth, rowWidth)) {
+                    AttributeLayout.SideBySide -> Row(
+                        Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Text(
+                            label, Modifier.widthIn(max = labelMax), style = labelStyle,
+                            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            value, Modifier.weight(1f), style = valueStyle,
+                            textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    AttributeLayout.Stacked -> Column(
+                        Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 8.dp),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(
+                            label, Modifier.fillMaxWidth(), style = labelStyle,
+                            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            value, Modifier.fillMaxWidth(), style = valueStyle,
+                            textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
         }
     }
 }
+
+// V3.4 (VAO-9, R5): "Attributs" card with short, long and very long names, light and dark, at font scale 1.0 (S25)
+// and 1.3 (tablet, phone width and landscape detail pane).
+@Composable
+private fun AttributeRowsSample() {
+    listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
+        AppTheme(mode) {
+            Column(Modifier.background(LocalAppColors.current.background).padding(16.dp)) {
+                AppCard {
+                    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)) {
+                        CardTitle("Attributs", Modifier.padding(bottom = 4.dp))
+                        AttributeRows(
+                            listOf(
+                                "Nom" to "Alarme maison",
+                                "Type" to "Alarme (alarm_control_panel)",
+                                "Dernier changement" to "06:41",
+                                "Classe d'appareil" to "motion",
+                            ),
+                        )
+                        CardTitle("Autres attributs", Modifier.padding(top = 16.dp, bottom = 4.dp))
+                        AttributeRows(
+                            listOf(
+                                "supported_features" to "15",
+                                "code_arm_required" to "false",
+                                "changed_by_user_with_a_really_long_attribute_name" to "Tableau de bord principal",
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun AttributeRowsPreview() = AttributeRowsSample()
+
+@Preview(showBackground = true, fontScale = 1.3f, widthDp = 390)
+@Composable
+private fun AttributeRowsLargeFontPreview() = AttributeRowsSample()
+
+@Preview(showBackground = true, fontScale = 1.3f, widthDp = 600)
+@Composable
+private fun AttributeRowsLargeFontPanePreview() = AttributeRowsSample()

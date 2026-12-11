@@ -248,12 +248,12 @@ Branche `vaoboo/vao-9-detail-carte-attributs-nom-dattribut-coupe-au`, partie de 
 ### VAO-9-3 : lignes d'attributs
 **Durée estimée :** 35 min
 **Fichiers :** `ui/EntityDetailScreen.kt`.
-- [ ] `AttributeRows` (attributs connus et « Autres attributs ») : chaque ligne mesure son nom sur une ligne (`rememberTextMeasurer`, résultat gardé par `remember` pour le nom, le style et la largeur) et lit sa largeur (`BoxWithConstraints`).
-- [ ] Côte à côte : nom sur une ligne (`maxLines = 1`, `softWrap = false`, R1), largeur selon le contenu jusqu'à 50 % (R3), valeur à droite sur le reste, 3 lignes au plus, points de suspension.
-- [ ] Deux étages : nom sur sa propre ligne (une ligne, points de suspension à la fin s'il dépasse même la largeur totale), valeur dessous, alignée à droite, 3 lignes au plus (R2).
-- [ ] Lignes d'au moins 44 dp (valeur V3.3), marge verticale de 8 dp, séparateurs inchangés ; couleurs `onSurfaceVariant` et `onSurface` de `LocalAppColors`.
-- [ ] Aperçus de la carte « Attributs » à 1,0 (390 dp) et 1,3 (390 dp et 600 dp), clair et sombre (R5).
-- [ ] Tests et build ; commit.
+- [x] `AttributeRows` (attributs connus et « Autres attributs ») : chaque ligne mesure son nom sur une ligne (`rememberTextMeasurer`, résultat gardé par `remember` pour le nom, le style et la largeur) et lit sa largeur (`BoxWithConstraints`).
+- [x] Côte à côte : nom sur une ligne (`maxLines = 1`, `softWrap = false`, R1), largeur selon le contenu jusqu'à 50 % (R3), valeur à droite sur le reste, 3 lignes au plus, points de suspension.
+- [x] Deux étages : nom sur sa propre ligne (une ligne, points de suspension à la fin s'il dépasse même la largeur totale), valeur dessous, alignée à droite, 3 lignes au plus (R2).
+- [x] Lignes d'au moins 44 dp (valeur V3.3), marge verticale de 8 dp, séparateurs inchangés ; couleurs `onSurfaceVariant` et `onSurface` de `LocalAppColors`.
+- [x] Aperçus de la carte « Attributs » à 1,0 (390 dp) et 1,3 (390 dp et 600 dp), clair et sombre (R5).
+- [x] Tests et build ; commit.
 
 ### VAO-9-4 : vérification sur appareils (testeur)
 **Durée estimée :** 20 min
