@@ -179,3 +179,60 @@ Choix fixé : la recherche est vidée quand on ouvre l'onglet depuis un autre on
 
 ## Hors périmètre (repris de la revue, à décider plus tard)
 Actions sur les appareils, test de débit actif, durée depuis le dernier redémarrage de la box, liste des appareils connectés, historique des valeurs d'une entité, widget d'écran d'accueil (Glance), `material-icons-extended`, notifications dans l'application.
+
+## Corrections après vérification
+
+Écarts G1 à G15 relevés sur le Galaxy S25 le 2026-12-11 (thème clair), décrits dans `doc/superpowers/verification-v3.md`, section « V3.2 : test complet sur le Galaxy S25 ». Mêmes contraintes globales que ci-dessus ; pas d'adb : l'utilisateur refait la vérification sur le téléphone. Une tâche = un commit, spec, plan et modèle de données mis à jour ensemble.
+
+| Tâche | Écarts | Durée estimée |
+| --- | --- | --- |
+| V3.2-17 Accueil | G1, G2 | 10 à 15 min |
+| V3.2-18 Couverture dans Statistiques et Détail | G3, G4, G5 | 15 à 25 min |
+| V3.2-19 Légende et textes tronqués | G6, G7 | 10 à 15 min |
+| V3.2-20 Navigation et clavier | G8, G12 | 10 à 15 min |
+| V3.2-21 Agent : coupures après un redémarrage, cohérence des chiffres | G9, G10, G11 | 25 à 40 min |
+| V3.2-22 Détails mineurs | G13, G14, G15 | 20 à 30 min |
+| **Total** | | **environ 1 h 30 à 2 h 20** |
+
+### V3.2-17 : Accueil (G1, G2)
+**Durée estimée :** 10 à 15 min
+**Fichiers :** `ui/HomeScreen.kt`, `ui/Icons.kt`, spec.
+- [ ] G1 : sur un écran de 390 dp, le nom d'une ligne de Composants reste entier et son sous-titre peut passer sur 2 lignes (ou la pastille d'état devient plus compacte) ; plus de « Appareils T… » ni de « Ligne 1 Gb/s · tr… ».
+- [ ] G2 : la pastille « Réseau local » prend l'icône de maison au lieu du cadenas du VPN.
+- [ ] Build ; commit `feat(app): V3.2-17 Accueil sans texte tronqué`.
+
+### V3.2-18 : couverture dans Statistiques et Détail (G3, G4, G5)
+**Durée estimée :** 15 à 25 min
+**Fichiers :** `ui/Format.kt`, `FormatTest.kt`, `ui/StatsScreen.kt`, `ui/EntityDetailScreen.kt`, spec.
+- [ ] Tests d'abord : la note de couverture compte les jours réellement mesurés de la bande (G4) ; quand la couverture est partielle, l'arrêt est rapporté aux jours mesurés, « ≈ 13 h 15 d'arrêt sur 2 j mesurés » (G5).
+- [ ] G3 : quand moins de 7 jours sont mesurés, la courbe se limite aux jours mesurés ou laisse place à un message ; solution retenue notée dans la spec.
+- [ ] Tests et build ; commit `feat(app): V3.2-18 couverture comptée sur les jours mesurés`.
+
+### V3.2-19 : légende et textes tronqués (G6, G7)
+**Durée estimée :** 10 à 15 min
+**Fichiers :** `ui/Components.kt` (légende de `DayStrip`), `ui/StatsScreen.kt`, `ui/EntityDetailScreen.kt`, `strings.xml`, spec.
+- [ ] G6 : la légende dessine de vraies petites barres, dans les couleurs et formes des jours (disponible, coupure, sans mesure) ; plus de caractères ▮▄▁.
+- [ ] G7 : « N coupures · la plus longue : X » (À surveiller) et « durée · agent arrêté pendant la coupure » (Dernières coupures) tiennent sur 2 lignes au plus, sans être coupés.
+- [ ] Build ; commit `feat(app): V3.2-19 légende dessinée et textes entiers`.
+
+### V3.2-20 : navigation et clavier (G8, G12)
+**Durée estimée :** 10 à 15 min
+**Fichiers :** `ui/MainNav.kt`, `ui/StatsScreen.kt`, `ui/EntitiesScreen.kt`, spec.
+- [ ] G8 : au retour du Détail ouvert depuis Statistiques, la position de défilement de Statistiques est conservée.
+- [ ] G12 : « Effacer la recherche » ferme le clavier et retire le focus du champ.
+- [ ] Build ; commit `feat(app): V3.2-20 position de Statistiques et clavier`.
+
+### V3.2-21 : agent, coupures après un redémarrage et cohérence des chiffres (G9, G10, G11)
+**Durée estimée :** 25 à 40 min
+**Fichiers :** `agent/src/reseau_agent/…` (selon le diagnostic), `agent/tests/…`, modèle de données, spec.
+- [ ] G9, diagnostic (superpowers:systematic-debugging) : pour une entité déjà indisponible au démarrage de l'agent, la coupure en cours part de son `last_changed` (ou prolonge la coupure précédente), pas de l'heure de démarrage. Test pytest d'abord.
+- [ ] G10 (plus longue coupure 7 h 06 contre 7 h 44) et G11 (95,2 % dans la liste contre 94,8 % dans le Détail) : trouver la cause ; corriger si c'est une incohérence, sinon documenter dans la spec.
+- [ ] `pytest -v`, tests et build de l'app ; commit `fix(agent): V3.2-21 coupures après redémarrage et chiffres cohérents`. Ne pas redémarrer le service ni lancer `pip install` dans le dépôt principal : l'agent sera réinstallé après la fusion.
+
+### V3.2-22 : détails mineurs (G13, G14, G15)
+**Durée estimée :** 20 à 30 min
+**Fichiers :** `ui/SettingsScreen.kt`, `ui/EntityDetailScreen.kt`, `EntityModel.kt`, `EntityModelTest.kt`, `ui/EntitiesScreen.kt`, `strings.xml`, spec.
+- [ ] G13 : l'offre Freebox utilise l'icône de la box ; la liste des 6 offres devient une ligne compacte qui ouvre un panneau (`ModalBottomSheet`), pour que « Connexion à l'agent » remonte.
+- [ ] G14 : les attributs bruts sans traduction connue sont regroupés à la fin, sous « Autres attributs » ; rien n'est masqué.
+- [ ] G15, test d'abord : deux entités au même nom affiché reçoivent un sous-libellé qui les distingue (appareil ou fin de l'`entity_id`).
+- [ ] Tests et build ; commit `feat(app): V3.2-22 détails mineurs`.
