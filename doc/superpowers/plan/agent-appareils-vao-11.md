@@ -8,7 +8,7 @@
 
 **Technique :** Python 3.12, FastAPI, `httpx` déjà présent (aucune nouvelle dépendance). Tests pytest avec `httpx.MockTransport` et une horloge simulée : aucun appel réel à Home Assistant.
 
-**Spec :** `doc/superpowers/specs/app-v3-design.md`, section « Appareil Home Assistant dans /entities (VAO-11) » et tableau « Données lues par l'application ». **Modèles de données :** la base SQLite ne change pas ; seule la forme de `/entities` gagne trois champs (décrite dans la spec).
+**Spec :** `doc/superpowers/specs/app-v3-design.md`, paragraphe « Appareil Home Assistant dans `/entities` (VAO-11, agent) » et tableau « Données lues par l'application ». **Modèles de données :** la base SQLite ne change pas ; seule la forme de `/entities` gagne trois champs (décrite dans la spec).
 
 ## Contraintes globales
 
@@ -44,7 +44,7 @@
 
 ### VAO-11-3 : documentation
 
-- [ ] Spec `app-v3-design.md` : forme de `/entities` et tableau des sources.
-- [ ] Commit « VAO-11 : VAO-11-3 … ».
+- [x] Spec `app-v3-design.md` : forme de `/entities` et tableau des sources.
+- [x] Commit « VAO-11 : VAO-11-3 … ».
 - [ ] À reporter par l'utilisateur (fichiers qui portent ses changements non commités) : `agent/README.md` et `doc/superpowers/specs/statistiques-modele-de-donnees.md` (voir le compte rendu dans le ticket).
 - [ ] Redéploiement par l'agent support (sauvegarde de `reseau.db`, `pip install -e .`, `nssm restart ReseauAgent`, journaux propres, `/entities` renvoie `devices_known: true`).
