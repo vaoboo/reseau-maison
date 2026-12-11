@@ -71,6 +71,7 @@ object AppIcons {
             "M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8",
         )
     }
+    val Close: ImageVector by lazy { outline("Close", "M6 6l12 12M18 6 6 18") }
     val Search: ImageVector by lazy { outline("Search", "M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0", "m16 16 4.5 4.5") }
     val Server: ImageVector by lazy {
         outline(

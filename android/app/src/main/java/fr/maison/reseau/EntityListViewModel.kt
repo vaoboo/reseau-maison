@@ -44,13 +44,15 @@ class EntityListViewModel(private val api: AgentApi) : ViewModel() {
 
     /**
      * Loads once per [opening] number: calling again with the same number (recomposition, rotation)
-     * keeps the current result; a new number discards any old result and reloads.
+     * keeps the current result (and the search); a new number discards any old result, clears the search
+     * and the filter, and reloads.
      */
     fun loadForOpening(opening: Int): Job {
         job?.takeIf { loadedOpening == opening }?.let { return it }
         job?.cancel()
         loadedOpening = opening
         _filter.value = EntityFilter.All
+        _query.value = ""
         _state.value = EntityListState.Loading
         return start()
     }

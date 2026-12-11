@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -187,7 +188,8 @@ private fun SearchField(query: String, hint: String, onChange: (String) -> Unit)
     val c = LocalAppColors.current
     Row(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(56.dp)
-            .clip(RoundedCornerShape(28.dp)).background(c.neutralChip).padding(horizontal = 20.dp),
+            .clip(RoundedCornerShape(28.dp)).background(c.neutralChip)
+            .padding(start = 20.dp, end = if (query.isEmpty()) 20.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -207,6 +209,11 @@ private fun SearchField(query: String, hint: String, onChange: (String) -> Unit)
                 }
             },
         )
+        if (query.isNotEmpty()) {
+            IconButton(onClick = { onChange("") }, modifier = Modifier.size(48.dp)) {
+                Icon(AppIcons.Close, stringResource(R.string.entities_search_clear), tint = c.onSurfaceVariant)
+            }
+        }
     }
 }
 

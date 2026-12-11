@@ -115,8 +115,8 @@ Choix fixés : le Maximum devient « Pic instantané » (on garde l'échelle sur
 **Durée estimée :** 5 à 10 min
 **Fichiers :** `ui/EntitiesScreen.kt` (`SearchField`), `EntityListViewModel.kt`, `EntityListViewModelTest.kt`, `ui/Icons.kt` (croix), `strings.xml`, spec.
 Choix fixé : la recherche est vidée quand on ouvre l'onglet depuis un autre onglet (même règle que la position, V3.1), et gardée au retour du Détail.
-- [ ] Test d'abord : `loadForOpening(n + 1)` remet `query` à "" ; un deuxième appel avec le même `n` ne la vide pas.
-- [ ] Implémenter ; icône « Effacer la recherche » (cible 48 dp) visible si le champ n'est pas vide, qui vide la recherche et remonte la liste. Tests et build ; commit `feat(app): V3.2-8 recherche effaçable`.
+- [x] Test d'abord : `loadForOpening(n + 1)` remet `query` à "" ; un deuxième appel avec le même `n` ne la vide pas.
+- [x] Implémenter ; icône « Effacer la recherche » (cible 48 dp) visible si le champ n'est pas vide, qui vide la recherche et remonte la liste. Tests et build ; commit `feat(app): V3.2-8 recherche effaçable`.
 
 ### V3.2-9 : icônes d'entités par domaine (8)
 **Durée estimée :** 10 à 20 min

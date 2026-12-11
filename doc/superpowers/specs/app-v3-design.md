@@ -95,7 +95,7 @@ Règles :
 
 **Accessibilité TalkBack (V3.2).** Le sélecteur à segments (période, thème) est un groupe de boutons radio (`selectable`, `Role.RadioButton`) qui annonce l'option choisie ; les puces de filtre sont des cases (`Role.Checkbox`) qui annoncent « cochée » ; les onglets du bas sont des onglets (`Role.Tab`) qui annoncent « sélectionné ». Chaque bande de jours a une description calculée, par exemple « 60 jours : 57 disponibles, 2 avec coupure, 1 sans mesure » (un jour à la fois en coupure et sans mesure compte en coupure ; un nombre nul n'est pas lu). Le titre de la bannière d'Accueil est une zone annoncée poliment quand il change (Actualiser), et les en-têtes de groupe d'Entités sont des titres (`heading`).
 
-Les icônes sont des vecteurs dessinés à la main (pas de bibliothèque d'icônes ajoutée) : coche, avertissement (triangle), cadenas, actualiser, trois points, flèche retour, maison, graphique, liste, ampoule, capteur, prise, engrenage, recherche, serveur, Wi-Fi, ordinateur.
+Les icônes sont des vecteurs dessinés à la main (pas de bibliothèque d'icônes ajoutée) : coche, avertissement (triangle), cadenas, actualiser, trois points, flèche retour, maison, graphique, liste, ampoule, capteur, prise, engrenage, recherche, serveur, Wi-Fi, ordinateur, croix (Effacer, V3.2).
 
 ## Écran Accueil
 
@@ -148,7 +148,7 @@ Règles de calcul côté application :
 ### Entités (liste Home Assistant)
 
 1. Titre de page « Entités ».
-2. **Recherche** : champ de 56 dp, rayon 28, fond `neutralChip`, texte d'aide « Rechercher parmi 186 entités » (le nombre est le total réel). Elle filtre sur le nom et sur l'identifiant, sans tenir compte des majuscules ni des accents.
+2. **Recherche** : champ de 56 dp, rayon 28, fond `neutralChip`, texte d'aide « Rechercher parmi 186 entités » (le nombre est le total réel). Elle filtre sur le nom et sur l'identifiant, sans tenir compte des majuscules ni des accents. Dès que le champ n'est pas vide, une croix « Effacer la recherche » (cible de 48 dp) apparaît à droite : elle vide la recherche et remonte la liste (V3.2).
 3. **Puces de filtre** (hauteur 40, rayon 10) : « Toutes » (choisie par défaut, avec coche, fond `primaryContainer`), « Indisponibles · 3 » (icône avertissement rouge, le nombre est le décompte réel), puis les quatre types les plus fréquents (« Lumières », « Capteurs »…) et « Autres », en défilement horizontal.
 4. **Groupes par type** : en-tête « Lumières · 12 », « Capteurs · 64 », « Prises · 8 », chacun suivi d'une carte blanche de lignes de 64 dp. Les groupes sont rangés dans l'ordre alphabétique du libellé affiché (sans tenir compte des accents ni des majuscules), puis du domaine ; un type sans libellé français garde son nom technique (« custom\_domain ») et se range parmi les libellés français à ce nom. Les libellés couvrent les domaines courants de Home Assistant (Alarmes, Boutons, Caméras, Scènes, Scripts, Mises à jour, Météo, Zones…, liste complète dans `EntityModel.kt`). Les puces gardent leur ordre par fréquence.
 5. **Ligne d'entité** : pastille d'icône ronde de 40 à gauche ; au centre le nom (16) et une ligne d'état (14) ; à droite le pourcentage de disponibilité (14, poids 500) au-dessus de « 60 jours » (12).
@@ -167,7 +167,7 @@ La disponibilité de chaque ligne est celle de `/stats/entities` sur 60 jours (q
 
 Une entité est indisponible quand son état est `unavailable` ou quand l'agent a une coupure ouverte ; l'état `unknown` s'affiche « Inconnu », pastille bleue, et n'est pas compté dans « Indisponibles » (même règle que le modèle de données, qui ne change pas en V3.1). Une entité `unknown` avec une coupure ouverte côté agent reste indisponible : c'est l'agent qui décide.
 
-Le retour du Détail garde la position de la liste (ainsi que la recherche et la puce choisie) ; un changement de puce ou de recherche ramène la liste en haut. Ouvrir l'onglet Entités depuis un autre onglet recharge la liste et la montre depuis le haut.
+Le retour du Détail garde la position de la liste (ainsi que la recherche et la puce choisie) ; un changement de puce ou de recherche ramène la liste en haut. Ouvrir l'onglet Entités depuis un autre onglet recharge la liste, la montre depuis le haut, remet la puce « Toutes » et vide la recherche (V3.2) ; la recherche n'est gardée qu'au retour du Détail.
 
 ### Détail d'une entité
 

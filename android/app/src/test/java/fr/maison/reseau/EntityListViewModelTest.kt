@@ -71,6 +71,17 @@ class EntityListViewModelTest {
     }
 
     @Test
+    fun a_new_opening_clears_the_search_but_the_same_opening_keeps_it() = runTest {
+        val vm = vm()
+        vm.loadForOpening(1).join()
+        vm.setQuery("lampe")
+        vm.loadForOpening(1).join()  // back from Detail: same opening
+        assertEquals("lampe", vm.query.value)
+        vm.loadForOpening(2).join()  // opened from another tab
+        assertEquals("", vm.query.value)
+    }
+
+    @Test
     fun a_new_opening_forces_a_fresh_load_and_resets_the_filter() = runTest {
         entitiesResponse = { MockResponse().setResponseCode(500) }
         val vm = vm()
