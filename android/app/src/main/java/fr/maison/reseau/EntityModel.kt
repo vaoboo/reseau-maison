@@ -142,8 +142,8 @@ fun groupAttributes(attributes: JsonObject): AttributeGroups {
  * V3.2-22 (G15): a hint for entities sharing a display name (case and accents ignored): the end of the
  * entity_id (after the domain), or the whole entity_id when two of the group have the same end.
  */
-fun homonymHints(entities: List<Entity>): Map<String, String> =
-    entities.groupBy { fold(displayName(it)) }.values.filter { it.size > 1 }.flatMap { group ->
+fun homonymHints(entities: List<Entity>, nameOf: (Entity) -> String = ::displayName): Map<String, String> =
+    entities.groupBy { fold(nameOf(it)) }.values.filter { it.size > 1 }.flatMap { group ->
         val ends = group.groupingBy { it.entityId.substringAfter('.') }.eachCount()
         group.map { e ->
             val end = e.entityId.substringAfter('.')
@@ -154,15 +154,47 @@ fun homonymHints(entities: List<Entity>): Map<String, String> =
 /** An entity with its availability (null when /stats is missing or does not know it). */
 data class EntityRow(val entity: Entity, val availabilityPct: Double?, val currentlyDown: Boolean)
 
-sealed interface EntityFilter {
-    data object All : EntityFilter
-    data object Unavailable : EntityFilter
-    /** [name] is a Home Assistant domain, or [OTHERS_DOMAIN] for the "Autres" chip. */
-    data class Domain(val name: String) : EntityFilter
+/** V3.4 (VAO-6): availability family of the chips; [All] when neither "Indisponibles" nor "Disponibles" is checked. */
+enum class Availability { All, Unavailable, Available }
+
+/**
+ * V3.4 (VAO-6): the two chip families, combined. [type] is a Home Assistant domain, [BUTTONS_TYPE] for "Boutons"
+ * (`button` and `input_button`), [OTHERS_DOMAIN] for "Autres", or null for every type.
+ */
+data class EntityFilter(val availability: Availability = Availability.All, val type: String? = null) {
+    /** "Toutes" is checked when no chip of either family is. */
+    val isAll: Boolean get() = availability == Availability.All && type == null
+
+    companion object {
+        val All = EntityFilter()
+        val Unavailable = EntityFilter(Availability.Unavailable)
+    }
 }
 
+/** V3.4 (VAO-6): chips set at each opening of the Entities tab (tab, rail, "Voir tout"): "Indisponibles", no type. */
+val OPENING_FILTER = EntityFilter.Unavailable
+
+/** Message of an empty list. */
+enum class EmptyMessage { NoUnavailable, NoMatch }
+
+/** "Aucune entité indisponible" on "Indisponibles" without search (whatever the type), else "Aucune entité ne correspond". */
+fun emptyListMessage(filter: EntityFilter, query: String): EmptyMessage =
+    if (filter.availability == Availability.Unavailable && query.isBlank()) EmptyMessage.NoUnavailable else EmptyMessage.NoMatch
+
+/** Tapping the checked availability chip unchecks it; tapping another one replaces it. The type stays. */
+fun EntityFilter.toggleAvailability(a: Availability): EntityFilter =
+    copy(availability = if (availability == a) Availability.All else a)
+
+/** Same rule for the type family; the availability stays. */
+fun EntityFilter.toggleType(t: String): EntityFilter = copy(type = if (type == t) null else t)
+
 const val OTHERS_DOMAIN = "*others*"
-private const val MAX_DOMAIN_CHIPS = 4
+const val BUTTONS_TYPE = "*buttons*"
+private val BUTTON_DOMAINS = setOf("button", "input_button")
+
+/** Chips shown first, in this order, when such entities exist (V3.4, VAO-6). */
+private val PRIORITY_TYPES = listOf(BUTTONS_TYPE, "cover", "binary_sensor")
+private const val MAX_FREQUENT_CHIPS = 3
 
 private val DOMAIN_LABELS = mapOf(
     "light" to "Lumières",
@@ -219,8 +251,11 @@ private val DOMAIN_LABELS = mapOf(
     "zone" to "Zones",
 )
 
-fun domainLabel(domain: String): String =
-    if (domain == OTHERS_DOMAIN) "Autres" else DOMAIN_LABELS[domain] ?: domain
+fun domainLabel(domain: String): String = when (domain) {
+    OTHERS_DOMAIN -> "Autres"
+    BUTTONS_TYPE -> "Boutons"
+    else -> DOMAIN_LABELS[domain] ?: domain
+}
 
 private val TYPE_LABELS = mapOf(
     "light" to "Lumière",
@@ -292,49 +327,138 @@ fun mergeAvailability(entities: List<Entity>, stats: List<EntityStats>): List<En
 fun isUnavailable(r: EntityRow): Boolean =
     r.currentlyDown || r.entity.state == "unavailable"
 
-data class DomainChip(val domain: String, val label: String, val count: Int)
+data class TypeChip(val type: String, val label: String)
 
-/** The most frequent domains (ties by name), then "Autres" when others remain. */
-fun domainChips(rows: List<EntityRow>): List<DomainChip> {
-    val counts = rows.groupingBy { it.entity.domain }.eachCount()
-    val ranked = counts.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
-    val chips = ranked.take(MAX_DOMAIN_CHIPS).map { DomainChip(it.key, domainLabel(it.key), it.value) }
-    val rest = ranked.drop(MAX_DOMAIN_CHIPS).sumOf { it.value }
-    return if (rest > 0) chips + DomainChip(OTHERS_DOMAIN, domainLabel(OTHERS_DOMAIN), rest) else chips
+/** The chip type of a domain: "Boutons" gathers `button` and `input_button`. */
+private fun chipType(domain: String): String = if (domain in BUTTON_DOMAINS) BUTTONS_TYPE else domain
+
+/**
+ * V3.4 (VAO-6): "Boutons", "Volets", "Détecteurs" when such entities exist, then the three most frequent other
+ * types (ties by domain), then "Autres" when types remain.
+ */
+fun typeChips(rows: List<EntityRow>): List<TypeChip> {
+    val counts = rows.groupingBy { chipType(it.entity.domain) }.eachCount()
+    val priority = PRIORITY_TYPES.filter { it in counts }
+    val ranked = counts.entries.filter { it.key !in PRIORITY_TYPES }
+        .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+        .map { it.key }
+    val types = priority + ranked.take(MAX_FREQUENT_CHIPS)
+    val chips = types.map { TypeChip(it, domainLabel(it)) }
+    return if (ranked.size > MAX_FREQUENT_CHIPS) chips + TypeChip(OTHERS_DOMAIN, domainLabel(OTHERS_DOMAIN)) else chips
 }
 
-/** Filter chip and search box combined; search covers display name and entity id. */
+/** Whether [r] belongs to the type chip [type] (null: every type); "Autres" is every type without its own chip. */
+fun matchesType(r: EntityRow, type: String?, chips: List<TypeChip>): Boolean {
+    val t = chipType(r.entity.domain)
+    return when (type) {
+        null -> true
+        OTHERS_DOMAIN -> chips.none { it.type == t }
+        else -> t == type
+    }
+}
+
+private fun matchesAvailability(r: EntityRow, a: Availability): Boolean = when (a) {
+    Availability.All -> true
+    Availability.Unavailable -> isUnavailable(r)
+    Availability.Available -> !isUnavailable(r)
+}
+
+/** Both chip families and the search box combined; search covers display name and entity id. */
 fun filterRows(
     rows: List<EntityRow>,
     filter: EntityFilter,
     query: String,
     index: Map<String, String> = searchIndex(rows),
+    chips: List<TypeChip> = typeChips(rows),
 ): List<EntityRow> {
-    val byChip = when (filter) {
-        EntityFilter.All -> rows
-        EntityFilter.Unavailable -> rows.filter(::isUnavailable)
-        is EntityFilter.Domain -> if (filter.name == OTHERS_DOMAIN) {
-            val named = domainChips(rows).filter { it.domain != OTHERS_DOMAIN }.map { it.domain }.toSet()
-            rows.filter { it.entity.domain !in named }
-        } else rows.filter { it.entity.domain == filter.name }
-    }
+    val byChips = rows.filter { matchesAvailability(it, filter.availability) && matchesType(it, filter.type, chips) }
     val q = fold(query.trim())
-    if (q.isEmpty()) return byChip
-    return byChip.filter { index[it.entity.entityId]?.contains(q) == true }
+    if (q.isEmpty()) return byChips
+    return byChips.filter { index[it.entity.entityId]?.contains(q) == true }
 }
 
-fun unavailableCount(rows: List<EntityRow>): Int = rows.count(::isUnavailable)
+data class AvailabilityCounts(val unavailable: Int, val available: Int)
 
-/** Groups in the order of their displayed label (accents and case ignored), then domain; rows by name. */
-fun groupRowsByDomain(rows: List<EntityRow>): Map<String, List<EntityRow>> {
-    val groups = rows.groupBy { it.entity.domain }
-    val result = LinkedHashMap<String, List<EntityRow>>()
-    groups.keys.sortedWith(compareBy<String> { fold(domainLabel(it)) }.thenBy { it }).forEach { domain ->
-        result[domain] = groups.getValue(domain)
-            .sortedWith(compareBy<EntityRow> { sortKey(it.entity) }.thenBy { it.entity.entityId })
+/** "Indisponibles · N" and "Disponibles · M": rows of the chosen type chip, whatever the search. */
+fun availabilityCounts(rows: List<EntityRow>, type: String?, chips: List<TypeChip> = typeChips(rows)): AvailabilityCounts {
+    val ofType = rows.filter { matchesType(it, type, chips) }
+    val down = ofType.count(::isUnavailable)
+    return AvailabilityCounts(down, ofType.size - down)
+}
+
+/** V3.4 (VAO-6): a row of a group, with the name shown in the list and the homonym hint (VAO-8 line). */
+data class GroupedRow(val row: EntityRow, val title: String, val hint: String?)
+
+/** A header "[label] · N" and its rows; [key] is "device:<id>", "nodevice" or "domain:<domain>". */
+data class EntityGroup(val key: String, val label: String, val rows: List<GroupedRow>)
+
+private const val NO_DEVICE_KEY = "nodevice"
+private const val NAME_SEPARATORS = "-_:·/–—"
+
+private fun isNameSeparator(ch: Char): Boolean = ch.isWhitespace() || ch in NAME_SEPARATORS
+
+/**
+ * V3.4 (VAO-6): [name] without [device] at its start (accents and case ignored) when a space or a separator follows,
+ * first letter in capital ("Caméra garage Mouvement" → "Mouvement"); the full name when it does not start so, or
+ * when nothing would remain.
+ */
+fun shortName(name: String, device: String): String {
+    val d = fold(device.trim())
+    if (d.isEmpty()) return name
+    for (k in 1..name.length) {
+        val head = fold(name.substring(0, k))
+        if (head.length > d.length) break
+        if (head != d) continue
+        val rest = name.substring(k)
+        if (rest.isEmpty() || !isNameSeparator(rest[0])) return name
+        val short = rest.trimStart(::isNameSeparator)
+        return if (short.isEmpty()) name else short.replaceFirstChar { it.titlecase(Locale.FRENCH) }
     }
-    return result
+    return name
 }
+
+private fun deviceOf(e: Entity): Pair<String, String>? {
+    val id = e.deviceId ?: return null
+    val name = e.deviceName?.takeIf { it.isNotBlank() } ?: return null
+    return id to name
+}
+
+private fun sortedRows(rows: List<GroupedRow>): List<GroupedRow> =
+    rows.sortedWith(compareBy<GroupedRow> { fold(it.title) }.thenBy { it.row.entity.entityId })
+
+/**
+ * V3.4 (VAO-6): groups by Home Assistant device when [devicesKnown] (alphabetical, accents and case ignored, then
+ * device id; entities without device in "[noDeviceLabel]", last), rows by short name, homonyms within each group.
+ * Otherwise the V3.3 groups by type: displayed label then domain, full names, homonyms over the whole list.
+ */
+fun groupRows(rows: List<EntityRow>, devicesKnown: Boolean, noDeviceLabel: String = "Sans appareil"): List<EntityGroup> {
+    if (!devicesKnown) {
+        val hints = homonymHints(rows.map { it.entity })
+        val byDomain = rows.groupBy { it.entity.domain }
+        return byDomain.keys.sortedWith(compareBy<String> { fold(domainLabel(it)) }.thenBy { it }).map { domain ->
+            val list = byDomain.getValue(domain).map { GroupedRow(it, displayName(it.entity), hints[it.entity.entityId]) }
+            EntityGroup("domain:$domain", domainLabel(domain), sortedRows(list))
+        }
+    }
+    val byDevice = rows.groupBy { deviceOf(it.entity) }
+    fun group(key: String, label: String, list: List<EntityRow>, device: String?): EntityGroup {
+        val titles = list.associate { it.entity.entityId to (device?.let { d -> shortName(displayName(it.entity), d) } ?: displayName(it.entity)) }
+        val hints = homonymHints(list.map { it.entity }) { titles.getValue(it.entityId) }
+        return EntityGroup(key, label, sortedRows(list.map { GroupedRow(it, titles.getValue(it.entity.entityId), hints[it.entity.entityId]) }))
+    }
+    val devices = byDevice.keys.filterNotNull()
+        .sortedWith(compareBy<Pair<String, String>> { fold(it.second) }.thenBy { it.first })
+        .map { (id, name) -> group("device:$id", name, byDevice.getValue(id to name), name) }
+    val none = byDevice[null]?.let { listOf(group(NO_DEVICE_KEY, noDeviceLabel, it, null)) }.orEmpty()
+    return devices + none
+}
+
+/** The groups with only the rows whose entity id is in [kept]; a group left empty is dropped. */
+fun filterGroups(groups: List<EntityGroup>, kept: Set<String>): List<EntityGroup> =
+    groups.mapNotNull { g ->
+        val rows = g.rows.filter { it.row.entity.entityId in kept }
+        if (rows.isEmpty()) null else g.copy(rows = rows)
+    }
 
 /** "Indisponible depuis 3 h" for a down entity (since its last change), else the usual state. */
 fun rowStateText(r: EntityRow, now: Instant, formatDuration: (Long) -> String): String {

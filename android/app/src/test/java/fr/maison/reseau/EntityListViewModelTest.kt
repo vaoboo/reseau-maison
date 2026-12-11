@@ -48,6 +48,16 @@ class EntityListViewModelTest {
     private fun vm() = EntityListViewModel(AgentApi(server.url("/").toString(), "secret"))
 
     @Test
+    fun data_carries_devices_known_false_for_an_old_agent_and_true_when_sent() = runTest {
+        val vm = vm()
+        vm.loadForOpening(1).join()
+        assertEquals(false, (vm.state.value as EntityListState.Data).devicesKnown)
+        entitiesResponse = { MockResponse().setBody(body.replace("{\"entities\"", "{\"devices_known\":true,\"entities\"")) }
+        vm.loadForOpening(2).join()
+        assertEquals(true, (vm.state.value as EntityListState.Data).devicesKnown)
+    }
+
+    @Test
     fun loadForOpening_loads_both_calls_once_per_opening_and_merges_availability() = runTest {
         val vm = vm()
         assertEquals(EntityListState.Loading, vm.state.value)
@@ -88,10 +98,24 @@ class EntityListViewModelTest {
         vm.loadForOpening(1).join()
         assertEquals(EntityListState.Unreachable, vm.state.value)
         entitiesResponse = { MockResponse().setBody(body) }
-        vm.setFilter(EntityFilter.Unavailable)
+        vm.setFilter(EntityFilter(Availability.Available, "light"))
         vm.loadForOpening(2).join()
         assertTrue(vm.state.value is EntityListState.Data)
-        assertEquals(EntityFilter.All, vm.filter.value)
+        // V3.4 (VAO-6): every opening starts on "Indisponibles", without type.
+        assertEquals(EntityFilter.Unavailable, vm.filter.value)
+    }
+
+    @Test
+    fun the_list_starts_on_unavailable_and_back_from_detail_keeps_chips_and_search() = runTest {
+        val vm = vm()
+        assertEquals(EntityFilter.Unavailable, vm.filter.value)
+        vm.loadForOpening(1).join()
+        assertEquals(OPENING_FILTER, vm.filter.value)
+        vm.setFilter(EntityFilter(Availability.Available, "light"))
+        vm.setQuery("lampe")
+        vm.loadForOpening(1).join()  // back from Detail, rotation: same opening
+        assertEquals(EntityFilter(Availability.Available, "light"), vm.filter.value)
+        assertEquals("lampe", vm.query.value)
     }
 
     @Test
@@ -130,8 +154,8 @@ class EntityListViewModelTest {
     fun query_and_filter_are_kept_and_combine() {
         val vm = vm()
         vm.setQuery("abc")
-        vm.setFilter(EntityFilter.Domain("light"))
+        vm.setFilter(EntityFilter(type = "light"))
         assertEquals("abc", vm.query.value)
-        assertEquals(EntityFilter.Domain("light"), vm.filter.value)
+        assertEquals(EntityFilter(type = "light"), vm.filter.value)
     }
 }

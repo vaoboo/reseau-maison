@@ -39,10 +39,17 @@ data class Entity(
     val unit: String?,
     @SerialName("last_changed") val lastChanged: String,
     val attributes: JsonObject,
+    /** V3.4 (VAO-11): Home Assistant device of the entity; null without device or from an older agent. */
+    @SerialName("device_id") val deviceId: String? = null,
+    @SerialName("device_name") val deviceName: String? = null,
 )
 
+/** /entities: [devicesKnown] is false when the agent could not read the devices, or is older than VAO-11. */
 @Serializable
-private data class EntitiesResponse(val entities: List<Entity>)
+data class EntitiesResponse(
+    val entities: List<Entity>,
+    @SerialName("devices_known") val devicesKnown: Boolean = false,
+)
 
 /** Answer of [AgentApi.probeStatus]: HTTP [code], and [validBody] when it parses as a /status response. */
 data class StatusProbe(val code: Int, val validBody: Boolean)
@@ -96,13 +103,13 @@ class AgentApi(
         Request.Builder().url(url).header("Authorization", "Bearer $token").build()
 
     /** Longer timeouts than status(): the agent itself waits up to 10 s for Home Assistant. */
-    suspend fun entities(): ApiResult<List<Entity>> {
+    suspend fun entities(): ApiResult<EntitiesResponse> {
         val slowClient = client.newBuilder()
             .readTimeout(ENTITIES_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .callTimeout(ENTITIES_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .build()
         return when (val r = get("/entities", EntitiesResponse.serializer(), slowClient, unavailableOn503 = true)) {
-            is ApiResult.Ok -> ApiResult.Ok(r.value.entities)
+            is ApiResult.Ok -> r
             ApiResult.Unauthorized -> ApiResult.Unauthorized
             ApiResult.Unreachable, ApiResult.NotFound -> ApiResult.Unreachable
             ApiResult.HaUnavailable -> ApiResult.HaUnavailable

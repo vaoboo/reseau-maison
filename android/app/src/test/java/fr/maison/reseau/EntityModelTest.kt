@@ -105,10 +105,10 @@ class EntityModelTest {
         val r = rows()
         val ids = filterRows(r, EntityFilter.Unavailable, "").map { it.entity.entityId }
         assertEquals(listOf("switch.prise", "switch.tv"), ids)
-        assertEquals(ids.size, unavailableCount(r))
+        assertEquals(ids.size, availabilityCounts(r, null).unavailable)
         val unknown = mergeAvailability(listOf(e("sensor.u", state = "unknown")), emptyList())
         assertEquals(0, filterRows(unknown, EntityFilter.Unavailable, "").size)
-        assertEquals(0, unavailableCount(unknown))
+        assertEquals(0, availabilityCounts(unknown, null).unavailable)
     }
 
     @Test
@@ -135,24 +135,22 @@ class EntityModelTest {
         val r = rows()
         assertEquals(
             listOf("light.chambre"),
-            filterRows(r, EntityFilter.Domain("light"), "CHAM").map { it.entity.entityId },
+            filterRows(r, EntityFilter(type = "light"), "CHAM").map { it.entity.entityId },
         )
         assertEquals(
             listOf("switch.prise"),
-            filterRows(r, EntityFilter.Domain("switch"), "switch.pri").map { it.entity.entityId },
+            filterRows(r, EntityFilter(type = "switch"), "switch.pri").map { it.entity.entityId },
         )
-        assertEquals(1, filterRows(r, EntityFilter.Domain("sensor"), "").size)
+        assertEquals(1, filterRows(r, EntityFilter(type = "sensor"), "").size)
     }
 
     @Test
     fun groups_use_french_labels_with_counts_and_sorted_names() {
-        val g = groupRowsByDomain(rows())
-        assertEquals(
-            listOf("Lumières · 2", "Capteurs · 1", "Prises · 2"),
-            g.entries.sortedBy { listOf("light", "sensor", "switch").indexOf(it.key) }
-                .map { "${domainLabel(it.key)} · ${it.value.size}" },
-        )
-        assertEquals(listOf("light.chambre", "light.salon"), g.getValue("light").map { it.entity.entityId })
+        val g = groupRows(rows(), devicesKnown = false)
+        assertEquals(listOf("Capteurs · 1", "Lumières · 2", "Prises · 2"), g.map { "${it.label} · ${it.rows.size}" })
+        val lights = g.single { it.label == "Lumières" }.rows
+        assertEquals(listOf("light.chambre", "light.salon"), lights.map { it.row.entity.entityId })
+        assertEquals(listOf("Chambre", "Salon"), lights.map { it.title })
         assertEquals("custom_domain", domainLabel("custom_domain"))
     }
 
@@ -179,7 +177,7 @@ class EntityModelTest {
         )
         assertEquals(
             listOf("alarm_control_panel", "automation", "custom_domain", "light", "switch", "ai_task"),
-            groupRowsByDomain(r).keys.toList(),
+            groupRows(r, devicesKnown = false).map { it.key.removePrefix("domain:") },
         )
     }
 
@@ -252,19 +250,98 @@ class EntityModelTest {
     }
 
     @Test
-    fun domain_chips_list_frequent_domains_with_french_labels_and_group_the_rest_in_autres() {
-        val chips = domainChips(rows())
-        assertEquals(listOf("Lumières", "Prises", "Capteurs"), chips.map { it.label })
+    fun type_chips_without_priority_types_list_the_three_most_frequent_then_autres() {
+        assertEquals(listOf("Lumières", "Prises", "Capteurs"), typeChips(rows()).map { it.label })
         val many = mergeAvailability(
             listOf("a", "b", "c", "d", "light", "light", "x").mapIndexed { i, d -> e("$d.$i") },
             emptyList(),
         )
-        val c = domainChips(many)
+        val c = typeChips(many)
+        assertEquals(listOf("light", "a", "b", OTHERS_DOMAIN), c.map { it.type })
         assertEquals("Autres", c.last().label)
+        assertEquals(listOf("c.2", "d.3", "x.6"), filterRows(many, EntityFilter(type = OTHERS_DOMAIN), "").map { it.entity.entityId })
+    }
+
+    private fun typed() = mergeAvailability(
+        listOf(
+            e("sensor.1"), e("sensor.2"), e("sensor.3"), e("sensor.4", state = "unavailable"), e("sensor.5"),
+            e("light.1"), e("light.2"), e("light.3"),
+            e("switch.1"), e("switch.2"),
+            e("climate.1"), e("update.1", state = "unavailable"),
+            e("cover.garage", state = "unavailable"), e("cover.salon"),
+            e("binary_sensor.motion"),
+            e("button.restart"), e("input_button.ring", state = "unavailable"),
+        ),
+        emptyList(),
+    )
+
+    @Test
+    fun type_chips_put_buttons_covers_and_detectors_first_then_three_frequent_types_then_autres() {
+        val c = typeChips(typed())
+        assertEquals(listOf("Boutons", "Volets", "Détecteurs", "Capteurs", "Lumières", "Prises", "Autres"), c.map { it.label })
+        assertEquals(listOf(BUTTONS_TYPE, "cover", "binary_sensor", "sensor", "light", "switch", OTHERS_DOMAIN), c.map { it.type })
+    }
+
+    @Test
+    fun priority_chips_appear_only_when_such_entities_exist() {
+        val onlyInputButton = mergeAvailability(listOf(e("input_button.a"), e("light.b")), emptyList())
+        assertEquals(listOf("Boutons", "Lumières"), typeChips(onlyInputButton).map { it.label })
+        val noPriority = mergeAvailability(listOf(e("light.a"), e("sensor.b")), emptyList())
+        assertEquals(listOf("Lumières", "Capteurs"), typeChips(noPriority).map { it.label })
+    }
+
+    @Test
+    fun buttons_cover_button_and_input_button_and_autres_covers_the_types_without_chip() {
+        val r = typed()
         assertEquals(
-            many.size - c.dropLast(1).sumOf { it.count },
-            filterRows(many, EntityFilter.Domain(c.last().domain), "").size,
+            listOf("button.restart", "input_button.ring"),
+            filterRows(r, EntityFilter(type = BUTTONS_TYPE), "").map { it.entity.entityId },
         )
+        assertEquals(
+            listOf("climate.1", "update.1"),
+            filterRows(r, EntityFilter(type = OTHERS_DOMAIN), "").map { it.entity.entityId },
+        )
+    }
+
+    @Test
+    fun availability_and_type_combine() {
+        val r = typed()
+        assertEquals(
+            listOf("cover.garage"),
+            filterRows(r, EntityFilter(Availability.Unavailable, "cover"), "").map { it.entity.entityId },
+        )
+        assertEquals(
+            listOf("cover.salon"),
+            filterRows(r, EntityFilter(Availability.Available, "cover"), "").map { it.entity.entityId },
+        )
+        assertEquals(
+            listOf("sensor.4", "update.1", "cover.garage", "input_button.ring"),
+            filterRows(r, EntityFilter.Unavailable, "").map { it.entity.entityId },
+        )
+        assertEquals(13, filterRows(r, EntityFilter(Availability.Available), "").size)
+        assertEquals(r.size, filterRows(r, EntityFilter.All, "").size)
+    }
+
+    @Test
+    fun counts_follow_the_type_chip_and_not_the_search() {
+        val r = typed()
+        assertEquals(AvailabilityCounts(unavailable = 4, available = 13), availabilityCounts(r, null))
+        assertEquals(AvailabilityCounts(unavailable = 1, available = 1), availabilityCounts(r, "cover"))
+        assertEquals(AvailabilityCounts(unavailable = 1, available = 1), availabilityCounts(r, BUTTONS_TYPE))
+        assertEquals(AvailabilityCounts(unavailable = 1, available = 1), availabilityCounts(r, OTHERS_DOMAIN))
+    }
+
+    @Test
+    fun tapping_a_checked_chip_unchecks_it_and_toutes_clears_both_families() {
+        val f = EntityFilter.All.toggleAvailability(Availability.Unavailable).toggleType("cover")
+        assertEquals(EntityFilter(Availability.Unavailable, "cover"), f)
+        assertEquals(EntityFilter(Availability.Available, "cover"), f.toggleAvailability(Availability.Available))
+        assertEquals(EntityFilter(Availability.All, "cover"), f.toggleAvailability(Availability.Unavailable))
+        assertEquals(EntityFilter(Availability.Unavailable, null), f.toggleType("cover"))
+        assertEquals(EntityFilter(Availability.Unavailable, "light"), f.toggleType("light"))
+        assertTrue(EntityFilter.All.isAll)
+        assertTrue(!f.isAll)
+        assertEquals(EntityFilter(), EntityFilter.All)
     }
 
     @Test
@@ -305,5 +382,107 @@ class EntityModelTest {
             homonymHints(list),
         )
         assertEquals(emptyMap<String, String>(), homonymHints(listOf(e("light.a", "A"), e("light.b", "B"))))
+    }
+
+    // V3.4 (VAO-6): groups by Home Assistant device, short names, type fallback.
+    private fun d(id: String, name: String?, deviceId: String?, deviceName: String?, state: String = "on") =
+        Entity(id, id.substringBefore('.'), state, name, null, "2026-12-10T08:00:00+00:00", JsonObject(emptyMap()), deviceId, deviceName)
+
+    private fun deviceRows() = mergeAvailability(
+        listOf(
+            d("sensor.prise_power", "Prise bureau Puissance", "d2", "prise bureau"),
+            d("binary_sensor.cam_motion", "Caméra garage Mouvement", "d1", "Caméra garage"),
+            d("sun.sun", "Soleil", null, null),
+            d("switch.prise", "Prise bureau", "d2", "prise bureau", state = "unavailable"),
+            d("light.abat_jour", "Abat-jour", "d4", "Caméra garage"),
+            d("button.cam_pan", "Caméra garage Pan left", "d1", "Caméra garage"),
+            d("light.eclairage_salon", "Éclairage salon", "d3", "Éclairage"),
+            d("zone.home", "Maison", null, null),
+        ),
+        emptyList(),
+    )
+
+    @Test
+    fun short_name_drops_the_device_name_at_the_start() {
+        assertEquals("Mouvement", shortName("Caméra garage Mouvement", "Caméra garage"))
+        assertEquals("Pan left", shortName("camera GARAGE pan left", "Caméra garage"))
+        assertEquals("Consommation", shortName("Prise bureau - Consommation", "Prise bureau"))
+        assertEquals("État", shortName("Prise bureau: état", "Prise bureau"))
+        assertEquals("Salon", shortName("Éclairage_salon", "eclairage"))
+    }
+
+    @Test
+    fun short_name_keeps_the_full_name_otherwise() {
+        assertEquals("Caméra garage", shortName("Caméra garage", "Caméra garage"))
+        assertEquals("Caméra garage -", shortName("Caméra garage -", "Caméra garage"))
+        assertEquals("Caméra garagex", shortName("Caméra garagex", "Caméra garage"))
+        assertEquals("Porte entrée", shortName("Porte entrée", "Caméra garage"))
+        assertEquals("Porte", shortName("Porte", ""))
+    }
+
+    @Test
+    fun groups_follow_devices_alphabetically_then_id_with_sans_appareil_last() {
+        val g = groupRows(deviceRows(), devicesKnown = true, noDeviceLabel = "Sans appareil")
+        assertEquals(
+            listOf("Caméra garage · 2", "Caméra garage · 1", "Éclairage · 1", "prise bureau · 2", "Sans appareil · 2"),
+            g.map { "${it.label} · ${it.rows.size}" },
+        )
+        assertEquals(listOf("device:d1", "device:d4", "device:d3", "device:d2"), g.dropLast(1).map { it.key })
+        assertEquals(listOf("Mouvement", "Pan left"), g[0].rows.map { it.title })
+        assertEquals(listOf("Abat-jour"), g[1].rows.map { it.title })
+        assertEquals(listOf("Salon"), g[2].rows.map { it.title })
+        assertEquals(listOf("Prise bureau", "Puissance"), g[3].rows.map { it.title })
+        assertEquals(listOf("Maison", "Soleil"), g[4].rows.map { it.title })
+    }
+
+    @Test
+    fun homonyms_are_computed_on_the_short_name_within_each_group() {
+        val r = mergeAvailability(
+            listOf(
+                d("button.cam_salon_tilt_down", "Caméra Tilt down", "c1", "Caméra"),
+                d("button.cam_bureau_tilt_down", "Tilt down", "c1", "Caméra"),
+                d("binary_sensor.garage_motion", "Garage Mouvement", "g", "Garage"),
+                d("binary_sensor.salon_motion", "Salon Mouvement", "s", "Salon"),
+            ),
+            emptyList(),
+        )
+        val rows = groupRows(r, devicesKnown = true).flatMap { it.rows }.associate { it.row.entity.entityId to it.hint }
+        assertEquals("cam_salon_tilt_down", rows["button.cam_salon_tilt_down"])
+        assertEquals("cam_bureau_tilt_down", rows["button.cam_bureau_tilt_down"])
+        // Same short name in two devices: no hint, the group header tells them apart.
+        assertEquals(null, rows["binary_sensor.garage_motion"])
+        assertEquals(null, rows["binary_sensor.salon_motion"])
+    }
+
+    @Test
+    fun devices_unknown_falls_back_to_type_groups_with_full_names() {
+        val g = groupRows(deviceRows(), devicesKnown = false)
+        assertTrue(g.all { it.key.startsWith("domain:") })
+        assertEquals(listOf("Boutons", "Capteurs", "Détecteurs", "Lumières", "Prises", "Soleil", "Zones"), g.map { it.label })
+        assertEquals("Caméra garage Mouvement", g[2].rows.single().title)
+    }
+
+    @Test
+    fun filtered_groups_keep_matching_rows_and_drop_empty_groups() {
+        val r = deviceRows()
+        val g = groupRows(r, devicesKnown = true, noDeviceLabel = "Sans appareil")
+        val kept = filterRows(r, EntityFilter.Unavailable, "").map { it.entity.entityId }.toSet()
+        val f = filterGroups(g, kept)
+        assertEquals(listOf("prise bureau · 1"), f.map { "${it.label} · ${it.rows.size}" })
+        assertEquals(emptyList<EntityGroup>(), filterGroups(g, emptySet()))
+    }
+
+    @Test
+    fun opening_filter_is_unavailable_without_type() {
+        assertEquals(EntityFilter(Availability.Unavailable, null), OPENING_FILTER)
+    }
+
+    @Test
+    fun empty_list_says_no_unavailable_entity_only_on_unavailable_without_search() {
+        assertEquals(EmptyMessage.NoUnavailable, emptyListMessage(EntityFilter.Unavailable, ""))
+        assertEquals(EmptyMessage.NoUnavailable, emptyListMessage(EntityFilter(Availability.Unavailable, "cover"), "  "))
+        assertEquals(EmptyMessage.NoMatch, emptyListMessage(EntityFilter.Unavailable, "lampe"))
+        assertEquals(EmptyMessage.NoMatch, emptyListMessage(EntityFilter.All, ""))
+        assertEquals(EmptyMessage.NoMatch, emptyListMessage(EntityFilter(Availability.Available), ""))
     }
 }

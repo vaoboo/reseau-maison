@@ -59,8 +59,8 @@ fun isListDetail(layout: AppLayout, screen: Screen, detailFrom: Screen): Boolean
 fun paneSelection(layout: AppLayout, screen: Screen, detailFrom: Screen, selectedId: String?): String? =
     if (isListDetail(layout, screen, detailFrom)) selectedId else null
 
-/** Width of the list pane beside the detail (Expanded). */
-const val LIST_PANE_WIDTH_DP = 380
+/** Width of the list pane beside the detail (Expanded): 420 dp since V3.4 (VAO-8), 380 dp in V3.3. */
+const val LIST_PANE_WIDTH_DP = 420
 
 /**
  * Maximum width of the bottom panels (days, Tapo, Freebox offer): not stretched over the tablet in landscape.

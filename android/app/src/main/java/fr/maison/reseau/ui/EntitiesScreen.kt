@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -44,29 +46,39 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.maison.reseau.Entity
 import fr.maison.reseau.EntityFilter
+import fr.maison.reseau.OPENING_FILTER
 import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
 import fr.maison.reseau.EntityRow
 import fr.maison.reseau.R
+import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.deviceClass
 import fr.maison.reseau.displayName
 import fr.maison.reseau.isGreyOff
 import fr.maison.reseau.searchIndex
-import fr.maison.reseau.domainChips
-import fr.maison.reseau.domainLabel
+import fr.maison.reseau.typeChips
+import fr.maison.reseau.TypeChip
+import fr.maison.reseau.AvailabilityCounts
+import fr.maison.reseau.EmptyMessage
+import fr.maison.reseau.emptyListMessage
+import fr.maison.reseau.Availability
+import fr.maison.reseau.toggleAvailability
+import fr.maison.reseau.toggleType
 import fr.maison.reseau.filterRows
-import fr.maison.reseau.groupRowsByDomain
+import fr.maison.reseau.groupRows
+import fr.maison.reseau.filterGroups
 import fr.maison.reseau.isUnavailable
 import kotlinx.coroutines.launch
 import fr.maison.reseau.rowStateText
-import fr.maison.reseau.unavailableCount
-import fr.maison.reseau.homonymHints
+import fr.maison.reseau.availabilityCounts
 import java.time.Instant
+import kotlinx.serialization.json.JsonObject
 
 private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color) =
     TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, color = color)
@@ -91,7 +103,7 @@ private fun entityIcon(e: Entity): ImageVector = when (entityIconKind(e.domain, 
     EntityIconKind.Dot -> AppIcons.Dot
 }
 
-/** Entities tab: search, filter chips and the entities grouped by type. */
+/** Entities tab: search, combined filter chips and the entities grouped by device (by type with an older agent). */
 @Composable
 fun EntitiesScreen(
     viewModel: EntityListViewModel,
@@ -99,7 +111,7 @@ fun EntitiesScreen(
     listState: LazyListState,
     onOpenEntity: (Entity) -> Unit,
     onOpenSettings: () -> Unit,
-    filterOnOpening: EntityFilter = EntityFilter.All,
+    filterOnOpening: EntityFilter = OPENING_FILTER,
     selectedId: String? = null,
 ) {
     val c = LocalAppColors.current
@@ -120,7 +132,7 @@ fun EntitiesScreen(
             }
             EntityListState.HaUnavailable -> Failure(stringResource(R.string.main_ha_unavailable)) { viewModel.retry() }
             EntityListState.Unreachable -> Failure(stringResource(R.string.main_banner_unreachable)) { viewModel.retry() }
-            is EntityListState.Data -> DataContent(s.rows, query, filter, viewModel, listState, onOpenEntity, selectedId)
+            is EntityListState.Data -> DataContent(s.rows, s.devicesKnown, query, filter, viewModel, listState, onOpenEntity, selectedId)
         }
     }
 }
@@ -139,6 +151,7 @@ private fun Failure(text: String, onRetry: () -> Unit) {
 @Composable
 private fun DataContent(
     rows: List<EntityRow>,
+    devicesKnown: Boolean,
     query: String,
     filter: EntityFilter,
     viewModel: EntityListViewModel,
@@ -147,58 +160,96 @@ private fun DataContent(
     selectedId: String?,
 ) {
     val c = LocalAppColors.current
-    val chips = remember(rows) { domainChips(rows) }
-    val unavailable = remember(rows) { unavailableCount(rows) }
+    val chips = remember(rows) { typeChips(rows) }
+    val counts = remember(rows, filter.type) { availabilityCounts(rows, filter.type, chips) }
     val index = remember(rows) { searchIndex(rows) }
-    val hints = remember(rows) { homonymHints(rows.map { it.entity }) }
+    val noDevice = stringResource(R.string.entities_no_device)
+    // V3.4 (VAO-6): groups by Home Assistant device (short names), or by type with an older agent.
+    val allGroups = remember(rows, devicesKnown, noDevice) { groupRows(rows, devicesKnown, noDevice) }
     // Back to the top on a user change only: a LaunchedEffect(filter, query) would also fire on return from Detail.
     val scope = rememberCoroutineScope()
     val toTop = { scope.launch { listState.scrollToItem(0) } }
-    val setFilter = { f: EntityFilter -> viewModel.setFilter(f); toTop() }
+    val setFilter = { f: EntityFilter -> viewModel.setFilter(f); toTop(); Unit }
     SearchField(query, stringResource(R.string.entities_search, rows.size)) { viewModel.setQuery(it); toTop() }
-    Row(
-        Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        FilterChip(stringResource(R.string.entities_chip_all), filter == EntityFilter.All, { setFilter(EntityFilter.All) })
-        FilterChip(
-            stringResource(R.string.entities_chip_unavailable, unavailable),
-            filter == EntityFilter.Unavailable,
-            { setFilter(EntityFilter.Unavailable) },
-            leadingIcon = AppIcons.Warning,
-            leadingTint = c.error,
-        )
-        chips.forEach { chip ->
-            FilterChip(chip.label, filter == EntityFilter.Domain(chip.domain), { setFilter(EntityFilter.Domain(chip.domain)) })
-        }
+    ChipsRow(filter, chips, counts, setFilter)
+    val groups = remember(allGroups, filter, query) {
+        filterGroups(allGroups, filterRows(rows, filter, query, index, chips).mapTo(HashSet()) { it.entity.entityId })
     }
-    val groups = remember(rows, filter, query) { groupRowsByDomain(filterRows(rows, filter, query, index)) }
     if (groups.isEmpty()) {
-        Message(stringResource(R.string.entities_empty))
+        // V3.4 (VAO-6): the chip stays checked; the message says why the list is empty.
+        Message(
+            when (emptyListMessage(filter, query)) {
+                EmptyMessage.NoUnavailable -> stringResource(R.string.entities_empty_unavailable)
+                EmptyMessage.NoMatch -> stringResource(R.string.entities_empty)
+            },
+        )
         return
     }
     val now = remember(rows) { Instant.now() }
     LazyColumn(Modifier.fillMaxSize(), state = listState) {
-        groups.forEach { (domain, list) ->
-            item(key = "group:$domain") {
-                Text(
-                    stringResource(R.string.entities_group_header, domainLabel(domain), list.size),
-                    Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp).semantics { heading() },
-                    style = style(14, 20, FontWeight.Medium, c.onSurfaceVariant),
-                )
-            }
-            items(list.size, key = { list[it].entity.entityId }) { i ->
+        groups.forEach { group ->
+            val list = group.rows
+            item(key = "group:${group.key}") { GroupHeader(group.label, list.size) }
+            items(list.size, key = { list[it].row.entity.entityId }) { i ->
                 Column(Modifier.padding(horizontal = 16.dp).cardSegment(first = i == 0, last = i == list.size - 1)) {
                     if (i > 0) Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(c.divider))
                     EntityRowItem(
-                        list[i], now, onOpenEntity, hints[list[i].entity.entityId],
-                        selected = list[i].entity.entityId == selectedId,
+                        list[i].row, now, onOpenEntity, list[i].hint,
+                        selected = list[i].row.entity.entityId == selectedId,
+                        title = list[i].title,
                     )
                 }
             }
         }
         item(key = "end") { Box(Modifier.height(16.dp)) }
     }
+}
+
+/**
+ * V3.4 (VAO-6): one scrolling row, two families. Availability: "Toutes", "Indisponibles · N", "Disponibles · M";
+ * a 1 × 24 dp divider (outlineCard, Material outlineVariant); then the type chips. Tapping a checked chip unchecks it.
+ */
+@Composable
+private fun ChipsRow(filter: EntityFilter, chips: List<TypeChip>, counts: AvailabilityCounts, onFilter: (EntityFilter) -> Unit) {
+    val c = LocalAppColors.current
+    Row(
+        Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilterChip(stringResource(R.string.entities_chip_all), filter.isAll, { onFilter(EntityFilter.All) })
+        FilterChip(
+            stringResource(R.string.entities_chip_unavailable, counts.unavailable),
+            filter.availability == Availability.Unavailable,
+            { onFilter(filter.toggleAvailability(Availability.Unavailable)) },
+            leadingIcon = AppIcons.Warning,
+            leadingTint = c.error,
+        )
+        FilterChip(
+            stringResource(R.string.entities_chip_available, counts.available),
+            filter.availability == Availability.Available,
+            { onFilter(filter.toggleAvailability(Availability.Available)) },
+        )
+        if (chips.isNotEmpty()) {
+            Box(Modifier.width(1.dp).height(24.dp).background(c.outlineCard))
+            chips.forEach { chip ->
+                FilterChip(chip.label, filter.type == chip.type, { onFilter(filter.toggleType(chip.type)) })
+            }
+        }
+    }
+}
+
+/** Group header "Caméra garage · 4": a heading on one line, ellipsis at the end (R1). */
+@Composable
+private fun GroupHeader(label: String, count: Int) {
+    val c = LocalAppColors.current
+    Text(
+        stringResource(R.string.entities_group_header, label, count),
+        Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp).semantics { heading() },
+        style = style(14, 20, FontWeight.Medium, c.onSurfaceVariant),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable
@@ -239,33 +290,99 @@ private fun SearchField(query: String, hint: String, onChange: (String) -> Unit)
 }
 
 @Composable
-private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit, hint: String? = null, selected: Boolean = false) {
+private fun EntityRowItem(
+    r: EntityRow,
+    now: Instant,
+    onOpen: (Entity) -> Unit,
+    hint: String? = null,
+    selected: Boolean = false,
+    title: String = displayName(r.entity),
+) {
     val c = LocalAppColors.current
     val down = isUnavailable(r)
     val off = !down && isGreyOff(r.entity)
-    val state = rowStateText(r, now) { formatDuration(it) }
+    val lines = entityRowText(hint, rowStateText(r, now) { formatDuration(it) })
+    // V3.4 (VAO-10): on the selected row (primaryContainer), every text is onPrimaryContainer and the badge has a ring.
+    val inks = entityRowInks(selected, down, r.availabilityPct)
     ListRow(
-        title = displayName(r.entity),
+        title = title,
+        titleColor = inks.title.color(c),
         // V3.3: the entity shown in the detail pane (tablet in landscape) is highlighted and announced selected.
         modifier = if (selected) Modifier.background(c.primaryContainer).semantics { this.selected = true } else Modifier,
         height = 64.dp,
-        // V3.2-22 (G15): two entities with the same name are told apart by the end of their entity_id.
-        subtitle = if (hint != null) "$hint · $state" else state,
-        subtitleMaxLines = if (hint != null) 2 else 1,
-        subtitleColor = if (down) c.onErrorContainer else c.onSurfaceVariant,
+        // V3.2-22 (G15): two entities with the same name are told apart by the end of their entity_id; V3.4
+        // (VAO-8): on its own line, cut in the middle, and the state on two lines at most (the duration stays whole).
+        idLine = lines.idLine,
+        subtitle = lines.state,
+        subtitleMaxLines = lines.stateMaxLines,
+        subtitleColor = inks.state.color(c),
         leading = {
             when {
-                down -> IconBadge(entityIcon(r.entity), tint = c.onErrorContainer, background = c.errorContainer)
-                off -> IconBadge(entityIcon(r.entity), tint = c.onSurfaceVariant, background = c.neutralChip)
-                else -> IconBadge(entityIcon(r.entity))
+                down -> IconBadge(entityIcon(r.entity), tint = c.onErrorContainer, background = c.errorContainer, ring = inks.badgeRing)
+                off -> IconBadge(entityIcon(r.entity), tint = c.onSurfaceVariant, background = c.neutralChip, ring = inks.badgeRing)
+                else -> IconBadge(entityIcon(r.entity), ring = inks.badgeRing)
             }
         },
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
-                Text(formatPct(r.availabilityPct), style = style(14, 20, FontWeight.Medium, pctColor(r.availabilityPct)))
-                Text(stringResource(R.string.entities_availability_period), style = style(12, 16, color = c.onSurfaceVariant))
+                Text(formatPct(r.availabilityPct), style = style(14, 20, FontWeight.Medium, inks.pct.color(c)))
+                Text(stringResource(R.string.entities_availability_period), style = style(12, 16, color = inks.period.color(c)))
             }
         },
         onClick = { onOpen(r.entity) },
     )
 }
+
+// V3.4 (VAO-10, R5): selected rows (available, then unavailable) and an unselected unavailable row, at font scale 1.3
+// in the 420 dp of the tablet list, light and dark.
+@Preview(showBackground = true, fontScale = 1.3f, widthDp = 420)
+@Composable
+private fun EntityRowSelectedPreview() {
+    val now = Instant.parse("2026-12-11T12:00:00Z")
+    fun row(id: String, name: String, state: String, pct: Double, down: Boolean) = EntityRow(
+        Entity(id, id.substringBefore('.'), state, name, null, "2026-12-11T06:23:00Z", JsonObject(emptyMap())), pct, down,
+    )
+    listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
+        AppTheme(mode) {
+            Column(Modifier.background(LocalAppColors.current.surface)) {
+                EntityRowItem(row("light.salon", "Salon", "on", 100.0, false), now, {}, selected = true)
+                EntityRowItem(row("button.mark_calls_read", "Mark calls as read", "unavailable", 0.0, true), now, {}, selected = true)
+                EntityRowItem(row("camera.garage", "IpCam_Garage", "unavailable", 0.0, true), now, {})
+            }
+        }
+    }
+}
+
+// V3.4 (VAO-6, R5): chip row, group header and short-named rows, at font scale 1.0 (S25) and 1.3 (tablet), light and dark.
+@Composable
+private fun EntitiesChipsAndGroupSample() {
+    val now = Instant.parse("2026-12-11T12:00:00Z")
+    fun row(id: String, name: String, state: String, pct: Double, down: Boolean) = EntityRow(
+        Entity(id, id.substringBefore('.'), state, name, null, "2026-12-11T06:23:00Z", JsonObject(emptyMap()), "d1", "Caméra garage"),
+        pct, down,
+    )
+    val chips = listOf(
+        TypeChip("*buttons*", "Boutons"), TypeChip("cover", "Volets"), TypeChip("binary_sensor", "Détecteurs"),
+        TypeChip("sensor", "Capteurs"), TypeChip("*others*", "Autres"),
+    )
+    listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
+        AppTheme(mode) {
+            Column(Modifier.background(LocalAppColors.current.background)) {
+                ChipsRow(EntityFilter(Availability.Unavailable, "cover"), chips, AvailabilityCounts(12, 174)) {}
+                GroupHeader("Caméra garage du fond du jardin, côté portail", 2)
+                Column(Modifier.padding(horizontal = 16.dp).background(LocalAppColors.current.surface)) {
+                    EntityRowItem(row("binary_sensor.cam_motion", "Caméra garage Mouvement", "unavailable", 94.2, true), now, {}, title = "Mouvement")
+                    EntityRowItem(row("button.cam_pan", "Caméra garage Pan left", "unknown", 100.0, false), now, {}, title = "Pan left")
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun EntitiesChipsAndGroupPreview() = EntitiesChipsAndGroupSample()
+
+@Preview(showBackground = true, fontScale = 1.3f, widthDp = 420)
+@Composable
+private fun EntitiesChipsAndGroupLargeFontPreview() = EntitiesChipsAndGroupSample()

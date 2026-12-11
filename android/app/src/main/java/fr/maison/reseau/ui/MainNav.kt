@@ -51,14 +51,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.maison.reseau.AgentApi
 import fr.maison.reseau.EntityDetailViewModel
-import fr.maison.reseau.EntityFilter
 import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
 import fr.maison.reseau.MainViewModel
@@ -66,12 +69,18 @@ import fr.maison.reseau.OfferPrefs
 import fr.maison.reseau.R
 import fr.maison.reseau.SettingsStore
 import fr.maison.reseau.StatsViewModel
+import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.ThemePrefs
 import fr.maison.reseau.displayName
 import fr.maison.reseau.isUnavailable
 import java.time.Clock
 
 enum class Screen { Home, Stats, Entities, Detail, Settings }
+
+// V3.4, rule R4 (large fonts): navigation labels stay on one line and shrink by themselves from 12 sp to 10 sp.
+const val NAV_LABEL_MAX_SP = 12
+const val NAV_LABEL_MIN_SP = 10
+const val NAV_LABEL_STEP_SP = 1
 
 /**
  * System Back target from [screen]; [settingsFrom] is where Settings was opened from, [detailFrom] where the
@@ -98,8 +107,6 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
     }
     var settingsFrom by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf(Screen.Home) }
     var detailFrom by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf(Screen.Entities) }
-    // Chip shown when the list is opened: "Toutes", or "Indisponibles" from the "Voir tout" link of Statistics.
-    var filterOnOpening by remember { mutableStateOf<EntityFilter>(EntityFilter.All) }
     // Bumped each time the list is opened: it reloads once per opening and survives rotation.
     var entitiesOpening by rememberSaveable { mutableIntStateOf(0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -112,10 +119,10 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
     // V3.3: the width class of the window decides the layout; Compact (the phone) keeps the V3.2 rendering.
     val layout = layoutFor(LocalConfiguration.current.screenWidthDp)
 
-    fun go(target: Screen, filter: EntityFilter = EntityFilter.All) {
+    // V3.4 (VAO-6): every opening of Entities (tab, rail, Home row, "Voir tout") starts on OPENING_FILTER.
+    fun go(target: Screen) {
         if (target == Screen.Stats && screen != Screen.Stats) statsOpening++
         if (target == Screen.Entities && screen != Screen.Entities && screen != Screen.Detail) {
-            filterOnOpening = filter
             entitiesOpening++
         }
         screen = target
@@ -209,7 +216,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     onOpenSettings = ::openSettings,
                                     onOpenEntity = { openDetail(it, Screen.Stats) },
                                     offer = offer,
-                                    onSeeAllUnavailable = { go(Screen.Entities, EntityFilter.Unavailable) },
+                                    onSeeAllUnavailable = { go(Screen.Entities) },
                                     scrollState = statsScroll,
                                 )
                             }
@@ -249,7 +256,6 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                         listState,
                                         onOpenSettings = ::openSettings,
                                         onOpenEntity = { openDetail(it.entityId, Screen.Entities) },
-                                        filterOnOpening = filterOnOpening,
                                         selectedId = paneSelection(layout, screen, detailFrom, selectedId),
                                     )
                                 }
@@ -381,12 +387,38 @@ private fun NavItem(
         ) {
             Icon(icon, null, Modifier.size(24.dp), tint = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant)
         }
+        // V3.4 (R1, R4): one line, never cut in the middle of a word; the size goes down from 12 sp to 10 sp when
+        // the label does not fit (system font 1.3 in bold on the tablet), then an ellipsis as a last resort.
+        // At font scale 1.0 every label fits at 12 sp: the bottom bar of the phone is unchanged.
         Text(
             label,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             color = if (active) colors.onSurface else colors.onSurfaceVariant,
-            fontSize = 12.sp,
+            fontSize = NAV_LABEL_MAX_SP.sp,
             lineHeight = 16.sp,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(NAV_LABEL_MIN_SP.sp, NAV_LABEL_MAX_SP.sp, NAV_LABEL_STEP_SP.sp),
         )
+    }
+}
+
+// V3.4 (R5): rail and bottom bar at font scale 1.3, light and dark; no label is cut in the middle of a word.
+@Preview(showBackground = true, fontScale = 1.3f)
+@Composable
+private fun NavRailLargeFontPreview() = Row {
+    listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
+        AppTheme(mode) { Box(Modifier.height(320.dp)) { AppNavRail(Screen.Stats, onSelect = {}) } }
+    }
+}
+
+@Preview(showBackground = true, fontScale = 1.3f, widthDp = 412)
+@Composable
+private fun BottomBarLargeFontPreview() = Column {
+    listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
+        AppTheme(mode) { AppBottomBar(Screen.Stats, onSelect = {}) }
     }
 }

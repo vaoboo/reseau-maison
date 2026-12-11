@@ -154,7 +154,10 @@ fun StatusChip(level: StatusLevel, text: String, modifier: Modifier = Modifier, 
     }
 }
 
-/** Round icon badge (40 for rows, 36 for outages). */
+/**
+ * Round icon badge (40 for rows, 36 for outages). [ring] (V3.4, VAO-10): a 2 dp `surface` ring inside the disc, total
+ * size unchanged, so that the badge stands out on a `primaryContainer` background (selected entity row); off by default.
+ */
 @Composable
 fun IconBadge(
     icon: ImageVector,
@@ -162,15 +165,24 @@ fun IconBadge(
     size: Dp = 40.dp,
     tint: Color = LocalAppColors.current.primary,
     background: Color = LocalAppColors.current.primaryContainer,
+    ring: Boolean = false,
 ) {
-    Box(modifier.size(size).clip(CircleShape).background(background), contentAlignment = Alignment.Center) {
+    val ringColor = LocalAppColors.current.surface
+    Box(
+        modifier.size(size).clip(CircleShape).background(background)
+            .let { if (ring) it.border(2.dp, ringColor, CircleShape) else it },
+        contentAlignment = Alignment.Center,
+    ) {
         Icon(icon, null, Modifier.size(if (size >= 40.dp) 22.dp else 20.dp), tint = tint)
     }
 }
 
 /**
  * List row (68 components, 64 entities, 56 outages): leading slot, title 16/24, subtitle 14/20, trailing slot.
- * With [titleMaxLines] or [subtitleMaxLines] above 1 (V3.2), [height] becomes a minimum and the row grows.
+ * With [titleMaxLines] or [subtitleMaxLines] above 1 (V3.2), or an [idLine] (V3.4), [height] becomes a minimum and
+ * the row grows. [idLine] (V3.4, VAO-8): an identifier on its own line between the title and the subtitle, one line,
+ * cut in the middle if too long (rule R1: never broken inside the word); null by default, other screens unchanged.
+ * [titleColor] (V3.4, VAO-10): `onSurface` by default; `onPrimaryContainer` on the selected entity row.
  */
 @Composable
 fun ListRow(
@@ -182,12 +194,13 @@ fun ListRow(
     titleMaxLines: Int = 1,
     subtitleMaxLines: Int = 1,
     subtitleColor: Color = LocalAppColors.current.onSurfaceVariant,
+    idLine: String? = null,
+    titleColor: Color = LocalAppColors.current.onSurface,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val c = LocalAppColors.current
-    val grows = titleMaxLines > 1 || subtitleMaxLines > 1
+    val grows = titleMaxLines > 1 || subtitleMaxLines > 1 || idLine != null
     Row(
         modifier.fillMaxWidth().let { if (grows) it.heightIn(min = height) else it.height(height) }
             .let { if (onClick != null) it.clickable(onClick = onClick) else it }
@@ -197,7 +210,10 @@ fun ListRow(
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(title, style = text(16, 24, color = c.onSurface), maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
+            Text(title, style = text(16, 24, color = titleColor), maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
+            if (idLine != null) {
+                Text(idLine, style = text(14, 20, color = subtitleColor), maxLines = 1, softWrap = false, overflow = TextOverflow.MiddleEllipsis)
+            }
             if (subtitle != null) Text(subtitle, style = text(14, 20, color = subtitleColor), maxLines = subtitleMaxLines, overflow = TextOverflow.Ellipsis)
         }
         trailing?.invoke()
@@ -376,10 +392,40 @@ private fun StatusChipPreview() = PreviewBoth {
 @Composable
 private fun IconBadgePreview() = PreviewBoth { IconBadge(AppIcons.Wifi) }
 
+// V3.4 (VAO-10): badges with a ring on the selected row background (available, then unavailable).
+@Preview(showBackground = true)
+@Composable
+private fun IconBadgeRingPreview() = PreviewBoth {
+    val c = LocalAppColors.current
+    Row(Modifier.background(c.primaryContainer).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        IconBadge(AppIcons.Wifi, ring = true)
+        IconBadge(AppIcons.Wifi, tint = c.onErrorContainer, background = c.errorContainer, ring = true)
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun ListRowPreview() = PreviewBoth {
     ListRow("Freebox", subtitle = "42 Mb/s", leading = { IconBadge(AppIcons.Wifi) }, trailing = { StatusChip(StatusLevel.Ok, "En ligne") })
+}
+
+// V3.4 (VAO-8, R5): entity rows at font scale 1.3 in the 380 dp of the V3.3 list: the duration stays whole on two
+// lines at most, the identifier of a homonym keeps its own line, cut in the middle.
+@Preview(showBackground = true, fontScale = 1.3f, widthDp = 380)
+@Composable
+private fun ListRowLargeFontPreview() = PreviewBoth {
+    AppCard {
+        ListRow(
+            "IpCam_Cuisine_C211", height = 64.dp, subtitle = "Indisponible depuis 5 h 37", subtitleMaxLines = 2,
+            subtitleColor = LocalAppColors.current.onErrorContainer,
+            leading = { IconBadge(AppIcons.Wifi) }, trailing = { Text("0,0 %", style = text(14, 20, color = LocalAppColors.current.onSurface)) },
+        )
+        ListRow(
+            "IpCam_Garage", height = 64.dp, idLine = "ipcam_garage_c211_pan_left", subtitle = "Indisponible depuis 5 h 37",
+            subtitleMaxLines = 2, subtitleColor = LocalAppColors.current.onErrorContainer,
+            leading = { IconBadge(AppIcons.Wifi) }, trailing = { Text("0,0 %", style = text(14, 20, color = LocalAppColors.current.onSurface)) },
+        )
+    }
 }
 
 @Preview(showBackground = true)

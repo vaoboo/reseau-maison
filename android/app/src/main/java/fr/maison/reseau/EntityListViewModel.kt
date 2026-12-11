@@ -14,7 +14,8 @@ import kotlinx.coroutines.launch
 
 sealed interface EntityListState {
     data object Loading : EntityListState
-    data class Data(val rows: List<EntityRow>) : EntityListState
+    /** [devicesKnown]: group by Home Assistant device (V3.4, VAO-6), else by type as in V3.3. */
+    data class Data(val rows: List<EntityRow>, val devicesKnown: Boolean = false) : EntityListState
     data object Unreachable : EntityListState
     data object HaUnavailable : EntityListState
     data object Unauthorized : EntityListState
@@ -27,7 +28,7 @@ class EntityListViewModel(private val api: AgentApi) : ViewModel() {
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
-    private val _filter = MutableStateFlow<EntityFilter>(EntityFilter.All)
+    private val _filter = MutableStateFlow(OPENING_FILTER)
     val filter: StateFlow<EntityFilter> = _filter.asStateFlow()
 
     private var job: Job? = null
@@ -45,9 +46,9 @@ class EntityListViewModel(private val api: AgentApi) : ViewModel() {
     /**
      * Loads once per [opening] number: calling again with the same number (recomposition, rotation)
      * keeps the current result (and the search); a new number discards any old result, clears the search,
-     * sets the chip to [filter] ("Toutes" unless opened from "Voir tout") and reloads.
+     * sets the chips to [filter] ("Indisponibles" without type since V3.4, VAO-6) and reloads.
      */
-    fun loadForOpening(opening: Int, filter: EntityFilter = EntityFilter.All): Job {
+    fun loadForOpening(opening: Int, filter: EntityFilter = OPENING_FILTER): Job {
         job?.takeIf { loadedOpening == opening }?.let { return it }
         job?.cancel()
         loadedOpening = opening
@@ -73,7 +74,8 @@ class EntityListViewModel(private val api: AgentApi) : ViewModel() {
         }
         _state.value = when (val r = entities) {
             is ApiResult.Ok -> EntityListState.Data(
-                mergeAvailability(r.value, (stats as? ApiResult.Ok)?.value?.entities.orEmpty()),
+                mergeAvailability(r.value.entities, (stats as? ApiResult.Ok)?.value?.entities.orEmpty()),
+                r.value.devicesKnown,
             )
             ApiResult.Unreachable, ApiResult.NotFound -> EntityListState.Unreachable
             ApiResult.Unauthorized -> EntityListState.Unauthorized
