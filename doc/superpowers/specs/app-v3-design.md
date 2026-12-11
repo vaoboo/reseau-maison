@@ -176,7 +176,7 @@ Les raisons d'une fin de coupure sont affichées en français à la suite de la 
 
 ### Réglages
 
-Écran ouvert depuis Plus d'options → Réglages, sans barre du bas, flèche Retour. Il garde les champs déjà présents dans la v1 (adresse de l'agent, jeton d'accès) et ajoute en premier un bloc « Apparence » : une carte « Thème » (icône lune, la valeur actuelle en sous-titre) avec un sélecteur à trois boutons, Système, Clair, Sombre (hauteur 40, rayon 20, le choix actif porte une coche sur fond primaryContainer). Un appui change le thème immédiatement. Viennent ensuite les cartes « Connexion à l'agent » et « À propos » (version 3.0, lue depuis le paquet installé, jamais écrite en dur). Au premier lancement, sans adresse ni jeton, il n'y a nulle part où revenir : la flèche Retour et le geste Retour sont désactivés. L'écran reprend les cartes, la police et les jetons du thème ; il n'est pas dans la maquette, son aspect suit donc les composants communs. Le jeton reste dans le stockage de l'application, jamais dans le code ni dans l'APK.
+Écran ouvert depuis Plus d'options → Réglages, sans barre du bas, flèche Retour. Il garde les champs déjà présents dans la v1 (adresse de l'agent, jeton d'accès) et ajoute en premier un bloc « Apparence » : une carte « Thème » (icône lune, la valeur actuelle en sous-titre) avec un sélecteur à trois boutons, Système, Clair, Sombre (hauteur 40, rayon 20, le choix actif porte une coche sur fond primaryContainer). Un appui change le thème immédiatement. Viennent ensuite les cartes « Connexion à l'agent » et « À propos » (version 3.1, lue depuis le paquet installé, jamais écrite en dur). Au premier lancement, sans adresse ni jeton, il n'y a nulle part où revenir : la flèche Retour et le geste Retour sont désactivés. L'écran reprend les cartes, la police et les jetons du thème ; il n'est pas dans la maquette, son aspect suit donc les composants communs. Le jeton reste dans le stockage de l'application, jamais dans le code ni dans l'APK.
 
 ### Données lues par l'application
 
@@ -197,8 +197,17 @@ Seuils des couleurs : bon ≥ 99,0 %, attention de 95,0 % à 99,0 %, mauvais < 9
 ### Critères d'acceptation
 
 - Chaque écran, rendu sur un téléphone de 390 dp de large, se superpose à la planche correspondante de la maquette (libellés, ordre, tailles, couleurs).
-- La version de l'application est 3.0 (versionCode 3) ; l'icône est l'icône B, y compris en version monochrome.
+- La version de l'application est 3.1 (versionCode 4) ; l'icône est l'icône B, y compris en version monochrome.
 - Les trois choix de thème fonctionnent, le choix survit à un redémarrage, et les quatre écrans sont lisibles en clair et en sombre.
 - Aucun jeton, aucune adresse privée ni topic ntfy ne figure dans l'APK.
 - Mode lecture seule : aucune commande n'est envoyée à l'agent.
 - Les tests unitaires (formats, seuils, bannière, fusion des entités, géométrie du graphique) passent, et `assembleDebug` compile.
+
+## Changements de la V3.1
+
+Version 3.1 (versionCode 4), corrections des écarts relevés au test complet du 11 décembre 2026 (`doc/superpowers/verification-v3.md`). L'agent, son API, la base et les modèles de données ne changent pas.
+
+- **E1, position perdue au retour du Détail.** L'état de la liste des entités est gardé tant qu'on reste dans Entités ou dans le Détail : le retour du Détail retrouve la même position, la même recherche et la même puce.
+- **E2, position gardée au changement de filtre.** Un changement de puce ou de recherche ramène la liste en haut. Ouvrir l'onglet Entités depuis un autre onglet la montre aussi depuis le haut.
+- **E3, types non traduits.** Les libellés français couvrent les domaines courants de Home Assistant ; un domaine sans libellé garde son nom technique, sans répétition dans le Détail ; les groupes sont rangés par libellé affiché.
+- **E4, `unknown` traité comme une panne.** L'état `unknown` s'affiche « Inconnu » et n'est plus compté comme indisponible, conformément au modèle de données ; une coupure ouverte côté agent reste prioritaire.
