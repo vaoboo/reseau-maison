@@ -233,6 +233,7 @@ private fun OfferSheet(offer: FreeboxOffer, onSelect: (FreeboxOffer) -> Unit, on
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetMaxWidth = SHEET_MAX_WIDTH,
         containerColor = c.surface,
         contentColor = c.onSurface,
     ) {

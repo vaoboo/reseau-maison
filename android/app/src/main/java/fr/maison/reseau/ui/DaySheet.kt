@@ -70,6 +70,7 @@ fun DaySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetMaxWidth = SHEET_MAX_WIDTH,
         containerColor = c.surface,
         contentColor = c.onSurface,
     ) {

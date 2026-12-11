@@ -1,6 +1,7 @@
 package fr.maison.reseau.ui
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.dp
 
 /**
  * Width classes of the window (V3.3, tablet). Compact is the phone (Galaxy S25) and keeps the V3.2 rendering;
@@ -60,3 +61,9 @@ fun paneSelection(layout: AppLayout, screen: Screen, detailFrom: Screen, selecte
 
 /** Width of the list pane beside the detail (Expanded). */
 const val LIST_PANE_WIDTH_DP = 380
+
+/**
+ * Maximum width of the bottom panels (days, Tapo, Freebox offer): not stretched over the tablet in landscape.
+ * Same value as Material's default, stated on purpose; no effect under 640 dp (the phone).
+ */
+val SHEET_MAX_WIDTH = 640.dp

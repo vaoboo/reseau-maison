@@ -73,7 +73,7 @@
 ### V3.3-6 : Réglages et panneaux
 **Durée estimée :** 5 à 10 min
 **Fichiers :** `ui/AdaptiveLayout.kt`, `ui/DaySheet.kt`, `ui/TapoSheet.kt`, `ui/SettingsScreen.kt`, spec.
-- [ ] Réglages centré à 600 dp (déjà par `contentMaxWidthDp`). Panneaux : `sheetMaxWidth = SHEET_MAX_WIDTH` (640 dp) explicite pour les trois `ModalBottomSheet` ; sans effet sous 640 dp (S25). Tests et build ; commit.
+- [x] Réglages centré à 600 dp (déjà par `contentMaxWidthDp`). Panneaux : `sheetMaxWidth = SHEET_MAX_WIDTH` (640 dp) explicite pour les trois `ModalBottomSheet` ; sans effet sous 640 dp (S25). Tests et build ; commit.
 
 ### V3.3-7 : version 3.3 et documents
 **Durée estimée :** 10 à 15 min
