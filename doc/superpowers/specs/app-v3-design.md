@@ -40,6 +40,7 @@ Les couleurs ne sont jamais écrites dans les écrans : chaque écran lit des je
 | onSurfaceVariant | texte secondaire | #444746 | #C4C7C5 |
 | outline | contours (sélecteur, pastilles) | #747775 | #8E918F |
 | primary | accent, courbe | #0B57D0 | #A8C7FA |
+| onPrimary | texte et icône sur primary (boutons pleins) ; ajouté en V3.2 | #FFFFFF | #062E6F |
 | primaryContainer | pastille active, aire du graphique | #D3E3FD | #0842A0 |
 | onPrimaryContainer | texte et icône sur primaryContainer | #041E49 | #D3E3FD |
 | navBar | fond de la barre du bas | #F0F4F9 | #1E1F20 |
@@ -56,6 +57,7 @@ Les couleurs ne sont jamais écrites dans les écrans : chaque écran lit des je
 Règles :
 
 - Le thème sombre applique `darkColorScheme` de Material 3 avec ces valeurs ; la barre d'état et la barre de navigation système prennent la couleur de `background`, et les icônes de la barre d'état s'inversent selon le thème.
+- Le schéma Material (`lightColorScheme` / `darkColorScheme`) reçoit tous les rôles utilisés par les composants standard (menu, boutons, champs, indicateur de rafraîchissement), pris dans ces jetons (V3.2) : `onBackground` = onSurface, `surfaceVariant` = neutralChip, `surfaceContainer`, `surfaceContainerLow`, `surfaceContainerHigh`, `surfaceContainerHighest` = navBar, `outlineVariant` = outlineCard, plus `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, `background`, `surface`, `onSurface`, `onSurfaceVariant`, `outline`, `error`, `errorContainer`, `onErrorContainer`. Aucun rôle ne garde la teinte violette par défaut.
 - Les couleurs dynamiques Material You ne sont pas utilisées : l'application garde sa palette bleu, vert, rouge.
 - Le graphique de vitesse, les bandes de jours et les pastilles lisent uniquement ces jetons, ils changent donc de thème sans code en plus.
 - L'icône de l'application ne change pas avec le thème. Une variante monochrome (icône thématique d'Android 13) est fournie en plus.

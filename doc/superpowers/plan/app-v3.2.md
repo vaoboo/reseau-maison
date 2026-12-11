@@ -59,9 +59,9 @@ Estimations pour l'agent développeur, builds compris. Repère : la V3.1 (4 tâc
 ### V3.2-1 : schéma de couleurs Material complet (6)
 **Durée estimée :** 5 à 10 min
 **Fichiers :** `ui/Theme.kt`, spec.
-- [ ] Ajouter le jeton `onPrimary` à `AppColors` (#FFFFFF clair, #062E6F sombre) et au tableau des jetons de la spec.
-- [ ] Dans `AppTheme`, passer à `lightColorScheme` / `darkColorScheme` : `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, `background`, `onBackground` (= `onSurface`), `surface`, `onSurface`, `surfaceVariant` (= `neutralChip`), `onSurfaceVariant`, `surfaceContainer`, `surfaceContainerLow`, `surfaceContainerHigh`, `surfaceContainerHighest` (= `navBar` pour les quatre), `outline`, `outlineVariant` (= `outlineCard`), `error`, `errorContainer`, `onErrorContainer`. Aucune autre couleur écrite en dur.
-- [ ] Build ; commit `feat(app): V3.2-1 schéma de couleurs Material complet`.
+- [x] Ajouter le jeton `onPrimary` à `AppColors` (#FFFFFF clair, #062E6F sombre) et au tableau des jetons de la spec.
+- [x] Dans `AppTheme`, passer à `lightColorScheme` / `darkColorScheme` : `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, `background`, `onBackground` (= `onSurface`), `surface`, `onSurface`, `surfaceVariant` (= `neutralChip`), `onSurfaceVariant`, `surfaceContainer`, `surfaceContainerLow`, `surfaceContainerHigh`, `surfaceContainerHighest` (= `navBar` pour les quatre), `outline`, `outlineVariant` (= `outlineCard`), `error`, `errorContainer`, `onErrorContainer`. Aucune autre couleur écrite en dur.
+- [x] Build ; commit `feat(app): V3.2-1 schéma de couleurs Material complet`.
 
 ### V3.2-2 : accessibilité TalkBack (5)
 **Durée estimée :** 10 à 15 min

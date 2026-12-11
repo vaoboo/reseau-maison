@@ -1,6 +1,7 @@
 package fr.maison.reseau.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -27,6 +28,7 @@ class AppColors(
     val onSurfaceVariant: Color,
     val outline: Color,
     val primary: Color,
+    val onPrimary: Color,
     val primaryContainer: Color,
     val onPrimaryContainer: Color,
     val navBar: Color,
@@ -50,6 +52,7 @@ val LightColors = AppColors(
     onSurfaceVariant = Color(0xFF444746),
     outline = Color(0xFF747775),
     primary = Color(0xFF0B57D0),
+    onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFD3E3FD),
     onPrimaryContainer = Color(0xFF041E49),
     navBar = Color(0xFFF0F4F9),
@@ -73,6 +76,7 @@ val DarkColors = AppColors(
     onSurfaceVariant = Color(0xFFC4C7C5),
     outline = Color(0xFF8E918F),
     primary = Color(0xFFA8C7FA),
+    onPrimary = Color(0xFF062E6F),
     primaryContainer = Color(0xFF0842A0),
     onPrimaryContainer = Color(0xFFD3E3FD),
     navBar = Color(0xFF1E1F20),
@@ -89,15 +93,34 @@ val DarkColors = AppColors(
 
 val LocalAppColors = staticCompositionLocalOf { LightColors }
 
+/** Every Material role used by stock components comes from the app tokens (no default purple). */
+private fun ColorScheme.from(c: AppColors): ColorScheme = copy(
+    primary = c.primary,
+    onPrimary = c.onPrimary,
+    primaryContainer = c.primaryContainer,
+    onPrimaryContainer = c.onPrimaryContainer,
+    background = c.background,
+    onBackground = c.onSurface,
+    surface = c.surface,
+    onSurface = c.onSurface,
+    surfaceVariant = c.neutralChip,
+    onSurfaceVariant = c.onSurfaceVariant,
+    surfaceContainer = c.navBar,
+    surfaceContainerLow = c.navBar,
+    surfaceContainerHigh = c.navBar,
+    surfaceContainerHighest = c.navBar,
+    outline = c.outline,
+    outlineVariant = c.outlineCard,
+    error = c.error,
+    errorContainer = c.errorContainer,
+    onErrorContainer = c.onErrorContainer,
+)
+
 @Composable
 fun AppTheme(mode: ThemeMode, content: @Composable () -> Unit) {
     val dark = mode == ThemeMode.Dark || (mode == ThemeMode.System && isSystemInDarkTheme())
     val c = if (dark) DarkColors else LightColors
-    val scheme = if (dark) {
-        darkColorScheme(primary = c.primary, primaryContainer = c.primaryContainer, background = c.background, surface = c.surface)
-    } else {
-        lightColorScheme(primary = c.primary, primaryContainer = c.primaryContainer, background = c.background, surface = c.surface)
-    }
+    val scheme = if (dark) darkColorScheme().from(c) else lightColorScheme().from(c)
     val activity = LocalContext.current as? ComponentActivity
     SideEffect {
         // Bars take the background color; status bar icons flip with the theme.
