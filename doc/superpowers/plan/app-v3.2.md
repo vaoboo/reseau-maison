@@ -211,9 +211,9 @@ Actions sur les appareils, test de débit actif, durée depuis le dernier redém
 ### V3.2-19 : légende et textes tronqués (G6, G7)
 **Durée estimée :** 10 à 15 min
 **Fichiers :** `ui/Components.kt` (légende de `DayStrip`), `ui/StatsScreen.kt`, `ui/EntityDetailScreen.kt`, `strings.xml`, spec.
-- [ ] G6 : la légende dessine de vraies petites barres, dans les couleurs et formes des jours (disponible, coupure, sans mesure) ; plus de caractères ▮▄▁.
-- [ ] G7 : « N coupures · la plus longue : X » (À surveiller) et « durée · agent arrêté pendant la coupure » (Dernières coupures) tiennent sur 2 lignes au plus, sans être coupés.
-- [ ] Build ; commit `feat(app): V3.2-19 légende dessinée et textes entiers`.
+- [x] G6 : la légende dessine de vraies petites barres, dans les couleurs et formes des jours (disponible, coupure, sans mesure) ; plus de caractères ▮▄▁.
+- [x] G7 : « N coupures · la plus longue : X » (À surveiller) et « durée · agent arrêté pendant la coupure » (Dernières coupures) tiennent sur 2 lignes au plus, sans être coupés.
+- [x] Build ; commit `feat(app): V3.2-19 légende dessinée et textes entiers`.
 
 ### V3.2-20 : navigation et clavier (G8, G12)
 **Durée estimée :** 10 à 15 min

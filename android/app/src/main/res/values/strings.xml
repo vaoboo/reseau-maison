@@ -89,7 +89,9 @@
     <string name="day_sheet_none">Aucun jour avec coupure</string>
     <string name="stats_chart_too_few">Courbe affichée à partir de %1$d jours mesurés (%2$d j pour l\'instant)</string>
     <string name="day_strip_open">voir les jours avec coupure</string>
-    <string name="day_strip_legend">▮ disponible · ▄ coupure · ▁ sans mesure</string>
+    <string name="day_strip_legend_ok">disponible</string>
+    <string name="day_strip_legend_down">coupure</string>
+    <string name="day_strip_legend_unknown">sans mesure</string>
     <string name="tapo_sheet_no_detail">Détail non fourni par l\'agent</string>
     <string name="entities_search_clear">Effacer la recherche</string>
     <string name="stats_stale_data">Données de %1$s</string>

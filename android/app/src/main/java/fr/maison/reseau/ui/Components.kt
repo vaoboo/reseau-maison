@@ -230,15 +230,33 @@ fun DayStrip(days: Int, down: Set<Int>, modifier: Modifier = Modifier, unknown: 
     }
 }
 
-/** Legend of [DayStrip]: "▮ disponible · ▄ coupure · ▁ sans mesure". */
+/**
+ * Legend of [DayStrip] (V3.2-19): a small bar drawn like the days of the strip (okBar full height, error half
+ * height, outline low bar) before each label: disponible, coupure, sans mesure.
+ */
 @Composable
 fun DayStripLegend(modifier: Modifier = Modifier) {
     val c = LocalAppColors.current
-    Text(
-        androidx.compose.ui.res.stringResource(fr.maison.reseau.R.string.day_strip_legend),
-        modifier,
-        style = text(11, 16, color = c.onSurfaceVariant),
+    val items = listOf(
+        Triple(c.okBar, 12.dp, fr.maison.reseau.R.string.day_strip_legend_ok),
+        Triple(c.error, 6.dp, fr.maison.reseau.R.string.day_strip_legend_down),
+        Triple(c.outline, 2.dp, fr.maison.reseau.R.string.day_strip_legend_unknown),
     )
+    Row(
+        modifier.semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items.forEach { (color, barHeight, label) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Canvas(Modifier.width(5.dp).height(12.dp)) {
+                    val h = barHeight.toPx()
+                    drawRoundRect(color, Offset(0f, size.height - h), Size(size.width, h), CornerRadius(1.dp.toPx()))
+                }
+                Text(androidx.compose.ui.res.stringResource(label), style = text(11, 16, color = c.onSurfaceVariant))
+            }
+        }
+    }
 }
 
 /** Period selector: height 40, radius 20, outline border; the active segment has a check on primaryContainer. */

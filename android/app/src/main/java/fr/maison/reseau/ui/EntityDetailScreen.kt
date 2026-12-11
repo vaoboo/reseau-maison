@@ -219,6 +219,9 @@ private fun OutagesCard(outages: List<OutageItem>, zone: ZoneId, today: LocalDat
                     height = 56.dp,
                     horizontalPadding = 20.dp,
                     subtitle = outageDuration(item.durationS, o.endReason, item.ongoing),
+                    // V3.2-19 (G7): "durée · agent arrêté pendant la coupure" may wrap rather than be cut.
+                    titleMaxLines = 2,
+                    subtitleMaxLines = 2,
                     subtitleColor = if (item.ongoing) c.onErrorContainer else c.onSurfaceVariant,
                     leading = {
                         IconBadge(

@@ -208,6 +208,9 @@ private fun WatchCard(watch: List<EntityStats>, days: Int, onOpenEntity: (String
                     height = 64.dp,
                     horizontalPadding = 20.dp,
                     subtitle = outageNote(e.outageCount, e.longestOutageS),
+                    // V3.2-19 (G7): "N coupures · la plus longue : X" may wrap rather than be cut.
+                    titleMaxLines = 2,
+                    subtitleMaxLines = 2,
                     leading = {
                         if (e.currentlyDown) IconBadge(AppIcons.Warning, tint = c.onErrorContainer, background = c.errorContainer)
                         else IconBadge(AppIcons.Warning, tint = c.onSurfaceVariant, background = c.neutralChip)
