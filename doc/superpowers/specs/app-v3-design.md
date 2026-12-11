@@ -294,3 +294,12 @@ Le manifeste ne verrouille pas l'orientation (le S25 serait touché) ; pour gard
 
 ### Navigation et retour
 L'état de navigation reste celui de la V3.2 (`screen`, `settingsFrom`, `detailFrom`, entité choisie, tous gardés à la rotation). En Expanded, l'état « Détail ouvert depuis Entités » est dessiné en deux panneaux (`isListDetail`) ; le rail met alors en évidence l'onglet Entités. Le retour système applique la même fonction `back` qu'en V3.2 : depuis le détail il revient à Entités, ce qui efface la sélection (liste seule, message « Choisis une entité ») ; un second retour mène à l'Accueil. Une rotation vers le portrait montre l'entité choisie en plein écran ; le retour vers le paysage retrouve les deux panneaux.
+
+### Tâches réalisées (plan V3.3)
+- **V3.3-1** : `layoutFor`, `LocalAppLayout`, largeur max. par écran (`contentMaxWidthDp`).
+- **V3.3-2** : rail de navigation (`usesRail`, `navTab`).
+- **V3.3-3** : Accueil en deux colonnes.
+- **V3.3-4** : Statistiques en deux colonnes, `SpeedChart` à hauteur réglable (96 dp par défaut, 160 dp en Expanded).
+- **V3.3-5** : Entités et Détail côte à côte (`isListDetail`, `paneSelection`), libellé « Choisis une entité ».
+- **V3.3-6** : Réglages à 600 dp, panneaux à 640 dp au plus (`SHEET_MAX_WIDTH`).
+- **V3.3-7** : versionName 3.3, versionCode 6 ; « À propos » affiche 3.3. La vérification sur les deux appareils (V3.3-8) attend l'étiquette `go-déploiement` et sera consignée dans `doc/superpowers/verification-v3.md` (tableau « écran × appareil × thème »).

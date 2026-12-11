@@ -78,8 +78,8 @@
 ### V3.3-7 : version 3.3 et documents
 **Durée estimée :** 10 à 15 min
 **Fichiers :** `app/build.gradle.kts`, spec, ce plan, `CLAUDE.md` (non versionné).
-- [ ] `versionName = "3.3"`, `versionCode = 6`. Spec et plan complétés. `CLAUDE.md` : version 3.3, tablette comme deuxième cible en paysage, `-s <série>` dans les commandes adb et les fonctions de test.
-- [ ] Tests et build ; commit.
+- [x] `versionName = "3.3"`, `versionCode = 6`. Spec et plan complétés. `CLAUDE.md` : version 3.3, tablette comme deuxième cible en paysage, `-s <série>` dans les commandes adb et les fonctions de test.
+- [x] Tests et build ; commit.
 
 ### V3.3-8 : vérification sur appareils
 **Durée estimée :** 30 à 45 min
