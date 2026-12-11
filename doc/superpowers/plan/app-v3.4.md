@@ -133,9 +133,9 @@ Branche `vaoboo/vao-10-entites-tablette-theme-sombre-pourcentage-et`, partie de 
 **Durée estimée :** 20 min
 **Fichiers :** nouveau `ui/EntityRowInks.kt`, nouveau test `ui/EntityRowInksTest.kt`, `ui/Thresholds.kt`.
 **Interface :** `enum class Ink { OnSurface, OnSurfaceVariant, OnPrimaryContainer, OnErrorContainer, Warning, Error }`, `fun Ink.color(c: AppColors): Color`, `fun pctInk(pct: Double?): Ink`, `data class EntityRowInks(val title: Ink, val state: Ink, val pct: Ink, val period: Ink, val badgeRing: Boolean)`, `fun entityRowInks(selected: Boolean, down: Boolean, pct: Double?): EntityRowInks`.
-- [ ] Test d'abord : ligne non choisie identique à la V3.3 (titre `onSurface`, état `onErrorContainer` si indisponible sinon `onSurfaceVariant`, pourcentage selon les seuils, « 60 jours » `onSurfaceVariant`, pas de liseré) ; ligne choisie : les quatre textes en `onPrimaryContainer` et liseré de pastille ; `onPrimaryContainer` sur `primaryContainer` a un contraste d'au moins 4,5 pour 1 en clair et en sombre.
-- [ ] `pctColor` passe par `pctInk` (mêmes seuils, même rendu).
-- [ ] Tests et build ; commit.
+- [x] Test d'abord : ligne non choisie identique à la V3.3 (titre `onSurface`, état `onErrorContainer` si indisponible sinon `onSurfaceVariant`, pourcentage selon les seuils, « 60 jours » `onSurfaceVariant`, pas de liseré) ; ligne choisie : les quatre textes en `onPrimaryContainer` et liseré de pastille ; `onPrimaryContainer` sur `primaryContainer` a un contraste d'au moins 4,5 pour 1 en clair et en sombre.
+- [x] `pctColor` passe par `pctInk` (mêmes seuils, même rendu).
+- [x] Tests et build ; commit.
 
 ### VAO-10-3 : liseré de pastille et couleur du titre
 **Durée estimée :** 15 min

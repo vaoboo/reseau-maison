@@ -24,11 +24,4 @@ object Thresholds {
 
 /** Colour of an availability figure: normal from 99,0 %, `warning` from 95,0 %, `error` below (Statistiques, Entités, « À surveiller »). */
 @Composable
-fun pctColor(pct: Double?): Color {
-    val c = LocalAppColors.current
-    return when (Thresholds.level(pct)) {
-        Thresholds.Level.Warn -> c.warning
-        Thresholds.Level.Bad -> c.error
-        else -> c.onSurface
-    }
-}
+fun pctColor(pct: Double?): Color = pctInk(pct).color(LocalAppColors.current)
