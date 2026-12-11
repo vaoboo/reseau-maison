@@ -25,6 +25,8 @@
     <string name="settings_connection">Connexion à l\'agent</string>
     <string name="settings_about">À propos</string>
     <string name="settings_version">Version</string>
+    <string name="settings_test">Tester la connexion</string>
+    <string name="settings_testing">Test en cours…</string>
     <string name="settings_saved">Réglages enregistrés</string>
     <string name="main_title">Réseau maison</string>
     <string name="main_refresh">Actualiser</string>
@@ -50,6 +52,7 @@
     <string name="entity_unavailable">Indisponible</string>
     <string name="entity_not_found">Entité introuvable</string>
     <string name="entity_type">Type</string>
+    <string name="entity_outages_none">Aucune coupure sur %1$d jours</string>
     <string name="entity_outages_more">Voir tout (%1$d)</string>
     <string name="entity_outages_less">Réduire</string>
     <string name="entity_name">Nom</string>

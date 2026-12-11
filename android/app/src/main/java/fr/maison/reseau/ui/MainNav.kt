@@ -160,6 +160,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                     }
                     HomeScreen(
                         vm, statsVm, onOpenSettings = ::openSettings, onOpenEntities = { go(Screen.Entities) }, entityNames = names,
+                        onOpenStats = { go(Screen.Stats) },
                     )
                 }
                 Screen.Stats -> {

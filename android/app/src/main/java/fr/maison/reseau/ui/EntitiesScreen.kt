@@ -244,7 +244,7 @@ private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit) 
         },
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
-                Text(formatPct(r.availabilityPct), style = style(14, 20, FontWeight.Medium, c.onSurface))
+                Text(formatPct(r.availabilityPct), style = style(14, 20, FontWeight.Medium, pctColor(r.availabilityPct)))
                 Text(stringResource(R.string.entities_availability_period), style = style(12, 16, color = c.onSurfaceVariant))
             }
         },

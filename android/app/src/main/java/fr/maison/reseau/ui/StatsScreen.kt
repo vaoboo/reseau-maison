@@ -281,17 +281,6 @@ private fun Figure(label: String, value: String, modifier: Modifier) {
     }
 }
 
-/** Normal above 99,0 %, error under 95,0 %, a warning tone in between. */
-@Composable
-private fun pctColor(pct: Double?): Color {
-    val c = LocalAppColors.current
-    return when (Thresholds.level(pct)) {
-        Thresholds.Level.Warn -> c.warning
-        Thresholds.Level.Bad -> c.error
-        else -> c.onSurface
-    }
-}
-
 @Composable
 private fun ComponentStrip(comp: ComponentStats, days: Int, end: LocalDate) {
     val c = LocalAppColors.current

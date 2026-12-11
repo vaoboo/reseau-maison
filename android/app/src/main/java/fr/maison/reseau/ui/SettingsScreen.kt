@@ -2,6 +2,12 @@ package fr.maison.reseau.ui
 
 import android.content.Context
 import androidx.compose.foundation.background
+import fr.maison.reseau.testConnection
+import fr.maison.reseau.ConnectionTestResult
+import fr.maison.reseau.AgentApi
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.OutlinedButton
 import fr.maison.reseau.FreeboxOffer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
@@ -85,6 +91,12 @@ fun SettingsScreen(
     var token by remember { mutableStateOf(initialToken) }
     var saved by remember { mutableStateOf(false) }
     var invalid by remember { mutableStateOf(false) }
+    // "Tester la connexion": one read-only GET /status with the typed values; nothing is saved.
+    var testResult by remember { mutableStateOf<ConnectionTestResult?>(null) }
+    var testing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val urlResult = testResult?.takeIf { it == ConnectionTestResult.Unreachable || it == ConnectionTestResult.BadResponse }
+    val tokenResult = testResult?.takeIf { it == ConnectionTestResult.Ok || it == ConnectionTestResult.Unauthorized }
     val c = LocalAppColors.current
     val themeNames = listOf(
         stringResource(R.string.theme_system),
@@ -151,11 +163,17 @@ fun SettingsScreen(
                 Column(Modifier.padding(16.dp)) {
                     OutlinedTextField(
                         value = url,
-                        onValueChange = { url = it; saved = false; invalid = false },
-                        isError = invalid,
-                        supportingText = if (invalid) {
-                            { Text(stringResource(R.string.settings_url_invalid)) }
-                        } else null,
+                        onValueChange = { url = it; saved = false; invalid = false; testResult = null },
+                        isError = invalid || urlResult != null,
+                        supportingText = when {
+                            invalid -> {
+                                { Text(stringResource(R.string.settings_url_invalid)) }
+                            }
+                            urlResult != null -> {
+                                { Text(urlResult.message) }
+                            }
+                            else -> null
+                        },
                         label = { Text(stringResource(R.string.settings_url_label)) },
                         placeholder = { Text(stringResource(R.string.settings_url_hint)) },
                         singleLine = true,
@@ -164,13 +182,34 @@ fun SettingsScreen(
                     )
                     OutlinedTextField(
                         value = token,
-                        onValueChange = { token = it; saved = false },
+                        onValueChange = { token = it; saved = false; testResult = null },
+                        isError = tokenResult == ConnectionTestResult.Unauthorized,
+                        supportingText = tokenResult?.let { r -> { Text(r.message) } },
                         label = { Text(stringResource(R.string.settings_token_label)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     )
+                    OutlinedButton(
+                        onClick = {
+                            testResult = null
+                            if (!isValidAgentUrl(url)) {
+                                invalid = true
+                            } else {
+                                invalid = false
+                                testing = true
+                                scope.launch {
+                                    testResult = testConnection(AgentApi(url.trim(), token.trim()))
+                                    testing = false
+                                }
+                            }
+                        },
+                        enabled = !testing,
+                        modifier = Modifier.padding(top = 16.dp),
+                    ) {
+                        Text(stringResource(if (testing) R.string.settings_testing else R.string.settings_test))
+                    }
                     Button(
                         onClick = {
                             if (isValidAgentUrl(url)) {
@@ -182,7 +221,7 @@ fun SettingsScreen(
                                 saved = false
                             }
                         },
-                        modifier = Modifier.padding(top = 16.dp),
+                        modifier = Modifier.padding(top = 8.dp),
                     ) { Text(stringResource(R.string.settings_save)) }
                     if (saved) Text(
                         stringResource(R.string.settings_saved),

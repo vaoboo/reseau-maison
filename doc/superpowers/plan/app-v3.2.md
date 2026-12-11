@@ -166,9 +166,9 @@ Choix fixé : la recherche est vidée quand on ouvre l'onglet depuis un autre on
 **Durée estimée :** 15 à 25 min
 **Fichiers :** `ui/Thresholds.kt` (rendre `pctColor` partagé), `ui/EntitiesScreen.kt`, `ui/EntityDetailScreen.kt`, `ui/HomeScreen.kt`, `ui/MainNav.kt`, `ui/SettingsScreen.kt`, nouveau `ConnectionTest.kt`, test `ConnectionTestTest.kt`, `strings.xml`, spec.
 **Interfaces :** produit `suspend fun testConnection(api: AgentApi): ConnectionTestResult` avec `sealed interface ConnectionTestResult { Ok; Unauthorized; Unreachable; BadResponse }` (un seul `GET /status`).
-- [ ] Tests d'abord (`ConnectionTestTest`, avec un faux `AgentApi`) : 200 → Ok « Agent joint, jeton accepté » ; 401 → Unauthorized « Jeton refusé » ; erreur réseau → Unreachable « Agent injoignable à cette adresse » ; JSON invalide → BadResponse.
-- [ ] Implémenter : pourcentage des lignes d'Entités coloré par les seuils ; carte « Dernières coupures » toujours présente, « Aucune coupure sur 60 jours » si vide ; chevron sur les lignes cliquables de l'Accueil, et lignes Freebox et Tapo cliquables (Freebox → Statistiques, Tapo → panneau V3.2-6) ; bouton « Tester la connexion » dans Réglages, résultat sous le champ concerné, sans enregistrer.
-- [ ] Tests et build ; commit `feat(app): V3.2-15 corrections de cohérence`.
+- [x] Tests d'abord (`ConnectionTestTest`, avec un faux `AgentApi`) : 200 → Ok « Agent joint, jeton accepté » ; 401 → Unauthorized « Jeton refusé » ; erreur réseau → Unreachable « Agent injoignable à cette adresse » ; JSON invalide → BadResponse.
+- [x] Implémenter : pourcentage des lignes d'Entités coloré par les seuils ; carte « Dernières coupures » toujours présente, « Aucune coupure sur 60 jours » si vide ; chevron sur les lignes cliquables de l'Accueil, et lignes Freebox et Tapo cliquables (Freebox → Statistiques, Tapo → panneau V3.2-6) ; bouton « Tester la connexion » dans Réglages, résultat sous le champ concerné, sans enregistrer.
+- [x] Tests et build ; commit `feat(app): V3.2-15 corrections de cohérence`.
 
 ### V3.2-16 : version 3.2 et vérification
 **Durée estimée :** 30 à 45 min (dont la vérification sur le téléphone, faite hors de l'agent)

@@ -79,6 +79,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenEntities: () -> Unit,
     entityNames: Map<String, String> = emptyMap(),
+    onOpenStats: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val statsState by statsViewModel.uiState.collectAsStateWithLifecycle()
@@ -146,8 +147,8 @@ fun HomeScreen(
                         Text(stringResource(R.string.main_unauthorized), color = colors.error)
                         Button(onClick = onOpenSettings) { Text(stringResource(R.string.stats_unauthorized_settings)) }
                     }
-                    is MainUiState.Data -> HomeContent(s.status, true, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames)
-                    is MainUiState.Unreachable -> HomeContent(s.lastKnown, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames)
+                    is MainUiState.Data -> HomeContent(s.status, true, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats)
+                    is MainUiState.Unreachable -> HomeContent(s.lastKnown, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats)
                 }
             }
         }
@@ -166,6 +167,7 @@ private fun HomeContent(
     kpis: fr.maison.reseau.HomeKpis?,
     onOpenEntities: () -> Unit,
     entityNames: Map<String, String>,
+    onOpenStats: () -> Unit,
 ) {
     val colors = LocalAppColors.current
     var tapoOpen by remember { mutableStateOf(false) }
@@ -202,6 +204,7 @@ private fun HomeContent(
         comps.forEachIndexed { i, c ->
             if (i > 0) Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(colors.divider))
             val onClick: (() -> Unit)? = when (c.id) {
+                "freebox" -> onOpenStats
                 "home_assistant" -> onOpenEntities
                 "tapo" -> if (status != null) ({ tapoOpen = true }) else null
                 else -> null
@@ -301,7 +304,13 @@ private fun ComponentRow(c: ComponentStatus, now: Instant, unreachable: Boolean,
         title,
         subtitle = subtitle,
         leading = { IconBadge(componentIcon(c.id)) },
-        trailing = { StatusChip(chip.first, chip.second) },
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                StatusChip(chip.first, chip.second)
+                // A chevron marks the rows that open something (Freebox, Home Assistant, Tapo).
+                if (onClick != null) Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = LocalAppColors.current.onSurfaceVariant)
+            }
+        },
         onClick = onClick,
     )
 }

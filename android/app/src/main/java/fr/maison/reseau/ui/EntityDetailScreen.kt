@@ -112,7 +112,7 @@ fun EntityDetailScreen(viewModel: EntityDetailViewModel, down: Boolean, onOpenSe
                 StatsPart.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() }
                 is StatsPart.Data -> {
                     AvailabilityCard(st, today, zone)
-                    if (st.outages.isNotEmpty()) OutagesCard(st.outages, zone, today)
+                    OutagesCard(st.outages, zone, today)
                 }
                 StatsPart.Unauthorized -> StatsErrorCard(
                     stringResource(R.string.main_unauthorized),
@@ -204,6 +204,14 @@ private fun OutagesCard(outages: List<OutageItem>, zone: ZoneId, today: LocalDat
     AppCard {
         Column(Modifier.padding(top = 16.dp, bottom = 8.dp)) {
             CardTitle(stringResource(R.string.entity_outages_title), Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
+            if (outages.isEmpty()) {
+                // Always shown (V3.2): an empty card says there is nothing, rather than disappearing.
+                Text(
+                    stringResource(R.string.entity_outages_none, PERIOD_DAYS),
+                    Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+                    style = style(14, 20, color = c.onSurfaceVariant),
+                )
+            }
             shown.forEach { item ->
                 val o = item.outage
                 ListRow(

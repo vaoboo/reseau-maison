@@ -51,6 +51,7 @@ object AppIcons {
             }
         }
     }
+    val ChevronRight: ImageVector by lazy { outline("ChevronRight", "M9.5 6l6 6-6 6") }
     val Back: ImageVector by lazy { outline("Back", "M19 12H5m0 0 6-6m-6 6 6 6") }
     val Home: ImageVector by lazy { outline("Home", "M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z") }
     val Chart: ImageVector by lazy { outline("Chart", "M5 20v-8M12 20V4M19 20v-5") }
