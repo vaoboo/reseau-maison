@@ -1,6 +1,7 @@
 .superpowers/
 .worktrees/
-.claude/worktrees/
+.claude/*
+!.claude/agents/
 __pycache__/
 *.pyc
 .venv/

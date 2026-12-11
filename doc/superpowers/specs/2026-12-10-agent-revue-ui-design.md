@@ -1,6 +1,6 @@
 # Agent de revue UI/UX et de suggestions : conception courte
 
-Brouillon à approuver, 10 décembre 2026.
+Approuvée le 10 décembre 2026, réalisée le même jour après la v2 (`.claude/agents/revue-ui.md`).
 
 ## Intention
 
@@ -36,10 +36,12 @@ Disposer d'un relecteur produit et design, appelé à la demande, qui propose de
   - les specs et plans dans `doc/superpowers/` (la spec la plus récente fait foi) ;
   - le code des écrans (`android/app/src/main/java/fr/maison/reseau/*Screen.kt`, `strings.xml`) ;
   - le contrat de l'API et les données disponibles (`agent/src/reseau_agent/api.py`, `store.py`) : seules ces données, ou celles que l'agent Python pourrait collecter en lecture seule, peuvent nourrir une nouvelle fonctionnalité ;
-  - les captures et maquettes dans `doc/captures/` (images PNG ou JPG, nommées par écran).
+  - les maquettes de la v2 dans `doc/superpowers/maquettes/`, la spec de l'application v2 et les routes `/stats/*` (`stats.py`) ;
+  - les captures dans `doc/captures/` (images PNG ou JPG, nommées par écran).
+- **Interdits de lecture** : `config.toml`, `local.properties`, la base `reseau.db` et tout jeton.
 - **Références web** : en priorité Material Design 3 (m3.material.io), les guides Android (developer.android.com/design), le Nielsen Norman Group (nngroup.com) et les WCAG pour l'accessibilité. Chaque suggestion cite au moins un lien réellement consulté pendant la revue, jamais un lien inventé.
 - **Comparaisons web** : par exemple débits mesurés face aux débits annoncés de l'offre Freebox, ou disponibilité face à des repères publics. La source est toujours citée, et la donnée personnelle ne quitte jamais la maison : l'agent cherche des repères, il n'envoie rien.
-- **Sortie** : un rapport `doc/revues/AAAA-MM-JJ-revue-ui.md` en français. Il contient :
+- **Sortie** : un rapport `doc/revues/AAAA-MM-JJ-revue-ui.md` en français (`-2.md`, `-3.md` si un rapport existe déjà ce jour-là, jamais d'écrasement). Il contient :
   - un résumé de 5 lignes ;
   - les problèmes de conception constatés, par écran ;
   - les suggestions classées par priorité. Chacune donne le constat, la proposition, un croquis texte de l'écran ou de la pop-up si utile, la donnée utilisée (existante ou à collecter), l'effort estimé (S, M ou L) et la ou les références.
