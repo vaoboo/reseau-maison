@@ -2,13 +2,13 @@
 
 > **Pour les agents :** sous-skill requis : superpowers:executing-plans (ou superpowers:subagent-driven-development). Les étapes utilisent des cases à cocher (`- [ ]`).
 
-**But :** corriger les défauts trouvés au test de la V3.3 sur la Galaxy Tab S6 Lite (police système 1,3 en gras), sans rien changer au rendu du Galaxy S25. La V3.4 (versionName 3.4, versionCode 7) regroupe, dans cet ordre, les tickets Linear VAO-7, VAO-6, VAO-8, VAO-10 et VAO-9. Pour chaque ticket, l'analyse qui fait foi est le commentaire « [BA] Analyse » du ticket.
+**But :** corriger les défauts trouvés au test de la V3.3 sur la Galaxy Tab S6 Lite (police système 1,3 en gras), sans rien changer au rendu du Galaxy S25. La V3.4 (versionName 3.4, versionCode 7) regroupe, dans cet ordre, les tickets Linear VAO-7, VAO-8, VAO-10, VAO-11 (agent), VAO-6 et VAO-9 (ordre revu par l'analyse de VAO-6 : VAO-6 attend l'agent de VAO-11 et part de la ligne d'entité de VAO-8 et VAO-10). Pour chaque ticket, l'analyse qui fait foi est le commentaire « [BA] Analyse » du ticket.
 
 **Architecture :** une règle commune « Grandes polices » (R1 à R5), posée par VAO-7 dans la spec, s'applique à tous les textes touchés par la série. Chaque ticket a sa branche Linear, partie de `main`, et sa section ci-dessous.
 
 **Technique :** Kotlin, Jetpack Compose, Material 3 déjà présents (BOM 2026.06.01). Aucune nouvelle dépendance. JUnit 4.
 
-**Spec :** `doc/superpowers/specs/app-v3-design.md`, section « Changements de la V3.4 ». **Modèles de données :** aucun modèle de données ne change pour VAO-7, VAO-8 ni VAO-10 (ni l'agent, ni son API, ni la base SQLite) ; `doc/superpowers/specs/statistiques-modele-de-donnees.md` reste valable tel quel. Les tickets suivants indiqueront s'ils en changent un.
+**Spec :** `doc/superpowers/specs/app-v3-design.md`, section « Changements de la V3.4 ». **Modèles de données :** aucun modèle de données ne change pour VAO-7, VAO-8 ni VAO-10 (ni l'agent, ni son API, ni la base SQLite). VAO-11 ajoute à `/entities` les champs `device_id`, `device_name` et `devices_known` (spec, tableau des sources) ; VAO-6 les lit dans le modèle de l'application (`Entity`, champs facultatifs), noté dans `doc/superpowers/specs/2026-12-10-statistiques-modele-de-donnees.md`. La base SQLite ne change pas.
 
 ## Contraintes globales
 
@@ -29,7 +29,6 @@
 | VAO-7 | VAO-7-2 | `NavItem` : une ligne, taille automatique 12 → 10 sp, aperçu à 1,3 | 30 min |
 | VAO-7 | VAO-7-3 | Version 3.4 / versionCode 7 | 5 min |
 | VAO-7 | VAO-7-4 | Vérification tablette (clair, sombre, portrait, paysage) et S25 (testeur) | 25 min |
-| VAO-6 | | Voir l'analyse BA du ticket (à détailler au démarrage) | selon l'analyse |
 | VAO-8 | VAO-8-1 | Section VAO-8 du plan, spec (§Entités, §tablette, §V3.4) | 15 min |
 | VAO-8 | VAO-8-2 | `ListRow` : paramètre facultatif `idLine` (une ligne, points de suspension au milieu), aperçu à 1,3 | 40 min |
 | VAO-8 | VAO-8-3 | `EntityRowItem` : identifiant sur sa ligne, état sur 2 lignes au plus (`entityRowText`, test d'abord) | 20 min |
@@ -40,8 +39,16 @@
 | VAO-10 | VAO-10-3 | `IconBadge` : liseré `surface` de 2 dp facultatif ; `ListRow` : couleur du titre facultative ; aperçu | 15 min |
 | VAO-10 | VAO-10-4 | `EntityRowItem` : ligne choisie en `onPrimaryContainer`, pastille à liseré ; aperçus clair et sombre | 20 min |
 | VAO-10 | VAO-10-5 | Vérification tablette (paysage, clair et sombre, contraste mesuré) et S25 (testeur) | 25 min |
+| VAO-11 | | Agent : appareil Home Assistant dans `/entities` (plan `agent-appareils-vao-11.md`) | 2 h 35 |
+| VAO-6 | VAO-6-1 | Section VAO-6 du plan, ordre de la série, spec, modèle de données | 25 min |
+| VAO-6 | VAO-6-2 | `Entity` et réponse de `/entities`, champs facultatifs (test d'abord) | 25 min |
+| VAO-6 | VAO-6-3 | Filtres combinés, puces de type, compteurs (tests d'abord) | 1 h |
+| VAO-6 | VAO-6-4 | Groupes par appareil, nom court, homonymes par groupe, repli par type (tests d'abord) | 1 h |
+| VAO-6 | VAO-6-5 | Puce par défaut Indisponibles, « Voir tout », retour du Détail, messages vides (tests d'abord) | 30 min |
+| VAO-6 | VAO-6-6 | Écran : puces, séparateur, en-têtes, tablette, aperçus à 1,0 et 1,3, `strings.xml` | 1 h |
+| VAO-6 | VAO-6-7 | Vérification S25 et tablette, clair et sombre (testeur) | 40 min |
 | VAO-9 | | Voir l'analyse BA du ticket (à détailler au démarrage) | selon l'analyse |
-| **Total** | | VAO-7 (1 h 20), VAO-8 (1 h 55) et VAO-10 (1 h 30) ; les autres tickets s'ajoutent à leur démarrage | **4 h 45** |
+| **Total** | | VAO-7 (1 h 20), VAO-8 (1 h 55), VAO-10 (1 h 30), VAO-11 (2 h 35) et VAO-6 (5 h 20) ; VAO-9 s'ajoute à son démarrage | **12 h 40** |
 
 ## VAO-7 : « Statistiques » coupé au milieu du mot dans le rail
 
@@ -73,10 +80,6 @@ Branche `vaoboo/vao-7-rail-de-navigation-statistiques-coupe-au-milieu`. Cause : 
 **Durée estimée :** 25 min
 - [ ] Tablette, police 1,3 en gras, portrait et paysage, clair et sombre : « Accueil », « Statistiques » et « Entités » tiennent chacun sur une ligne, dans les 80 dp du rail, zone tactile d'au moins 48 dp (56 dp de haut).
 - [ ] S25 (police 1,0) : barre du bas identique à la V3.3 (capture comparée).
-
-## VAO-6
-
-À détailler au démarrage du ticket, d'après le commentaire « [BA] Analyse » de VAO-6.
 
 ## VAO-8 : Entités (tablette), durée d'indisponibilité tronquée et identifiants coupés
 
@@ -157,6 +160,68 @@ Branche `vaoboo/vao-10-entites-tablette-theme-sombre-pourcentage-et`, partie de 
 - [ ] Tablette en paysage, clair et sombre, ligne choisie : chaque texte (nom, état, pourcentage, « 60 jours ») a un contraste d'au moins 4,5 pour 1 avec le fond, mesuré sur la capture.
 - [ ] La ligne choisie reste nettement distincte ; une entité indisponible choisie reste repérable (texte « Indisponible depuis … » et pastille rouge cerclée) ; une entité disponible choisie garde une pastille visible.
 - [ ] Lignes non choisies et S25 : identiques à la V3.4 de VAO-8 (captures comparées).
+
+## VAO-11 : appareil Home Assistant dans `/entities` (agent)
+
+Branche `vaoboo/vao-11-agent-appareil-home-assistant-dans-entities`, fusionnée dans `main` (PR #9) et redéployée sur le PC. Plan propre : `doc/superpowers/plan/agent-appareils-vao-11.md`. Chaque entité de `/entities` porte `device_id` et `device_name`, la réponse porte `devices_known` (spec, §« Appareil Home Assistant dans `/entities` »). Juste après un redémarrage de l'agent, le premier `/entities` peut avoir `devices_known: false` (VAO-12) : l'application garde alors les groupes par type.
+
+## VAO-6 : Entités, puce « Indisponibles » par défaut, filtres combinés, groupes par appareil
+
+Branche `vaoboo/vao-6-dans-entite-filtre-par-defaut-les-entites`, partie de la branche de VAO-10 (ce plan, la version 3.4, la ligne d'entité de VAO-8 et VAO-10), avec `main` fusionné dedans (VAO-11). L'analyse qui fait foi est le commentaire « [BA] Analyse mise à jour » du ticket (regroupement par appareil, variante B ; filtres validés par l'utilisateur). Applique la règle « Grandes polices » (R1 à R5). **Le modèle de l'application change** (`Entity` : `deviceId`, `deviceName` ; réponse : `devicesKnown`, tous facultatifs) ; l'agent, la base SQLite et `/stats` ne changent pas dans ce ticket.
+
+### VAO-6-1 : plan et spec
+**Durée estimée :** 25 min
+**Fichiers :** ce plan, `doc/superpowers/specs/app-v3-design.md`, `doc/superpowers/specs/2026-12-10-statistiques-modele-de-donnees.md`.
+- [x] Détailler cette section (tâches, durées, total) et remettre l'ordre de la série : VAO-7, VAO-8, VAO-10, VAO-11, VAO-6, VAO-9.
+- [x] Spec : §Entités (puces, groupes, nom court, messages vides, ouverture), tableau des sources, §V3.4 (sous-section VAO-6).
+- [x] Modèle de données : champs facultatifs de `/entities` côté application.
+- [x] Tests et build ; commit.
+
+### VAO-6-2 : `Entity` et réponse de `/entities`
+**Durée estimée :** 25 min
+**Fichiers :** `ApiClient.kt`, `EntityListViewModel.kt`, `ApiClientTest.kt`.
+**Interfaces :** `Entity(..., deviceId: String? = null, deviceName: String? = null)` (`device_id`, `device_name`) ; `data class EntitiesResponse(val entities: List<Entity>, val devicesKnown: Boolean = false)` (`devices_known`) ; `AgentApi.entities(): ApiResult<EntitiesResponse>`.
+- [ ] Test d'abord : JSON ancien (sans les champs) → `null` et `devicesKnown` faux ; JSON nouveau → valeurs lues ; `device_id`/`device_name` à `null` ; `devices_known: false`.
+- [ ] `EntityListState.Data(rows, devicesKnown = false)`.
+- [ ] Tests et build ; commit.
+
+### VAO-6-3 : filtres combinés, puces de type et compteurs
+**Durée estimée :** 1 h
+**Fichiers :** `EntityModel.kt`, `EntityModelTest.kt`, `EntityListViewModelTest.kt`.
+**Interfaces :** `enum class Availability { All, Unavailable, Available }` ; `data class EntityFilter(val availability: Availability = Availability.All, val type: String? = null)` avec `EntityFilter.All` et `EntityFilter.Unavailable` ; `const val BUTTONS_TYPE`, `OTHERS_DOMAIN` ; `data class TypeChip(val type: String, val label: String)` ; `fun typeChips(rows): List<TypeChip>` ; `fun matchesType(row, type, chips): Boolean` ; `data class AvailabilityCounts(val unavailable: Int, val available: Int)` ; `fun availabilityCounts(rows, type, chips)` ; `fun EntityFilter.toggleAvailability(a)` ; `fun EntityFilter.toggleType(t)` ; `filterRows(rows, filter, query, index, chips)`.
+- [ ] Test d'abord : ordre des puces (Boutons = `button` + `input_button`, Volets = `cover`, Détecteurs = `binary_sensor`, chacune seulement s'il en existe ; puis les 3 types les plus fréquents parmi les autres, à égalité par nom ; puis Autres s'il reste des types) ; combinaison disponibilité × type ; « Autres » ; compteurs qui suivent le type et pas la recherche ; toucher une puce cochée la décoche ; « Toutes » efface les deux familles.
+- [ ] Remplacer `domainChips` et `unavailableCount`.
+- [ ] Tests et build ; commit.
+
+### VAO-6-4 : groupes par appareil, nom court, repli par type
+**Durée estimée :** 1 h
+**Fichiers :** `EntityModel.kt`, `EntityModelTest.kt`.
+**Interfaces :** `data class GroupedRow(val row: EntityRow, val title: String, val hint: String?)` ; `data class EntityGroup(val key: String, val label: String, val rows: List<GroupedRow>)` ; `fun shortName(name: String, device: String): String` ; `fun groupRows(rows, devicesKnown, noDeviceLabel): List<EntityGroup>` ; `fun filterGroups(groups, keep: (EntityRow) -> Boolean): List<EntityGroup>` ; `homonymHints(entities, nameOf)`.
+- [ ] Test d'abord : groupes par `device_id`, en-tête du nom d'appareil, ordre alphabétique sans accents ni casse puis `device_id`, « Sans appareil » en dernier ; nom court (préfixe suivi d'une espace ou d'un séparateur, majuscule, nom complet s'il ne reste rien ou si le nom ne commence pas par l'appareil) ; lignes triées par nom court ; homonymes calculés sur le nom court dans chaque groupe ; `devicesKnown` faux → groupes par type comme en V3.3 ; groupes vides retirés après filtre.
+- [ ] Remplacer `groupRowsByDomain`.
+- [ ] Tests et build ; commit.
+
+### VAO-6-5 : puce par défaut, « Voir tout », retour du Détail
+**Durée estimée :** 30 min
+**Fichiers :** `EntityListViewModel.kt`, `ui/MainNav.kt`, `EntityListViewModelTest.kt`, `EntityModel.kt`.
+**Interfaces :** `loadForOpening(opening, filter = EntityFilter.Unavailable)` ; `fun emptyListMessage(filter, query): EmptyMessage` (`NoUnavailable` ou `NoMatch`).
+- [ ] Test d'abord : chaque nouvelle ouverture remet Indisponibles (sans type) et vide la recherche ; même ouverture (retour du Détail, rotation) garde puces et recherche ; message vide « Aucune entité indisponible » (Indisponibles, sans recherche) sinon « Aucune entité ne correspond ».
+- [ ] `MainNav` : ouverture de l'onglet et « Voir tout » sur Indisponibles.
+- [ ] Tests et build ; commit.
+
+### VAO-6-6 : écran Entités
+**Durée estimée :** 1 h
+**Fichiers :** `ui/EntitiesScreen.kt`, `res/values/strings.xml`.
+- [ ] Rangée de puces : Toutes · Indisponibles · N · Disponibles · M | séparateur vertical `outlineVariant` | puces de type. Toucher une puce cochée la décoche.
+- [ ] En-têtes « Appareil · N » (titre, une ligne avec points de suspension, R1) ; lignes au nom court ; repli par type.
+- [ ] Messages vides ; tablette : ligne choisie surlignée seulement si elle est dans la liste filtrée, le détail reste affiché sinon.
+- [ ] Aperçus à 1,0 et 1,3, clair et sombre (R5).
+- [ ] Tests et build ; commit.
+
+### VAO-6-7 : vérification sur appareils (testeur)
+**Durée estimée :** 40 min
+- [ ] S25 et tablette (portrait, paysage), clair et sombre, police 1,0 et 1,3 : ouverture sur Indisponibles, puces dans l'ordre, filtres combinés, groupes par appareil, noms courts, aucun texte coupé, zones tactiles d'au moins 48 dp.
+- [ ] Juste après un redémarrage de l'agent (`devices_known: false`) : groupes par type, pas d'erreur.
 
 ## VAO-9
 
