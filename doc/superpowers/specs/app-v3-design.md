@@ -185,7 +185,7 @@ Les raisons d'une fin de coupure sont affichées en français à la suite de la 
 
 ### Données lues par l'application
 
-Aucune route nouvelle côté agent : la V3 est une refonte d'interface sur l'API déjà spécifiée. Le modèle de données SQLite et le plan de l'agent ne changent donc pas ; leur vérification pour la V3 a conclu à aucune modification.
+Aucune route nouvelle côté agent : la V3 est une refonte d'interface sur l'API déjà spécifiée. En V3.2, seule `/status` évolue, de façon compatible : le composant `tapo` porte la liste `offline` des appareils hors ligne, et le contrôle Tapo compte l'état `unknown` en ligne (règle E4), voir le modèle de données. Le modèle de données SQLite et le plan de l'agent ne changent donc pas ; leur vérification pour la V3 a conclu à aucune modification.
 
 | Écran | Données | Route |
 | --- | --- | --- |

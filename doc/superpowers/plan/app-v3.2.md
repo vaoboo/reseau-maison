@@ -92,9 +92,9 @@ Choix fixés : le Maximum devient « Pic instantané » (on garde l'échelle sur
 **Durée estimée :** 10 à 15 min
 **Fichiers :** `agent/src/reseau_agent/collectors/tapo.py`, `agent/src/reseau_agent/api.py`, `agent/tests/test_collectors.py`, `agent/tests/test_api.py`, modèle de données, spec.
 **Interfaces :** `tapo_check` met dans `metrics` la clé `offline_ids` (liste triée des `entity_id` hors ligne) ; `/status` sort cette clé de `metrics` et la renvoie à part dans le composant : `"offline": [...]` (toujours présent pour `tapo`, absent pour les autres). `metrics` reste un objet de nombres. Pas de changement de schéma : `metrics_json` est déjà un objet JSON libre.
-- [ ] Tests d'abord : `_OFFLINE_STATES == {"unavailable"}` (un appareil `unknown` compte en ligne, comme la règle E4) ; un appareil absent des états compte hors ligne et figure dans `offline_ids` ; `/status` renvoie `offline` pour `tapo` et un `metrics` sans `offline_ids`.
-- [ ] Implémenter ; mettre à jour le tableau `metrics_json` du modèle de données (« Tapo : `online`, `total`, `offline_ids` ») et la règle `unknown`.
-- [ ] `pytest -v` vert ; commit `feat(agent): V3.2-5 Tapo, unknown en ligne et appareils hors ligne`. Rappeler dans le rapport que l'agent doit être réinstallé par l'utilisateur (`pip install -e .` puis redémarrage, voir `agent/README.md`).
+- [x] Tests d'abord : `_OFFLINE_STATES == {"unavailable"}` (un appareil `unknown` compte en ligne, comme la règle E4) ; un appareil absent des états compte hors ligne et figure dans `offline_ids` ; `/status` renvoie `offline` pour `tapo` et un `metrics` sans `offline_ids`.
+- [x] Implémenter ; mettre à jour le tableau `metrics_json` du modèle de données (« Tapo : `online`, `total`, `offline_ids` ») et la règle `unknown`.
+- [x] `pytest -v` vert ; commit `feat(agent): V3.2-5 Tapo, unknown en ligne et appareils hors ligne`. Rappeler dans le rapport que l'agent doit être réinstallé par l'utilisateur (`pip install -e .` puis redémarrage, voir `agent/README.md`).
 
 ### V3.2-6 : bannière explicite et panneau Tapo (3 a, b, c)
 **Durée estimée :** 15 à 25 min

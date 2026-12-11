@@ -7,7 +7,7 @@ class CheckResult:
     component: str  # "freebox" | "home_assistant" | "tapo" | "agent"
     ok: bool
     detail: str | None
-    metrics: dict[str, float | int]
+    metrics: dict[str, float | int | list[str]]  # Tapo: offline_ids (list of entity_id)
     checked_at: datetime  # UTC
 
 

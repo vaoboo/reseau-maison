@@ -140,7 +140,7 @@ Une ligne par composant, écrasée à chaque cycle. C'est ce que lit `/status`.
 | `component` | TEXT | non | Composant concerné (clé primaire et étrangère vers `components.code`) | Un des quatre codes | `freebox` |
 | `ok` | INTEGER | non | 1 si le dernier contrôle a réussi, 0 sinon | 0 ou 1 | 1 |
 | `detail` | TEXT | oui | Texte court sur l'état | Texte libre | 7/8 en ligne |
-| `metrics_json` | TEXT | non | Mesures du dernier contrôle | Objet JSON. Freebox : `down_mbps`, `up_mbps`, et `line_down_mbps`, `line_up_mbps` (présentes si la box les fournit). Home Assistant : `entities`. Tapo : `online`, `total`. Agent : vide | `{"online":7,"total":8}` |
+| `metrics_json` | TEXT | non | Mesures du dernier contrôle | Objet JSON. Freebox : `down_mbps`, `up_mbps`, et `line_down_mbps`, `line_up_mbps` (présentes si la box les fournit). Home Assistant : `entities`. Tapo : `online`, `total`, `offline_ids` (liste triée des `entity_id` hors ligne, V3.2 ; absente quand Home Assistant est injoignable, l'agent ne sachant pas lesquels manquent). Agent : vide | `{"online":7,"total":8,"offline_ids":["switch.x"]}` |
 | `checked_at` | TEXT | non | Heure du dernier contrôle | UTC | `2026-12-10T14:02:11Z` |
 
 ### component\_outages
@@ -169,7 +169,7 @@ Les entités de Home Assistant vues par l'agent, hors celles exclues par la conf
 
 ### entity\_outages
 
-Une ligne par coupure d'entité. Une entité est en coupure quand son état est « unavailable ». L'état « unknown » n'en est pas une.
+Une ligne par coupure d'entité. Une entité est en coupure quand son état est « unavailable ». L'état « unknown » n'en est pas une. Depuis la V3.2, le contrôle Tapo applique la même règle : un appareil Tapo est hors ligne s'il est « unavailable » ou absent des états de Home Assistant ; « unknown » compte en ligne.
 
 | Colonne | Type | Null | Description | Valeurs ou format | Exemple |
 | --- | --- | --- | --- | --- | --- |
@@ -263,4 +263,4 @@ Au premier démarrage de la nouvelle version, si la table `checks` existe et que
 
 ## Formes de l'API de statistiques
 
-Lecture seule, jeton Bearer. `days` : entier >= 1 (sinon 422), 60 par défaut, plafonné à `keep_days` ; la réponse porte la valeur effective. `/stats/entities` : `limit` 500 par défaut et 1000 au plus (au-delà : 422), `offset` >= 0. `/stats/components` liste `freebox`, `home_assistant` et `tapo`, jamais `agent` (libellés lus dans `components`) ; `/stats/box` reprend la disponibilité de la Freebox et ajoute les vitesses. Sans service de statistiques : 503 `{"error": "stats_unavailable"}`. Entité inconnue : 404 `{"error": "entity_not_found"}`. Les horodatages de ces réponses sont au format `…Z` ; `/status` garde l'ISO 8601 avec décalage de la v1. Entités triées par disponibilité croissante (`null` en dernier, puis `entity_id`).
+Lecture seule, jeton Bearer. `days` : entier >= 1 (sinon 422), 60 par défaut, plafonné à `keep_days` ; la réponse porte la valeur effective. `/stats/entities` : `limit` 500 par défaut et 1000 au plus (au-delà : 422), `offset` >= 0. `/stats/components` liste `freebox`, `home_assistant` et `tapo`, jamais `agent` (libellés lus dans `components`) ; `/stats/box` reprend la disponibilité de la Freebox et ajoute les vitesses. Sans service de statistiques : 503 `{"error": "stats_unavailable"}`. Entité inconnue : 404 `{"error": "entity_not_found"}`. Les horodatages de ces réponses sont au format `…Z` ; `/status` garde l'ISO 8601 avec décalage de la v1. `/status` (V3.2) : `metrics` reste un objet de nombres ; la liste `offline_ids` de Tapo en est retirée et renvoyée à part dans le composant `tapo`, sous la clé `offline` (toujours présente pour `tapo`, vide si l'agent ne sait pas, absente pour les autres composants). Aucun changement de schéma : `metrics_json` est déjà un objet JSON libre. Entités triées par disponibilité croissante (`null` en dernier, puis `entity_id`).
