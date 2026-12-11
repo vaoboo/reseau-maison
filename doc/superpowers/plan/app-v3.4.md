@@ -205,9 +205,9 @@ Branche `vaoboo/vao-6-dans-entite-filtre-par-defaut-les-entites`, partie de la b
 **Durée estimée :** 30 min
 **Fichiers :** `EntityListViewModel.kt`, `ui/MainNav.kt`, `EntityListViewModelTest.kt`, `EntityModel.kt`.
 **Interfaces :** `loadForOpening(opening, filter = EntityFilter.Unavailable)` ; `fun emptyListMessage(filter, query): EmptyMessage` (`NoUnavailable` ou `NoMatch`).
-- [ ] Test d'abord : chaque nouvelle ouverture remet Indisponibles (sans type) et vide la recherche ; même ouverture (retour du Détail, rotation) garde puces et recherche ; message vide « Aucune entité indisponible » (Indisponibles, sans recherche) sinon « Aucune entité ne correspond ».
-- [ ] `MainNav` : ouverture de l'onglet et « Voir tout » sur Indisponibles.
-- [ ] Tests et build ; commit.
+- [x] Test d'abord : chaque nouvelle ouverture remet Indisponibles (sans type) et vide la recherche ; même ouverture (retour du Détail, rotation) garde puces et recherche ; message vide « Aucune entité indisponible » (Indisponibles, sans recherche) sinon « Aucune entité ne correspond ».
+- [x] `MainNav` : ouverture de l'onglet et « Voir tout » sur Indisponibles.
+- [x] Tests et build ; commit.
 
 ### VAO-6-6 : écran Entités
 **Durée estimée :** 1 h

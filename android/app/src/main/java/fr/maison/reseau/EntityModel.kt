@@ -171,6 +171,16 @@ data class EntityFilter(val availability: Availability = Availability.All, val t
     }
 }
 
+/** V3.4 (VAO-6): chips set at each opening of the Entities tab (tab, rail, "Voir tout"): "Indisponibles", no type. */
+val OPENING_FILTER = EntityFilter.Unavailable
+
+/** Message of an empty list. */
+enum class EmptyMessage { NoUnavailable, NoMatch }
+
+/** "Aucune entité indisponible" on "Indisponibles" without search (whatever the type), else "Aucune entité ne correspond". */
+fun emptyListMessage(filter: EntityFilter, query: String): EmptyMessage =
+    if (filter.availability == Availability.Unavailable && query.isBlank()) EmptyMessage.NoUnavailable else EmptyMessage.NoMatch
+
 /** Tapping the checked availability chip unchecks it; tapping another one replaces it. The type stays. */
 fun EntityFilter.toggleAvailability(a: Availability): EntityFilter =
     copy(availability = if (availability == a) Availability.All else a)

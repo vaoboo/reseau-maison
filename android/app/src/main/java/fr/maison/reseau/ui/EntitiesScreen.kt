@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.maison.reseau.Entity
 import fr.maison.reseau.EntityFilter
+import fr.maison.reseau.OPENING_FILTER
 import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
 import fr.maison.reseau.EntityRow
@@ -104,7 +105,7 @@ fun EntitiesScreen(
     listState: LazyListState,
     onOpenEntity: (Entity) -> Unit,
     onOpenSettings: () -> Unit,
-    filterOnOpening: EntityFilter = EntityFilter.All,
+    filterOnOpening: EntityFilter = OPENING_FILTER,
     selectedId: String? = null,
 ) {
     val c = LocalAppColors.current

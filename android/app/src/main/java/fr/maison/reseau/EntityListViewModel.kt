@@ -28,7 +28,7 @@ class EntityListViewModel(private val api: AgentApi) : ViewModel() {
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
-    private val _filter = MutableStateFlow<EntityFilter>(EntityFilter.All)
+    private val _filter = MutableStateFlow(OPENING_FILTER)
     val filter: StateFlow<EntityFilter> = _filter.asStateFlow()
 
     private var job: Job? = null
@@ -46,9 +46,9 @@ class EntityListViewModel(private val api: AgentApi) : ViewModel() {
     /**
      * Loads once per [opening] number: calling again with the same number (recomposition, rotation)
      * keeps the current result (and the search); a new number discards any old result, clears the search,
-     * sets the chip to [filter] ("Toutes" unless opened from "Voir tout") and reloads.
+     * sets the chips to [filter] ("Indisponibles" without type since V3.4, VAO-6) and reloads.
      */
-    fun loadForOpening(opening: Int, filter: EntityFilter = EntityFilter.All): Job {
+    fun loadForOpening(opening: Int, filter: EntityFilter = OPENING_FILTER): Job {
         job?.takeIf { loadedOpening == opening }?.let { return it }
         job?.cancel()
         loadedOpening = opening

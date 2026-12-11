@@ -62,7 +62,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.maison.reseau.AgentApi
 import fr.maison.reseau.EntityDetailViewModel
-import fr.maison.reseau.EntityFilter
 import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
 import fr.maison.reseau.MainViewModel
@@ -108,8 +107,6 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
     }
     var settingsFrom by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf(Screen.Home) }
     var detailFrom by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf(Screen.Entities) }
-    // Chip shown when the list is opened: "Toutes", or "Indisponibles" from the "Voir tout" link of Statistics.
-    var filterOnOpening by remember { mutableStateOf<EntityFilter>(EntityFilter.All) }
     // Bumped each time the list is opened: it reloads once per opening and survives rotation.
     var entitiesOpening by rememberSaveable { mutableIntStateOf(0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -122,10 +119,10 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
     // V3.3: the width class of the window decides the layout; Compact (the phone) keeps the V3.2 rendering.
     val layout = layoutFor(LocalConfiguration.current.screenWidthDp)
 
-    fun go(target: Screen, filter: EntityFilter = EntityFilter.All) {
+    // V3.4 (VAO-6): every opening of Entities (tab, rail, Home row, "Voir tout") starts on OPENING_FILTER.
+    fun go(target: Screen) {
         if (target == Screen.Stats && screen != Screen.Stats) statsOpening++
         if (target == Screen.Entities && screen != Screen.Entities && screen != Screen.Detail) {
-            filterOnOpening = filter
             entitiesOpening++
         }
         screen = target
@@ -219,7 +216,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     onOpenSettings = ::openSettings,
                                     onOpenEntity = { openDetail(it, Screen.Stats) },
                                     offer = offer,
-                                    onSeeAllUnavailable = { go(Screen.Entities, EntityFilter.Unavailable) },
+                                    onSeeAllUnavailable = { go(Screen.Entities) },
                                     scrollState = statsScroll,
                                 )
                             }
@@ -259,7 +256,6 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                         listState,
                                         onOpenSettings = ::openSettings,
                                         onOpenEntity = { openDetail(it.entityId, Screen.Entities) },
-                                        filterOnOpening = filterOnOpening,
                                         selectedId = paneSelection(layout, screen, detailFrom, selectedId),
                                     )
                                 }

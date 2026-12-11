@@ -98,10 +98,24 @@ class EntityListViewModelTest {
         vm.loadForOpening(1).join()
         assertEquals(EntityListState.Unreachable, vm.state.value)
         entitiesResponse = { MockResponse().setBody(body) }
-        vm.setFilter(EntityFilter.Unavailable)
+        vm.setFilter(EntityFilter(Availability.Available, "light"))
         vm.loadForOpening(2).join()
         assertTrue(vm.state.value is EntityListState.Data)
-        assertEquals(EntityFilter.All, vm.filter.value)
+        // V3.4 (VAO-6): every opening starts on "Indisponibles", without type.
+        assertEquals(EntityFilter.Unavailable, vm.filter.value)
+    }
+
+    @Test
+    fun the_list_starts_on_unavailable_and_back_from_detail_keeps_chips_and_search() = runTest {
+        val vm = vm()
+        assertEquals(EntityFilter.Unavailable, vm.filter.value)
+        vm.loadForOpening(1).join()
+        assertEquals(OPENING_FILTER, vm.filter.value)
+        vm.setFilter(EntityFilter(Availability.Available, "light"))
+        vm.setQuery("lampe")
+        vm.loadForOpening(1).join()  // back from Detail, rotation: same opening
+        assertEquals(EntityFilter(Availability.Available, "light"), vm.filter.value)
+        assertEquals("lampe", vm.query.value)
     }
 
     @Test

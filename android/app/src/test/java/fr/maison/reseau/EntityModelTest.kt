@@ -471,4 +471,18 @@ class EntityModelTest {
         assertEquals(listOf("prise bureau · 1"), f.map { "${it.label} · ${it.rows.size}" })
         assertEquals(emptyList<EntityGroup>(), filterGroups(g, emptySet()))
     }
+
+    @Test
+    fun opening_filter_is_unavailable_without_type() {
+        assertEquals(EntityFilter(Availability.Unavailable, null), OPENING_FILTER)
+    }
+
+    @Test
+    fun empty_list_says_no_unavailable_entity_only_on_unavailable_without_search() {
+        assertEquals(EmptyMessage.NoUnavailable, emptyListMessage(EntityFilter.Unavailable, ""))
+        assertEquals(EmptyMessage.NoUnavailable, emptyListMessage(EntityFilter(Availability.Unavailable, "cover"), "  "))
+        assertEquals(EmptyMessage.NoMatch, emptyListMessage(EntityFilter.Unavailable, "lampe"))
+        assertEquals(EmptyMessage.NoMatch, emptyListMessage(EntityFilter.All, ""))
+        assertEquals(EmptyMessage.NoMatch, emptyListMessage(EntityFilter(Availability.Available), ""))
+    }
 }
