@@ -105,10 +105,10 @@ class EntityModelTest {
         val r = rows()
         val ids = filterRows(r, EntityFilter.Unavailable, "").map { it.entity.entityId }
         assertEquals(listOf("switch.prise", "switch.tv"), ids)
-        assertEquals(ids.size, unavailableCount(r))
+        assertEquals(ids.size, availabilityCounts(r, null).unavailable)
         val unknown = mergeAvailability(listOf(e("sensor.u", state = "unknown")), emptyList())
         assertEquals(0, filterRows(unknown, EntityFilter.Unavailable, "").size)
-        assertEquals(0, unavailableCount(unknown))
+        assertEquals(0, availabilityCounts(unknown, null).unavailable)
     }
 
     @Test
@@ -135,13 +135,13 @@ class EntityModelTest {
         val r = rows()
         assertEquals(
             listOf("light.chambre"),
-            filterRows(r, EntityFilter.Domain("light"), "CHAM").map { it.entity.entityId },
+            filterRows(r, EntityFilter(type = "light"), "CHAM").map { it.entity.entityId },
         )
         assertEquals(
             listOf("switch.prise"),
-            filterRows(r, EntityFilter.Domain("switch"), "switch.pri").map { it.entity.entityId },
+            filterRows(r, EntityFilter(type = "switch"), "switch.pri").map { it.entity.entityId },
         )
-        assertEquals(1, filterRows(r, EntityFilter.Domain("sensor"), "").size)
+        assertEquals(1, filterRows(r, EntityFilter(type = "sensor"), "").size)
     }
 
     @Test
@@ -252,19 +252,98 @@ class EntityModelTest {
     }
 
     @Test
-    fun domain_chips_list_frequent_domains_with_french_labels_and_group_the_rest_in_autres() {
-        val chips = domainChips(rows())
-        assertEquals(listOf("Lumières", "Prises", "Capteurs"), chips.map { it.label })
+    fun type_chips_without_priority_types_list_the_three_most_frequent_then_autres() {
+        assertEquals(listOf("Lumières", "Prises", "Capteurs"), typeChips(rows()).map { it.label })
         val many = mergeAvailability(
             listOf("a", "b", "c", "d", "light", "light", "x").mapIndexed { i, d -> e("$d.$i") },
             emptyList(),
         )
-        val c = domainChips(many)
+        val c = typeChips(many)
+        assertEquals(listOf("light", "a", "b", OTHERS_DOMAIN), c.map { it.type })
         assertEquals("Autres", c.last().label)
+        assertEquals(listOf("c.2", "d.3", "x.6"), filterRows(many, EntityFilter(type = OTHERS_DOMAIN), "").map { it.entity.entityId })
+    }
+
+    private fun typed() = mergeAvailability(
+        listOf(
+            e("sensor.1"), e("sensor.2"), e("sensor.3"), e("sensor.4", state = "unavailable"), e("sensor.5"),
+            e("light.1"), e("light.2"), e("light.3"),
+            e("switch.1"), e("switch.2"),
+            e("climate.1"), e("update.1", state = "unavailable"),
+            e("cover.garage", state = "unavailable"), e("cover.salon"),
+            e("binary_sensor.motion"),
+            e("button.restart"), e("input_button.ring", state = "unavailable"),
+        ),
+        emptyList(),
+    )
+
+    @Test
+    fun type_chips_put_buttons_covers_and_detectors_first_then_three_frequent_types_then_autres() {
+        val c = typeChips(typed())
+        assertEquals(listOf("Boutons", "Volets", "Détecteurs", "Capteurs", "Lumières", "Prises", "Autres"), c.map { it.label })
+        assertEquals(listOf(BUTTONS_TYPE, "cover", "binary_sensor", "sensor", "light", "switch", OTHERS_DOMAIN), c.map { it.type })
+    }
+
+    @Test
+    fun priority_chips_appear_only_when_such_entities_exist() {
+        val onlyInputButton = mergeAvailability(listOf(e("input_button.a"), e("light.b")), emptyList())
+        assertEquals(listOf("Boutons", "Lumières"), typeChips(onlyInputButton).map { it.label })
+        val noPriority = mergeAvailability(listOf(e("light.a"), e("sensor.b")), emptyList())
+        assertEquals(listOf("Lumières", "Capteurs"), typeChips(noPriority).map { it.label })
+    }
+
+    @Test
+    fun buttons_cover_button_and_input_button_and_autres_covers_the_types_without_chip() {
+        val r = typed()
         assertEquals(
-            many.size - c.dropLast(1).sumOf { it.count },
-            filterRows(many, EntityFilter.Domain(c.last().domain), "").size,
+            listOf("button.restart", "input_button.ring"),
+            filterRows(r, EntityFilter(type = BUTTONS_TYPE), "").map { it.entity.entityId },
         )
+        assertEquals(
+            listOf("climate.1", "update.1"),
+            filterRows(r, EntityFilter(type = OTHERS_DOMAIN), "").map { it.entity.entityId },
+        )
+    }
+
+    @Test
+    fun availability_and_type_combine() {
+        val r = typed()
+        assertEquals(
+            listOf("cover.garage"),
+            filterRows(r, EntityFilter(Availability.Unavailable, "cover"), "").map { it.entity.entityId },
+        )
+        assertEquals(
+            listOf("cover.salon"),
+            filterRows(r, EntityFilter(Availability.Available, "cover"), "").map { it.entity.entityId },
+        )
+        assertEquals(
+            listOf("sensor.4", "update.1", "cover.garage", "input_button.ring"),
+            filterRows(r, EntityFilter.Unavailable, "").map { it.entity.entityId },
+        )
+        assertEquals(13, filterRows(r, EntityFilter(Availability.Available), "").size)
+        assertEquals(r.size, filterRows(r, EntityFilter.All, "").size)
+    }
+
+    @Test
+    fun counts_follow_the_type_chip_and_not_the_search() {
+        val r = typed()
+        assertEquals(AvailabilityCounts(unavailable = 4, available = 13), availabilityCounts(r, null))
+        assertEquals(AvailabilityCounts(unavailable = 1, available = 1), availabilityCounts(r, "cover"))
+        assertEquals(AvailabilityCounts(unavailable = 1, available = 1), availabilityCounts(r, BUTTONS_TYPE))
+        assertEquals(AvailabilityCounts(unavailable = 1, available = 1), availabilityCounts(r, OTHERS_DOMAIN))
+    }
+
+    @Test
+    fun tapping_a_checked_chip_unchecks_it_and_toutes_clears_both_families() {
+        val f = EntityFilter.All.toggleAvailability(Availability.Unavailable).toggleType("cover")
+        assertEquals(EntityFilter(Availability.Unavailable, "cover"), f)
+        assertEquals(EntityFilter(Availability.Available, "cover"), f.toggleAvailability(Availability.Available))
+        assertEquals(EntityFilter(Availability.All, "cover"), f.toggleAvailability(Availability.Unavailable))
+        assertEquals(EntityFilter(Availability.Unavailable, null), f.toggleType("cover"))
+        assertEquals(EntityFilter(Availability.Unavailable, "light"), f.toggleType("light"))
+        assertTrue(EntityFilter.All.isAll)
+        assertTrue(!f.isAll)
+        assertEquals(EntityFilter(), EntityFilter.All)
     }
 
     @Test

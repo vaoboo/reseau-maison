@@ -59,14 +59,17 @@ import fr.maison.reseau.deviceClass
 import fr.maison.reseau.displayName
 import fr.maison.reseau.isGreyOff
 import fr.maison.reseau.searchIndex
-import fr.maison.reseau.domainChips
+import fr.maison.reseau.typeChips
+import fr.maison.reseau.Availability
+import fr.maison.reseau.toggleAvailability
+import fr.maison.reseau.toggleType
 import fr.maison.reseau.domainLabel
 import fr.maison.reseau.filterRows
 import fr.maison.reseau.groupRowsByDomain
 import fr.maison.reseau.isUnavailable
 import kotlinx.coroutines.launch
 import fr.maison.reseau.rowStateText
-import fr.maison.reseau.unavailableCount
+import fr.maison.reseau.availabilityCounts
 import fr.maison.reseau.homonymHints
 import java.time.Instant
 import kotlinx.serialization.json.JsonObject
@@ -150,8 +153,8 @@ private fun DataContent(
     selectedId: String?,
 ) {
     val c = LocalAppColors.current
-    val chips = remember(rows) { domainChips(rows) }
-    val unavailable = remember(rows) { unavailableCount(rows) }
+    val chips = remember(rows) { typeChips(rows) }
+    val counts = remember(rows, filter.type) { availabilityCounts(rows, filter.type, chips) }
     val index = remember(rows) { searchIndex(rows) }
     val hints = remember(rows) { homonymHints(rows.map { it.entity }) }
     // Back to the top on a user change only: a LaunchedEffect(filter, query) would also fire on return from Detail.
@@ -163,19 +166,19 @@ private fun DataContent(
         Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FilterChip(stringResource(R.string.entities_chip_all), filter == EntityFilter.All, { setFilter(EntityFilter.All) })
+        FilterChip(stringResource(R.string.entities_chip_all), filter.isAll, { setFilter(EntityFilter.All) })
         FilterChip(
-            stringResource(R.string.entities_chip_unavailable, unavailable),
-            filter == EntityFilter.Unavailable,
-            { setFilter(EntityFilter.Unavailable) },
+            stringResource(R.string.entities_chip_unavailable, counts.unavailable),
+            filter.availability == Availability.Unavailable,
+            { setFilter(filter.toggleAvailability(Availability.Unavailable)) },
             leadingIcon = AppIcons.Warning,
             leadingTint = c.error,
         )
         chips.forEach { chip ->
-            FilterChip(chip.label, filter == EntityFilter.Domain(chip.domain), { setFilter(EntityFilter.Domain(chip.domain)) })
+            FilterChip(chip.label, filter.type == chip.type, { setFilter(filter.toggleType(chip.type)) })
         }
     }
-    val groups = remember(rows, filter, query) { groupRowsByDomain(filterRows(rows, filter, query, index)) }
+    val groups = remember(rows, filter, query) { groupRowsByDomain(filterRows(rows, filter, query, index, chips)) }
     if (groups.isEmpty()) {
         Message(stringResource(R.string.entities_empty))
         return

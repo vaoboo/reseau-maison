@@ -154,15 +154,37 @@ fun homonymHints(entities: List<Entity>): Map<String, String> =
 /** An entity with its availability (null when /stats is missing or does not know it). */
 data class EntityRow(val entity: Entity, val availabilityPct: Double?, val currentlyDown: Boolean)
 
-sealed interface EntityFilter {
-    data object All : EntityFilter
-    data object Unavailable : EntityFilter
-    /** [name] is a Home Assistant domain, or [OTHERS_DOMAIN] for the "Autres" chip. */
-    data class Domain(val name: String) : EntityFilter
+/** V3.4 (VAO-6): availability family of the chips; [All] when neither "Indisponibles" nor "Disponibles" is checked. */
+enum class Availability { All, Unavailable, Available }
+
+/**
+ * V3.4 (VAO-6): the two chip families, combined. [type] is a Home Assistant domain, [BUTTONS_TYPE] for "Boutons"
+ * (`button` and `input_button`), [OTHERS_DOMAIN] for "Autres", or null for every type.
+ */
+data class EntityFilter(val availability: Availability = Availability.All, val type: String? = null) {
+    /** "Toutes" is checked when no chip of either family is. */
+    val isAll: Boolean get() = availability == Availability.All && type == null
+
+    companion object {
+        val All = EntityFilter()
+        val Unavailable = EntityFilter(Availability.Unavailable)
+    }
 }
 
+/** Tapping the checked availability chip unchecks it; tapping another one replaces it. The type stays. */
+fun EntityFilter.toggleAvailability(a: Availability): EntityFilter =
+    copy(availability = if (availability == a) Availability.All else a)
+
+/** Same rule for the type family; the availability stays. */
+fun EntityFilter.toggleType(t: String): EntityFilter = copy(type = if (type == t) null else t)
+
 const val OTHERS_DOMAIN = "*others*"
-private const val MAX_DOMAIN_CHIPS = 4
+const val BUTTONS_TYPE = "*buttons*"
+private val BUTTON_DOMAINS = setOf("button", "input_button")
+
+/** Chips shown first, in this order, when such entities exist (V3.4, VAO-6). */
+private val PRIORITY_TYPES = listOf(BUTTONS_TYPE, "cover", "binary_sensor")
+private const val MAX_FREQUENT_CHIPS = 3
 
 private val DOMAIN_LABELS = mapOf(
     "light" to "Lumières",
@@ -219,8 +241,11 @@ private val DOMAIN_LABELS = mapOf(
     "zone" to "Zones",
 )
 
-fun domainLabel(domain: String): String =
-    if (domain == OTHERS_DOMAIN) "Autres" else DOMAIN_LABELS[domain] ?: domain
+fun domainLabel(domain: String): String = when (domain) {
+    OTHERS_DOMAIN -> "Autres"
+    BUTTONS_TYPE -> "Boutons"
+    else -> DOMAIN_LABELS[domain] ?: domain
+}
 
 private val TYPE_LABELS = mapOf(
     "light" to "Lumière",
@@ -292,38 +317,64 @@ fun mergeAvailability(entities: List<Entity>, stats: List<EntityStats>): List<En
 fun isUnavailable(r: EntityRow): Boolean =
     r.currentlyDown || r.entity.state == "unavailable"
 
-data class DomainChip(val domain: String, val label: String, val count: Int)
+data class TypeChip(val type: String, val label: String)
 
-/** The most frequent domains (ties by name), then "Autres" when others remain. */
-fun domainChips(rows: List<EntityRow>): List<DomainChip> {
-    val counts = rows.groupingBy { it.entity.domain }.eachCount()
-    val ranked = counts.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
-    val chips = ranked.take(MAX_DOMAIN_CHIPS).map { DomainChip(it.key, domainLabel(it.key), it.value) }
-    val rest = ranked.drop(MAX_DOMAIN_CHIPS).sumOf { it.value }
-    return if (rest > 0) chips + DomainChip(OTHERS_DOMAIN, domainLabel(OTHERS_DOMAIN), rest) else chips
+/** The chip type of a domain: "Boutons" gathers `button` and `input_button`. */
+private fun chipType(domain: String): String = if (domain in BUTTON_DOMAINS) BUTTONS_TYPE else domain
+
+/**
+ * V3.4 (VAO-6): "Boutons", "Volets", "Détecteurs" when such entities exist, then the three most frequent other
+ * types (ties by domain), then "Autres" when types remain.
+ */
+fun typeChips(rows: List<EntityRow>): List<TypeChip> {
+    val counts = rows.groupingBy { chipType(it.entity.domain) }.eachCount()
+    val priority = PRIORITY_TYPES.filter { it in counts }
+    val ranked = counts.entries.filter { it.key !in PRIORITY_TYPES }
+        .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+        .map { it.key }
+    val types = priority + ranked.take(MAX_FREQUENT_CHIPS)
+    val chips = types.map { TypeChip(it, domainLabel(it)) }
+    return if (ranked.size > MAX_FREQUENT_CHIPS) chips + TypeChip(OTHERS_DOMAIN, domainLabel(OTHERS_DOMAIN)) else chips
 }
 
-/** Filter chip and search box combined; search covers display name and entity id. */
+/** Whether [r] belongs to the type chip [type] (null: every type); "Autres" is every type without its own chip. */
+fun matchesType(r: EntityRow, type: String?, chips: List<TypeChip>): Boolean {
+    val t = chipType(r.entity.domain)
+    return when (type) {
+        null -> true
+        OTHERS_DOMAIN -> chips.none { it.type == t }
+        else -> t == type
+    }
+}
+
+private fun matchesAvailability(r: EntityRow, a: Availability): Boolean = when (a) {
+    Availability.All -> true
+    Availability.Unavailable -> isUnavailable(r)
+    Availability.Available -> !isUnavailable(r)
+}
+
+/** Both chip families and the search box combined; search covers display name and entity id. */
 fun filterRows(
     rows: List<EntityRow>,
     filter: EntityFilter,
     query: String,
     index: Map<String, String> = searchIndex(rows),
+    chips: List<TypeChip> = typeChips(rows),
 ): List<EntityRow> {
-    val byChip = when (filter) {
-        EntityFilter.All -> rows
-        EntityFilter.Unavailable -> rows.filter(::isUnavailable)
-        is EntityFilter.Domain -> if (filter.name == OTHERS_DOMAIN) {
-            val named = domainChips(rows).filter { it.domain != OTHERS_DOMAIN }.map { it.domain }.toSet()
-            rows.filter { it.entity.domain !in named }
-        } else rows.filter { it.entity.domain == filter.name }
-    }
+    val byChips = rows.filter { matchesAvailability(it, filter.availability) && matchesType(it, filter.type, chips) }
     val q = fold(query.trim())
-    if (q.isEmpty()) return byChip
-    return byChip.filter { index[it.entity.entityId]?.contains(q) == true }
+    if (q.isEmpty()) return byChips
+    return byChips.filter { index[it.entity.entityId]?.contains(q) == true }
 }
 
-fun unavailableCount(rows: List<EntityRow>): Int = rows.count(::isUnavailable)
+data class AvailabilityCounts(val unavailable: Int, val available: Int)
+
+/** "Indisponibles · N" and "Disponibles · M": rows of the chosen type chip, whatever the search. */
+fun availabilityCounts(rows: List<EntityRow>, type: String?, chips: List<TypeChip> = typeChips(rows)): AvailabilityCounts {
+    val ofType = rows.filter { matchesType(it, type, chips) }
+    val down = ofType.count(::isUnavailable)
+    return AvailabilityCounts(down, ofType.size - down)
+}
 
 /** Groups in the order of their displayed label (accents and case ignored), then domain; rows by name. */
 fun groupRowsByDomain(rows: List<EntityRow>): Map<String, List<EntityRow>> {

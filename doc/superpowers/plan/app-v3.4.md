@@ -189,9 +189,9 @@ Branche `vaoboo/vao-6-dans-entite-filtre-par-defaut-les-entites`, partie de la b
 **Durée estimée :** 1 h
 **Fichiers :** `EntityModel.kt`, `EntityModelTest.kt`, `EntityListViewModelTest.kt`.
 **Interfaces :** `enum class Availability { All, Unavailable, Available }` ; `data class EntityFilter(val availability: Availability = Availability.All, val type: String? = null)` avec `EntityFilter.All` et `EntityFilter.Unavailable` ; `const val BUTTONS_TYPE`, `OTHERS_DOMAIN` ; `data class TypeChip(val type: String, val label: String)` ; `fun typeChips(rows): List<TypeChip>` ; `fun matchesType(row, type, chips): Boolean` ; `data class AvailabilityCounts(val unavailable: Int, val available: Int)` ; `fun availabilityCounts(rows, type, chips)` ; `fun EntityFilter.toggleAvailability(a)` ; `fun EntityFilter.toggleType(t)` ; `filterRows(rows, filter, query, index, chips)`.
-- [ ] Test d'abord : ordre des puces (Boutons = `button` + `input_button`, Volets = `cover`, Détecteurs = `binary_sensor`, chacune seulement s'il en existe ; puis les 3 types les plus fréquents parmi les autres, à égalité par nom ; puis Autres s'il reste des types) ; combinaison disponibilité × type ; « Autres » ; compteurs qui suivent le type et pas la recherche ; toucher une puce cochée la décoche ; « Toutes » efface les deux familles.
-- [ ] Remplacer `domainChips` et `unavailableCount`.
-- [ ] Tests et build ; commit.
+- [x] Test d'abord : ordre des puces (Boutons = `button` + `input_button`, Volets = `cover`, Détecteurs = `binary_sensor`, chacune seulement s'il en existe ; puis les 3 types les plus fréquents parmi les autres, à égalité par nom ; puis Autres s'il reste des types) ; combinaison disponibilité × type ; « Autres » ; compteurs qui suivent le type et pas la recherche ; toucher une puce cochée la décoche ; « Toutes » efface les deux familles.
+- [x] Remplacer `domainChips` et `unavailableCount`.
+- [x] Tests et build ; commit.
 
 ### VAO-6-4 : groupes par appareil, nom court, repli par type
 **Durée estimée :** 1 h

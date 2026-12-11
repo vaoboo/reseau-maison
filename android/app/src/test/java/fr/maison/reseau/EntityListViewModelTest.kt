@@ -140,8 +140,8 @@ class EntityListViewModelTest {
     fun query_and_filter_are_kept_and_combine() {
         val vm = vm()
         vm.setQuery("abc")
-        vm.setFilter(EntityFilter.Domain("light"))
+        vm.setFilter(EntityFilter(type = "light"))
         assertEquals("abc", vm.query.value)
-        assertEquals(EntityFilter.Domain("light"), vm.filter.value)
+        assertEquals(EntityFilter(type = "light"), vm.filter.value)
     }
 }
