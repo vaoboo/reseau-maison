@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.maison.reseau.BoxStats
@@ -121,19 +122,20 @@ private fun StatsContent(data: StatsUiState.Data) {
         return
     }
     val end = ChartGeometry.parisDate(data.components.generatedAt) ?: LocalDate.now()
-    SpeedCard(data.box, data.period, end)
+    SpeedCard(data.box, data.period, end, coverageNote(data.components.observedPct, data.period))
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CardTitle(stringResource(R.string.stats_availability_title))
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 data.components.components.forEach { ComponentStrip(it, data.period, end) }
             }
+            DayStripLegend()
         }
     }
 }
 
 @Composable
-private fun SpeedCard(box: BoxStats, days: Int, end: LocalDate) {
+private fun SpeedCard(box: BoxStats, days: Int, end: LocalDate, coverage: String?) {
     val c = LocalAppColors.current
     val summary = box.speeds.summary?.rateDown
     val values = ChartGeometry.dailyAverages(box.speeds.daily, days, end)
@@ -153,6 +155,9 @@ private fun SpeedCard(box: BoxStats, days: Int, end: LocalDate) {
                         )
                     }
                 }
+            }
+            coverage?.let {
+                Text(it, Modifier.fillMaxWidth(), style = style(12, 16, color = c.onSurfaceVariant), textAlign = TextAlign.End)
             }
             SpeedChart(
                 values,

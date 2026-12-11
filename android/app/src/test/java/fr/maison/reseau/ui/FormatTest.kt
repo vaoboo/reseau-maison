@@ -38,6 +38,15 @@ class FormatTest {
     }
 
     @Test
+    fun coverage_notes() {
+        assertEquals("mesuré sur 2 j sur 60", coverageNote(3.3, 60))
+        assertEquals("mesuré sur 1 j sur 60", coverageNote(0.1, 60))
+        assertEquals(null, coverageNote(96.0, 60))
+        assertEquals(null, coverageNote(null, 60))
+        assertEquals(null, coverageNote(100.0, 7))
+    }
+
+    @Test
     fun line_rate_ranges() {
         assertEquals("1\u00A0Gb/s (stable)", lineRateRange(1000.0, 1000.0))
         assertEquals("940\u00A0Mb/s à 1\u00A0Gb/s", lineRateRange(940.0, 1000.0))

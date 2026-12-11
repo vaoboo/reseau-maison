@@ -34,6 +34,8 @@ sealed interface StatsPart {
         /** Most recent first, at most [MAX_OUTAGES_SHOWN]. */
         val outages: List<OutageItem>,
         val daily: List<DayPoint>,
+        /** Share of the window observed by the agent; null on an older agent. */
+        val observedPct: Double? = null,
     ) : StatsPart
     /** The agent answered 404: it does not know this entity. */
     data object NotFound : StatsPart
@@ -95,5 +97,6 @@ internal fun toData(d: EntityDetailStats, now: Instant): StatsPart.Data {
         totalDowntimeS = items.sumOf { it.durationS },
         outages = recent.take(MAX_OUTAGES_SHOWN),
         daily = d.daily,
+        observedPct = d.observedPct,
     )
 }

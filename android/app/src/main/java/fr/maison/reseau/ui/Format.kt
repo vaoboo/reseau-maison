@@ -52,6 +52,13 @@ fun lineRateRange(min: Double?, max: Double?): String? {
     }
 }
 
+/** Partial history note: "mesuré sur 2 j sur 60" when under 95 % of the window was observed (at least 1 day); else null. */
+fun coverageNote(observedPct: Double?, days: Int): String? {
+    if (observedPct == null || observedPct >= 95.0) return null
+    val observed = Math.round(observedPct * days / 100.0).coerceAtLeast(1)
+    return "mesuré sur $observed j sur $days"
+}
+
 /** "11:04" today, "hier 23:10" yesterday, "dd/MM HH:mm" otherwise; "—" when unparseable. */
 fun formatSince(iso: String, zone: ZoneId, today: LocalDate): String {
     val local = parseInstantOrNull(iso)?.atZone(zone) ?: return DASH

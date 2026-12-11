@@ -84,9 +84,9 @@ Choix fixés : le Maximum devient « Pic instantané » (on garde l'échelle sur
 **Durée estimée :** 10 à 15 min
 **Fichiers :** `ui/Format.kt`, `FormatTest.kt`, `ui/Components.kt` (`DayStrip`), `ui/StatsScreen.kt`, `ui/EntityDetailScreen.kt`, `strings.xml`, spec.
 **Interfaces :** produit `fun coverageNote(observedPct: Double?, days: Int): String?`.
-- [ ] Tests d'abord : `coverageNote(3.3, 60) == "mesuré sur 2 j sur 60"` (jours arrondis, au moins 1) ; `coverageNote(96.0, 60) == null` ; `coverageNote(null, 60) == null` ; `coverageNote(100.0, 7) == null`.
-- [ ] Implémenter ; afficher la note sous la pastille « % disponible » (Statistiques) et sous le pourcentage du Détail. Dans `DayStrip`, un jour sans mesure devient une barre basse de 4 dp en couleur `outline` ; légende sous la bande d'Entités/Détail : « ▮ disponible · ▄ coupure · ▁ sans mesure ».
-- [ ] Tests et build ; commit `feat(app): V3.2-4 couverture de mesure`.
+- [x] Tests d'abord : `coverageNote(3.3, 60) == "mesuré sur 2 j sur 60"` (jours arrondis, au moins 1) ; `coverageNote(96.0, 60) == null` ; `coverageNote(null, 60) == null` ; `coverageNote(100.0, 7) == null`.
+- [x] Implémenter ; afficher la note sous la pastille « % disponible » (Statistiques) et sous le pourcentage du Détail. Dans `DayStrip`, un jour sans mesure devient une barre basse de 4 dp en couleur `outline` ; légende sous la bande d'Entités/Détail : « ▮ disponible · ▄ coupure · ▁ sans mesure ».
+- [x] Tests et build ; commit `feat(app): V3.2-4 couverture de mesure`.
 
 ### V3.2-5 : agent, Tapo `unknown` et liste des appareils hors ligne (3 d, données de 3 c)
 **Durée estimée :** 10 à 15 min

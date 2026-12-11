@@ -162,6 +162,9 @@ private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate) {
                     style = style(14, 20, color = c.onSurfaceVariant),
                 )
             }
+            coverageNote(st.observedPct, PERIOD_DAYS)?.let {
+                Text(it, style = style(12, 16, color = c.onSurfaceVariant))
+            }
             DayStrip(
                 PERIOD_DAYS,
                 ChartGeometry.downDays(st.daily, PERIOD_DAYS, end),
@@ -172,6 +175,7 @@ private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate) {
                 Text(formatShortDate(dates.first()), style = style(11, 16, color = c.onSurfaceVariant))
                 Text(formatShortDate(dates.last()), style = style(11, 16, color = c.onSurfaceVariant))
             }
+            DayStripLegend()
         }
     }
 }

@@ -91,7 +91,7 @@ Règles :
 | Pastille d'état (En ligne) | rayon 8, icône coche, fond `okContainer` |
 | Puce de filtre / sélecteur | hauteur 40, rayon 10 (filtres) ou 20 (sélecteur), contour `outline` |
 | Recherche | hauteur 56, rayon 28, fond `neutralChip` |
-| Bande de jours | 60 barres, hauteur 24 (coupure : 12), `okBar` ou `error` |
+| Bande de jours | 60 barres, hauteur 24 (coupure : 12, sans mesure : 4), `okBar`, `error` ou `outline` |
 
 **Accessibilité TalkBack (V3.2).** Le sélecteur à segments (période, thème) est un groupe de boutons radio (`selectable`, `Role.RadioButton`) qui annonce l'option choisie ; les puces de filtre sont des cases (`Role.Checkbox`) qui annoncent « cochée » ; les onglets du bas sont des onglets (`Role.Tab`) qui annoncent « sélectionné ». Chaque bande de jours a une description calculée, par exemple « 60 jours : 57 disponibles, 2 avec coupure, 1 sans mesure » (un jour à la fois en coupure et sans mesure compte en coupure ; un nombre nul n'est pas lu). Le titre de la bannière d'Accueil est une zone annoncée poliment quand il change (Actualiser), et les en-têtes de groupe d'Entités sont des titres (`heading`).
 
@@ -133,7 +133,8 @@ Titre de page « Statistiques », puis :
 Règles de calcul côté application :
 
 - Le nombre de barres de la bande suit la période (7, 30 ou 60), toujours remplissant toute la largeur de la carte.
-- Les trois dates sous l'axe sont le premier jour de la période, le jour du milieu et le dernier jour (60 jours finissant le 10 déc. : 12 oct., 11 nov., 10 déc. ; la maquette montre 11 oct. à titre d'exemple). L'échelle haute est le maximum arrondi à son premier chiffre (58 donne 60 Mb/s). Un jour compte comme coupure dès que sa disponibilité est sous 100 %, un jour sans mesure est gris.
+- Les trois dates sous l'axe sont le premier jour de la période, le jour du milieu et le dernier jour (60 jours finissant le 10 déc. : 12 oct., 11 nov., 10 déc. ; la maquette montre 11 oct. à titre d'exemple). L'échelle haute est le maximum arrondi à son premier chiffre (58 donne 60 Mb/s). Un jour compte comme coupure dès que sa disponibilité est sous 100 %. Un jour sans mesure est une barre basse de 4 dp en couleur `outline` (contraste suffisant, et distinct par sa hauteur, pas seulement par sa couleur, V3.2) ; une légende « ▮ disponible · ▄ coupure · ▁ sans mesure » suit la carte « Disponibilité, jour par jour » et la bande du Détail.
+- Couverture de mesure (V3.2) : quand `observed_pct` de `/stats/components` est sous 95 %, une note « mesuré sur 2 j sur 60 » (jours arrondis, au moins 1) s'affiche sous la pastille « % disponible » ; rien quand `observed_pct` est absent ou au moins 95. Même note, d'après `/stats/entities/{id}.observed_pct`, sous le pourcentage du Détail.
 - Le graphique est dessiné au Canvas Compose à partir de `speeds.daily[].rate_down_mbps.avg` de /stats/box (une moyenne par jour) ; Moyenne, Minimum et Pic instantané viennent de speeds.summary.rate_down_mbps ; les jours sans mesure créent un trou dans la ligne.
 - Format des nombres : virgule décimale, espace insécable avant % et avant l'unité (« 99,8 % », « 41 Mb/s ») ; durées « 1 h 50 », « 25 min », « 3 j 12 h » ; dates courtes françaises (« 10 déc. »), jour découpé en heure de Paris.
 - Couleur du pourcentage d'un composant : normale au-dessus de 99,0 %, `error` en dessous de 95,0 %, texte d'avertissement entre les deux.
