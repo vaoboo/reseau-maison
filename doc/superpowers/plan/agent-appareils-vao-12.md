@@ -38,15 +38,15 @@
 
 ### VAO-12-2 : délai de `fetch_devices` et journal précis
 
-- [ ] Tests (rouges d'abord) dans `agent/tests/test_devices.py` : le délai envoyé à httpx (extension `timeout` de la requête de `httpx.MockTransport`) vaut 5 s par défaut et la valeur demandée sinon ; un délai dépassé donne `kind == "timeout"`, une connexion refusée `"unreachable"`, une réponse illisible `"unreadable"`, un 401/403 `"http"` avec son code ; le journal du cache dit « délai dépassé (20 s) » et non « injoignable », garde « HTTP 403 » et « réponse illisible » ; jamais de jeton ni d'adresse.
-- [ ] `collectors/home_assistant.py` : `HaUnreachable.kind`, `fetch_devices(timeout=DEVICES_TIMEOUT_SECONDS)`, `DEVICES_BACKGROUND_TIMEOUT_SECONDS = 20.0`. `devices.py` : message de journal selon `kind`.
-- [ ] `pytest` vert, commit « VAO-12 : VAO-12-2 … ».
+- [x] Tests (rouges d'abord) dans `agent/tests/test_devices.py` : le délai envoyé à httpx (extension `timeout` de la requête de `httpx.MockTransport`) vaut 5 s par défaut et la valeur demandée sinon ; un délai dépassé donne `kind == "timeout"`, une connexion refusée `"unreachable"`, une réponse illisible `"unreadable"`, un 401/403 `"http"` avec son code ; le journal du cache dit « délai dépassé (20 s) » et non « injoignable », garde « HTTP 403 » et « réponse illisible » ; jamais de jeton ni d'adresse.
+- [x] `collectors/home_assistant.py` : `HaUnreachable.kind`, `fetch_devices(timeout=DEVICES_TIMEOUT_SECONDS)`, `DEVICES_BACKGROUND_TIMEOUT_SECONDS = 20.0`. `devices.py` : message de journal selon `kind`.
+- [x] `pytest` vert, commit « VAO-12 : VAO-12-2 … ».
 
 ### VAO-12-3 : `DeviceCache` en tâche de fond
 
-- [ ] Tests (rouges d'abord) : préchargement réussi, puis premier `lookup` avec `devices_known: true` sans nouvel appel ; lecture lente : `lookup` rend la main au bout de l'attente bornée (`devices_known: false`), sans lancer une deuxième lecture, puis le `lookup` suivant rend `devices_known: true` une fois la lecture finie ; attente bornée par défaut de 5 s ; préchargement en échec : `devices_known: false`, un seul nouvel essai au bout de 60 s (attente simulée), aucune exception ; préchargement réussi : pas de nouvel essai ; `aclose()` annule la lecture en cours. Les tests VAO-11 du cache restent verts (10 min, une minute entre deux lectures, dernier résultat gardé).
-- [ ] `devices.py` : `_start`, `_read`, `refresh`, `preload`, `aclose`, `lookup` avec `asyncio.wait(…, timeout=LOOKUP_WAIT_SECONDS)` (la lecture n'est jamais annulée par l'attente).
-- [ ] `pytest` vert, commit « VAO-12 : VAO-12-3 … ».
+- [x] Tests (rouges d'abord) : préchargement réussi, puis premier `lookup` avec `devices_known: true` sans nouvel appel ; lecture lente : `lookup` rend la main au bout de l'attente bornée (`devices_known: false`), sans lancer une deuxième lecture, puis le `lookup` suivant rend `devices_known: true` une fois la lecture finie ; attente bornée par défaut de 5 s ; préchargement en échec : `devices_known: false`, un seul nouvel essai au bout de 60 s (attente simulée), aucune exception ; préchargement réussi : pas de nouvel essai ; `aclose()` annule la lecture en cours. Les tests VAO-11 du cache restent verts (10 min, une minute entre deux lectures, dernier résultat gardé).
+- [x] `devices.py` : `_start`, `_read`, `refresh`, `preload`, `aclose`, `lookup` avec `asyncio.wait(…, timeout=LOOKUP_WAIT_SECONDS)` (la lecture n'est jamais annulée par l'attente).
+- [x] `pytest` vert, commit « VAO-12 : VAO-12-3 … ».
 
 ### VAO-12-4 : préchargement au démarrage
 
