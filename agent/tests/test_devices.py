@@ -1,4 +1,5 @@
 """VAO-11 : appareil Home Assistant de chaque entité (POST /api/template) et cache mémoire."""
+import functools
 import json
 import logging
 
@@ -6,7 +7,9 @@ import httpx
 import pytest
 
 from reseau_agent.collectors.home_assistant import (
+    DEVICES_BACKGROUND_TIMEOUT_SECONDS,
     DEVICES_TEMPLATE,
+    DEVICES_TIMEOUT_SECONDS,
     HaUnreachable,
     HomeAssistantClient,
     parse_devices,
@@ -248,4 +251,80 @@ async def test_cache_logs_never_contain_token_nor_address(caplog):
     ours = [r for r in caplog.records if r.name.startswith("reseau_agent")]
     text = "\n".join(r.getMessage() + " " + str(r.exc_info or "") for r in ours)
     assert ours, "l'échec doit être journalisé"
+    assert HA_TOKEN not in text and "ha-prive" not in text
+
+
+# --- VAO-12-2 : délai en paramètre et journal précis ----------------------------------------------
+
+
+def _ok_handler(seen):
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, text=json.dumps([["switch.a", "d", None, "Prise"]]))
+    return handler
+
+
+async def test_fetch_devices_default_timeout_is_five_seconds():
+    seen = []
+    async with _client(_ok_handler(seen)) as http:
+        await HomeAssistantClient(HA_URL, HA_TOKEN, http).fetch_devices()
+    assert DEVICES_TIMEOUT_SECONDS == 5.0
+    assert seen[0].extensions["timeout"]["read"] == 5.0
+
+
+async def test_fetch_devices_sends_the_requested_timeout():
+    seen = []
+    async with _client(_ok_handler(seen)) as http:
+        await HomeAssistantClient(HA_URL, HA_TOKEN, http).fetch_devices(timeout=20.0)
+    assert DEVICES_BACKGROUND_TIMEOUT_SECONDS == 20.0
+    assert seen[0].extensions["timeout"]["read"] == 20.0
+
+
+@pytest.mark.parametrize("error, kind", [
+    (httpx.ReadTimeout("slow"), "timeout"),
+    (httpx.ConnectTimeout("slow"), "timeout"),
+    (httpx.ConnectError("refused"), "unreachable"),
+])
+async def test_fetch_devices_error_kind_on_transport_error(error, kind):
+    def handler(request):
+        raise error
+
+    async with _client(handler) as http:
+        with pytest.raises(HaUnreachable) as info:
+            await HomeAssistantClient(HA_URL, HA_TOKEN, http).fetch_devices(timeout=20.0)
+    assert info.value.kind == kind
+    assert info.value.status_code is None
+
+
+async def test_fetch_devices_error_kind_on_unreadable_answer_and_http():
+    async with _client(lambda r: httpx.Response(200, text="TemplateError: boom")) as http:
+        with pytest.raises(HaUnreachable) as info:
+            await HomeAssistantClient(HA_URL, HA_TOKEN, http).fetch_devices()
+    assert info.value.kind == "unreadable"
+    async with _client(lambda r: httpx.Response(403, text="Forbidden")) as http:
+        with pytest.raises(HaUnreachable) as info:
+            await HomeAssistantClient(HA_URL, HA_TOKEN, http).fetch_devices()
+    assert info.value.kind == "http" and info.value.status_code == 403
+
+
+def _cache_log(caplog) -> str:
+    ours = [r for r in caplog.records if r.name.startswith("reseau_agent")]
+    assert ours, "l'échec doit être journalisé"
+    return "\n".join(r.getMessage() + " " + str(r.exc_info or "") for r in ours)
+
+
+@pytest.mark.parametrize("handler, expected, absent", [
+    (lambda r: (_ for _ in ()).throw(httpx.ReadTimeout("slow")), "délai dépassé (20 s)", "injoignable"),
+    (lambda r: (_ for _ in ()).throw(httpx.ConnectError("refused")), "injoignable", "délai"),
+    (lambda r: httpx.Response(200, text="TemplateError: boom"), "réponse illisible", "injoignable"),
+    (lambda r: httpx.Response(403, text="Forbidden"), "HTTP 403", "injoignable"),
+])
+async def test_cache_log_tells_timeout_from_unreachable(caplog, handler, expected, absent):
+    caplog.set_level(logging.DEBUG, logger="reseau_agent")
+    async with _client(handler) as http:
+        ha = HomeAssistantClient(HA_URL, HA_TOKEN, http)
+        cache = DeviceCache(functools.partial(ha.fetch_devices, timeout=20.0), now=Clock())
+        assert await cache.lookup(["switch.a"]) == ({}, False)
+    text = _cache_log(caplog)
+    assert expected in text and absent not in text
     assert HA_TOKEN not in text and "ha-prive" not in text

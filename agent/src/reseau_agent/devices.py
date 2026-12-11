@@ -52,8 +52,7 @@ class DeviceCache:
                     self._devices = await self._fetch()
                     self._read_at = now
                 except HaUnreachable as exc:
-                    log.warning("appareils Home Assistant illisibles (%s), dernier résultat gardé",
-                                f"HTTP {exc.status_code}" if exc.status_code else "injoignable ou réponse illisible")
+                    log.warning("appareils Home Assistant illisibles (%s), dernier résultat gardé", exc.reason())
                 except Exception as exc:  # jamais de 503 pour les appareils
                     log.warning("appareils Home Assistant : erreur inattendue (%s)", type(exc).__name__)
             if self._devices is None:
