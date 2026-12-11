@@ -159,6 +159,8 @@ La disponibilité de chaque ligne est celle de `/stats/entities` sur 60 jours (q
 
 Une entité est indisponible quand son état est `unavailable` ou quand l'agent a une coupure ouverte ; l'état `unknown` s'affiche « Inconnu », pastille bleue, et n'est pas compté dans « Indisponibles » (même règle que le modèle de données, qui ne change pas en V3.1). Une entité `unknown` avec une coupure ouverte côté agent reste indisponible : c'est l'agent qui décide.
 
+Le retour du Détail garde la position de la liste (ainsi que la recherche et la puce choisie) ; un changement de puce ou de recherche ramène la liste en haut. Ouvrir l'onglet Entités depuis un autre onglet recharge la liste et la montre depuis le haut.
+
 ### Détail d'une entité
 
 Ouvert sans barre du bas. Barre du haut : flèche Retour et le nom de l'entité (« Prise du bureau »).

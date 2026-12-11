@@ -132,12 +132,12 @@ Domaines ajoutés (libellé de groupe / libellé de type) :
 
 Pas de logique pure : vérification sur le téléphone.
 
-- [ ] **Étape 1 :** dans `MainNav`, branche `Screen.Entities, Screen.Detail`, créer `val listState = rememberLazyListState()` avant le `if`, et le passer à `EntitiesScreen`. Cette branche reste composée pendant le Détail, donc la position survit à l'aller-retour ; elle est recréée quand on vient d'un autre onglet (liste en haut, comme le rechargement à chaque ouverture).
-- [ ] **Étape 2 :** dans `EntitiesScreen.DataContent`, utiliser `listState` dans la `LazyColumn`. Au clic sur une puce et à chaque changement du texte de recherche, appeler `setFilter` / `setQuery` puis `scope.launch { listState.scrollToItem(0) }` (avec `rememberCoroutineScope()`). Ne pas utiliser de `LaunchedEffect(filter, query)`, qui ramènerait aussi la liste en haut au retour du Détail.
+- [x] **Étape 1 :** dans `MainNav`, branche `Screen.Entities, Screen.Detail`, créer `val listState = rememberLazyListState()` avant le `if`, et le passer à `EntitiesScreen`. Cette branche reste composée pendant le Détail, donc la position survit à l'aller-retour ; elle est recréée quand on vient d'un autre onglet (liste en haut, comme le rechargement à chaque ouverture).
+- [x] **Étape 2 :** dans `EntitiesScreen.DataContent`, utiliser `listState` dans la `LazyColumn`. Au clic sur une puce et à chaque changement du texte de recherche, appeler `setFilter` / `setQuery` puis `scope.launch { listState.scrollToItem(0) }` (avec `rememberCoroutineScope()`). Ne pas utiliser de `LaunchedEffect(filter, query)`, qui ramènerait aussi la liste en haut au retour du Détail.
 - [ ] **Étape 3 : construire et installer** (bloc « Déployer et relancer » de `CLAUDE.md`).
 - [ ] **Étape 4 : vérifier sur le téléphone.** (a) Faire défiler Entités, ouvrir une ligne, Retour : même première ligne visible qu'avant. (b) Faire défiler, toucher « Indisponibles » : la liste commence par un en-tête de groupe. (c) Saisir une recherche, ouvrir une ligne, Retour : recherche et position conservées. (d) Faire défiler, aller sur Accueil puis Entités : liste en haut. (e) `adb logcat -d -s AndroidRuntime:E` vide.
-- [ ] **Étape 5 : spec.** Section Entités : « Le retour du Détail garde la position de la liste ; un changement de puce ou de recherche ramène la liste en haut. »
-- [ ] **Étape 6 : commit** `fix(app): V3.1-3 position de la liste des entités`.
+- [x] **Étape 5 : spec.** Section Entités : « Le retour du Détail garde la position de la liste ; un changement de puce ou de recherche ramène la liste en haut. »
+- [x] **Étape 6 : commit** `fix(app): V3.1-3 position de la liste des entités`.
 
 ### V3.1-4 : version 3.1 et test complet
 

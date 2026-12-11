@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -55,6 +57,7 @@ import fr.maison.reseau.domainLabel
 import fr.maison.reseau.filterRows
 import fr.maison.reseau.groupRowsByDomain
 import fr.maison.reseau.isUnavailable
+import kotlinx.coroutines.launch
 import fr.maison.reseau.rowStateText
 import fr.maison.reseau.unavailableCount
 import java.time.Instant
@@ -79,6 +82,7 @@ private fun entityIcon(e: Entity): ImageVector {
 fun EntitiesScreen(
     viewModel: EntityListViewModel,
     opening: Int,
+    listState: LazyListState,
     onOpenEntity: (Entity) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -100,7 +104,7 @@ fun EntitiesScreen(
             }
             EntityListState.HaUnavailable -> Failure(stringResource(R.string.main_ha_unavailable)) { viewModel.retry() }
             EntityListState.Unreachable -> Failure(stringResource(R.string.main_banner_unreachable)) { viewModel.retry() }
-            is EntityListState.Data -> DataContent(s.rows, query, filter, viewModel, onOpenEntity)
+            is EntityListState.Data -> DataContent(s.rows, query, filter, viewModel, listState, onOpenEntity)
         }
     }
 }
@@ -122,27 +126,32 @@ private fun DataContent(
     query: String,
     filter: EntityFilter,
     viewModel: EntityListViewModel,
+    listState: LazyListState,
     onOpenEntity: (Entity) -> Unit,
 ) {
     val c = LocalAppColors.current
     val chips = remember(rows) { domainChips(rows) }
     val unavailable = remember(rows) { unavailableCount(rows) }
     val index = remember(rows) { searchIndex(rows) }
-    SearchField(query, stringResource(R.string.entities_search, rows.size), viewModel::setQuery)
+    // Back to the top on a user change only: a LaunchedEffect(filter, query) would also fire on return from Detail.
+    val scope = rememberCoroutineScope()
+    val toTop = { scope.launch { listState.scrollToItem(0) } }
+    val setFilter = { f: EntityFilter -> viewModel.setFilter(f); toTop() }
+    SearchField(query, stringResource(R.string.entities_search, rows.size)) { viewModel.setQuery(it); toTop() }
     Row(
         Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FilterChip(stringResource(R.string.entities_chip_all), filter == EntityFilter.All, { viewModel.setFilter(EntityFilter.All) })
+        FilterChip(stringResource(R.string.entities_chip_all), filter == EntityFilter.All, { setFilter(EntityFilter.All) })
         FilterChip(
             stringResource(R.string.entities_chip_unavailable, unavailable),
             filter == EntityFilter.Unavailable,
-            { viewModel.setFilter(EntityFilter.Unavailable) },
+            { setFilter(EntityFilter.Unavailable) },
             leadingIcon = AppIcons.Warning,
             leadingTint = c.error,
         )
         chips.forEach { chip ->
-            FilterChip(chip.label, filter == EntityFilter.Domain(chip.domain), { viewModel.setFilter(EntityFilter.Domain(chip.domain)) })
+            FilterChip(chip.label, filter == EntityFilter.Domain(chip.domain), { setFilter(EntityFilter.Domain(chip.domain)) })
         }
     }
     val groups = remember(rows, filter, query) { groupRowsByDomain(filterRows(rows, filter, query, index)) }
@@ -151,7 +160,7 @@ private fun DataContent(
         return
     }
     val now = remember(rows) { Instant.now() }
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), state = listState) {
         groups.forEach { (domain, list) ->
             item(key = "group:$domain") {
                 Text(

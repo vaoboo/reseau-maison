@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -145,8 +146,11 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs) {
                         key = "entities:$url:$token",
                         factory = EntityListViewModel.Factory(AgentApi(url, token)),
                     )
-                    val listState by vm.state.collectAsStateWithLifecycle()
-                    val row = (listState as? EntityListState.Data)?.rows?.firstOrNull { it.entity.entityId == selectedId }
+                    val entitiesState by vm.state.collectAsStateWithLifecycle()
+                    // Composed during Entities and Detail: the list position survives a Detail round trip,
+                    // and starts at the top again when Entities is opened from another tab.
+                    val listState = rememberLazyListState()
+                    val row = (entitiesState as? EntityListState.Data)?.rows?.firstOrNull { it.entity.entityId == selectedId }
                     val e = row?.entity
                     if (screen == Screen.Detail && e != null) {
                         val detailVm: EntityDetailViewModel = viewModel(
@@ -158,6 +162,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs) {
                         EntitiesScreen(
                             vm,
                             entitiesOpening,
+                            listState,
                             onOpenSettings = ::openSettings,
                             onOpenEntity = { selectedId = it.entityId; detailOpening++; screen = Screen.Detail },
                         )
