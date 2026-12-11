@@ -103,8 +103,8 @@ De haut en bas, comme la maquette :
 
 1. **Barre du haut** : titre « VaoHome » à gauche ; à droite deux boutons, Actualiser (relance la lecture de l'agent) et Plus d'options (menu à trois points). Le menu contient une seule entrée pour l'instant, Réglages. Pas d'engrenage dans la barre.
 2. **Bannière d'état** (rayon 28, couleur selon le niveau global) : grande icône de 44, titre, ligne de détail « 4 composants · mis à jour à 14:02 », et en bas la pastille « VPN actif » (cadenas, bordure 1 dp `okBorder`, rayon 8) à l'intérieur de la bannière.
-3. **Deux cartes de chiffres côte à côte** : « Disponibilité de la box » (99,8 %, « sur 30 jours ») et « Débit moyen » (41 Mb/s, « descendant, 7 jours »).
-4. **Libellé de section** « Composants », puis une seule carte de 4 lignes (68 dp) : Freebox (« 42 Mb/s ↓ · 8 Mb/s ↑ »), Home Assistant (« 186 entités suivies »), Appareils Tapo (« 8 sur 8 en ligne »), Agent sur le PC (« Contrôle il y a 12 s »). Chaque ligne a une pastille d'icône bleue ronde et, à droite, une pastille d'état.
+3. **Deux cartes de chiffres côte à côte** : « Disponibilité de la box » (99,8 %, « sur 30 jours ») et « Trafic moyen » (41 Mb/s, « descendant, 7 jours » ; V3.2 : c'est la moyenne du trafic `rate_down_mbps`, pas un débit de ligne, d'où le libellé).
+4. **Libellé de section** « Composants », puis une seule carte de 4 lignes (68 dp) : Freebox (« Ligne 1 Gb/s · trafic 42 Mb/s ↓ » quand `/status` donne `line_down_mbps`, sinon « Trafic 42 Mb/s ↓ · 8 Mb/s ↑ », V3.2), Home Assistant (« 186 entités suivies »), Appareils Tapo (« 8 sur 8 en ligne »), Agent sur le PC (« Contrôle il y a 12 s »). Chaque ligne a une pastille d'icône bleue ronde et, à droite, une pastille d'état.
 5. Barre du bas, onglet Accueil actif.
 
 États de la bannière et des pastilles :
@@ -126,7 +126,7 @@ Sources des chiffres : « mis à jour à » vient de l'heure de la dernière ré
 Titre de page « Statistiques », puis :
 
 1. **Sélecteur de période** à trois segments : 7 jours, 30 jours, 60 jours (60 par défaut). Le segment choisi porte une coche, fond `primaryContainer`, contour `outline`, hauteur 40, rayon 20. Le choix recharge les deux cartes avec `days` = 7, 30 ou 60.
-2. **Carte « Vitesse descendante »** : en haut à droite une pastille « 99,8 % disponible » (disponibilité de la box sur la période choisie) ; au centre un graphique en aire et ligne, ligne `primary`, aire `primaryContainer`, étiquette d'axe « 60 Mb/s », trois dates sous l'axe (début, milieu, fin, par exemple « 11 oct. », « 10 nov. », « 10 déc. ») ; en bas trois chiffres : Moyenne, Minimum, Maximum, en Mb/s.
+2. **Carte « Trafic descendant »** (« Vitesse descendante » jusqu'en V3.1) : en haut à droite une pastille « 99,8 % disponible » (disponibilité de la box sur la période choisie) ; au centre un graphique en aire et ligne, ligne `primary`, aire `primaryContainer`, étiquette d'axe « 60 Mb/s », trois dates sous l'axe (début, milieu, fin, par exemple « 11 oct. », « 10 nov. », « 10 déc. ») ; en bas trois chiffres : Moyenne, Minimum, « Pic instantané » (le maximum instantané de `speeds.summary`, qui n'est pas sur l'échelle des moyennes journalières), en Mb/s. Dessous, ligne « Débit de la ligne : 940 Mb/s à 1 Gb/s » (minimum et maximum de `speeds.summary.line_down_mbps` ; « 1 Gb/s (stable) » si les deux sont égaux ; à partir de 1000 Mb/s l'unité devient Gb/s, « 2,5 Gb/s »), absente si l'agent ne fournit pas cette donnée (V3.2).
 3. **Carte « Disponibilité, jour par jour »** : une ligne par composant (Freebox, Home Assistant, Appareils Tapo). Chaque ligne montre le nom, le pourcentage, une bande de barres (une par jour, `okBar`, ou `error` en demi-hauteur si le jour contient une coupure) et une note « 2 coupures · la plus longue : 1 h 50 » ou « 1 coupure · 1 h 20 ». Sans coupure : « Aucune coupure ».
 4. Barre du bas, onglet Statistiques actif.
 
@@ -134,7 +134,7 @@ Règles de calcul côté application :
 
 - Le nombre de barres de la bande suit la période (7, 30 ou 60), toujours remplissant toute la largeur de la carte.
 - Les trois dates sous l'axe sont le premier jour de la période, le jour du milieu et le dernier jour (60 jours finissant le 10 déc. : 12 oct., 11 nov., 10 déc. ; la maquette montre 11 oct. à titre d'exemple). L'échelle haute est le maximum arrondi à son premier chiffre (58 donne 60 Mb/s). Un jour compte comme coupure dès que sa disponibilité est sous 100 %, un jour sans mesure est gris.
-- Le graphique est dessiné au Canvas Compose à partir de `speeds.daily[].rate_down_mbps.avg` de /stats/box (une moyenne par jour) ; Moyenne, Minimum et Maximum viennent de speeds.summary ; les jours sans mesure créent un trou dans la ligne.
+- Le graphique est dessiné au Canvas Compose à partir de `speeds.daily[].rate_down_mbps.avg` de /stats/box (une moyenne par jour) ; Moyenne, Minimum et Pic instantané viennent de speeds.summary.rate_down_mbps ; les jours sans mesure créent un trou dans la ligne.
 - Format des nombres : virgule décimale, espace insécable avant % et avant l'unité (« 99,8 % », « 41 Mb/s ») ; durées « 1 h 50 », « 25 min », « 3 j 12 h » ; dates courtes françaises (« 10 déc. »), jour découpé en heure de Paris.
 - Couleur du pourcentage d'un composant : normale au-dessus de 99,0 %, `error` en dessous de 95,0 %, texte d'avertissement entre les deux.
 - Erreur réseau : carte remplacée par un message « Impossible de charger les statistiques » et un bouton Réessayer. Chargement : cartes avec un indicateur de progression, sans valeurs inventées.

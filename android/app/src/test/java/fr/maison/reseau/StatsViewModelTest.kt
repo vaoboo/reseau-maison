@@ -103,6 +103,28 @@ class StatsViewModelTest {
     }
 
     @Test
+    fun home_kpis_line_rate_is_the_7_day_max_of_line_down() = runTest {
+        val f = Fake()
+        f.box = { d ->
+            ApiResult.Ok(BoxStats(d, speeds = Speeds(summary = SpeedSummary(rateDown = Range(avg = 42.0), lineDown = Range(min = 900.0, max = 1000.0)))))
+        }
+        val vm = StatsViewModel(f)
+        vm.refreshKpis(); advanceUntilIdle()
+        assertEquals(1000.0, vm.homeKpis.value!!.lineDownMbps7)
+        assertEquals(42.0, vm.homeKpis.value!!.avgDownMbps7)
+    }
+
+    @Test
+    fun home_kpis_without_line_down_from_an_older_agent() = runTest {
+        val f = Fake()
+        f.box = { d -> ApiResult.Ok(BoxStats(d, speeds = Speeds(summary = SpeedSummary(rateDown = Range(avg = 42.0))))) }
+        val vm = StatsViewModel(f)
+        vm.refreshKpis(); advanceUntilIdle()
+        assertNull(vm.homeKpis.value!!.lineDownMbps7)
+        assertEquals(42.0, vm.homeKpis.value!!.avgDownMbps7)
+    }
+
+    @Test
     fun error_mapping() = runTest {
         val f = Fake()
         val vm = StatsViewModel(f)

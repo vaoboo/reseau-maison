@@ -20,7 +20,8 @@ sealed interface StatsUiState {
     data object Unauthorized : StatsUiState
 }
 
-data class HomeKpis(val boxAvailability30: Double?, val avgDownMbps7: Double?)
+/** [avgDownMbps7]: average traffic (not a line rate); [lineDownMbps7]: highest line rate over 7 days, null on an older agent. */
+data class HomeKpis(val boxAvailability30: Double?, val avgDownMbps7: Double?, val lineDownMbps7: Double? = null)
 
 class StatsViewModel(private val api: StatsSource) : ViewModel() {
     private val _uiState = MutableStateFlow<StatsUiState>(StatsUiState.Loading)
@@ -83,6 +84,7 @@ class StatsViewModel(private val api: StatsSource) : ViewModel() {
             _homeKpis.value = HomeKpis(
                 boxAvailability30 = k30.value.availability?.availabilityPct,
                 avgDownMbps7 = k7.value.speeds.summary?.rateDown?.avg,
+                lineDownMbps7 = k7.value.speeds.summary?.lineDown?.max,
             )
         }
     }

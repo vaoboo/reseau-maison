@@ -29,6 +29,23 @@ class FormatTest {
     }
 
     @Test
+    fun line_rates() {
+        assertEquals("1\u00A0Gb/s", formatLineRate(1000.0))
+        assertEquals("8\u00A0Gb/s", formatLineRate(8000.0))
+        assertEquals("2,5\u00A0Gb/s", formatLineRate(2500.0))
+        assertEquals("940\u00A0Mb/s", formatLineRate(940.0))
+        assertEquals(null, formatLineRate(null))
+    }
+
+    @Test
+    fun line_rate_ranges() {
+        assertEquals("1\u00A0Gb/s (stable)", lineRateRange(1000.0, 1000.0))
+        assertEquals("940\u00A0Mb/s à 1\u00A0Gb/s", lineRateRange(940.0, 1000.0))
+        assertEquals("1\u00A0Gb/s", lineRateRange(null, 1000.0))
+        assertEquals(null, lineRateRange(null, null))
+    }
+
+    @Test
     fun since_today_and_yesterday() {
         assertEquals("11:04", formatSince("2026-12-10T10:04:00Z", paris, today))
         assertEquals("hier 23:10", formatSince("2026-12-09T22:10:00Z", paris, today))

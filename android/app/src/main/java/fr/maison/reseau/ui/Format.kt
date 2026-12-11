@@ -32,6 +32,26 @@ fun formatPct(value: Double?): String =
 fun formatMbps(value: Double?): String =
     if (value == null) DASH else String.format(Locale.FRANCE, "%.0f\u00A0Mb/s", value)
 
+/** Line (sync) rate: "940 Mb/s" under 1000, "1 Gb/s", "2,5 Gb/s" from 1000; null when absent. */
+fun formatLineRate(mbps: Double?): String? {
+    if (mbps == null) return null
+    if (mbps < 1000) return formatMbps(mbps)
+    val gbps = Math.round(mbps / 100.0) / 10.0
+    val text = if (gbps % 1.0 == 0.0) gbps.toLong().toString() else String.format(Locale.FRANCE, "%.1f", gbps)
+    return "$text\u00A0Gb/s"
+}
+
+/** "1 Gb/s (stable)" when min = max, "940 Mb/s à 1 Gb/s" otherwise; one bound alone; null when both are absent. */
+fun lineRateRange(min: Double?, max: Double?): String? {
+    val lo = formatLineRate(min)
+    val hi = formatLineRate(max)
+    return when {
+        lo == null || hi == null -> hi ?: lo
+        lo == hi -> "$hi (stable)"
+        else -> "$lo à $hi"
+    }
+}
+
 /** "11:04" today, "hier 23:10" yesterday, "dd/MM HH:mm" otherwise; "—" when unparseable. */
 fun formatSince(iso: String, zone: ZoneId, today: LocalDate): String {
     val local = parseInstantOrNull(iso)?.atZone(zone) ?: return DASH

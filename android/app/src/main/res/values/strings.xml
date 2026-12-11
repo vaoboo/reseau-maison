@@ -58,7 +58,7 @@
     <string name="component_agent">Agent sur le PC</string>
     <string name="kpi_availability">Disponibilité de la box</string>
     <string name="kpi_availability_sub">sur 30 jours</string>
-    <string name="kpi_speed">Débit moyen</string>
+    <string name="kpi_speed">Trafic moyen</string>
     <string name="kpi_speed_sub">descendant, 7 jours</string>
     <string name="home_more">Plus d\'options</string>
     <string name="home_components">Composants</string>
@@ -69,12 +69,15 @@
     <string name="detail_tapo">%1$d sur %2$d en ligne</string>
     <string name="detail_checked">Contrôle il y a %1$s</string>
     <string name="stats_period_days">%1$d jours</string>
-    <string name="stats_speed_title">Vitesse descendante</string>
+    <string name="stats_speed_title">Trafic descendant</string>
     <string name="stats_pill_available">%1$s disponible</string>
-    <string name="stats_chart_description">Courbe de la vitesse moyenne par jour sur %1$d jours</string>
+    <string name="stats_chart_description">Courbe du trafic descendant moyen par jour sur %1$d jours</string>
+    <string name="stats_line_rate">Débit de la ligne : %1$s</string>
+    <string name="detail_freebox_line">Ligne %1$s · trafic %2$s ↓</string>
+    <string name="detail_freebox_traffic">Trafic %1$s ↓ · %2$s ↑</string>
     <string name="stats_average">Moyenne</string>
     <string name="stats_minimum">Minimum</string>
-    <string name="stats_maximum">Maximum</string>
+    <string name="stats_maximum">Pic instantané</string>
     <string name="stats_availability_title">Disponibilité, jour par jour</string>
     <string name="stats_load_error">Impossible de charger les statistiques</string>
     <string name="stats_empty">Pas encore de mesures</string>

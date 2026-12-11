@@ -166,6 +166,10 @@ private fun SpeedCard(box: BoxStats, days: Int, end: LocalDate) {
                 Figure(stringResource(R.string.stats_minimum), formatMbps(summary?.min), Modifier.weight(1f))
                 Figure(stringResource(R.string.stats_maximum), formatMbps(summary?.max), Modifier.weight(1f))
             }
+            val line = box.speeds.summary?.lineDown
+            lineRateRange(line?.min, line?.max)?.let {
+                Text(stringResource(R.string.stats_line_rate, it), style = style(14, 20, color = c.onSurface))
+            }
         }
     }
 }

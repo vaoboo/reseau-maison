@@ -76,9 +76,9 @@ Estimations pour l'agent développeur, builds compris. Repère : la V3.1 (4 tâc
 **Fichiers :** `StatsViewModel.kt` (`HomeKpis`), `ui/HomeScreen.kt` (`ComponentRow`), `ui/StatsScreen.kt` (`SpeedCard`), `ui/Format.kt`, `FormatTest.kt`, `StatsViewModelTest.kt`, `strings.xml`, spec.
 **Interfaces :** produit `fun formatLineRate(mbps: Double?): String?` (null si absent ; « 1 Gb/s » à partir de 1000, sinon « 940 Mb/s ») ; `HomeKpis` garde `avgDownMbps7` (trafic) et ajoute `lineDownMbps7: Double?` (= `summary.lineDown.max`).
 Choix fixés : le Maximum devient « Pic instantané » (on garde l'échelle sur les moyennes) ; la carte Accueil s'appelle « Trafic moyen » (« descendant, 7 jours ») ; la ligne Freebox affiche « Ligne 1 Gb/s · trafic 42 Mb/s ↓ » si `line_down_mbps` est dans `/status`, sinon « Trafic 42 Mb/s ↓ · 8 Mb/s ↑ ».
-- [ ] Tests d'abord : `formatLineRate(1000.0) == "1 Gb/s"`, `formatLineRate(8000.0) == "8 Gb/s"`, `formatLineRate(940.0) == "940 Mb/s"`, `formatLineRate(null) == null` ; dans `StatsViewModelTest`, un `/stats/box` sans `line_down_mbps` donne `lineDownMbps7 == null` et `avgDownMbps7` inchangé.
-- [ ] Implémenter. Carte « Trafic descendant » dans Statistiques ; sous les trois chiffres, ligne « Débit de la ligne : min à max » depuis `summary.lineDown` (« 1 Gb/s (stable) » si min = max), absente si nulle.
-- [ ] Tests et build ; commit `feat(app): V3.2-3 trafic et débit de la ligne`.
+- [x] Tests d'abord : `formatLineRate(1000.0) == "1 Gb/s"`, `formatLineRate(8000.0) == "8 Gb/s"`, `formatLineRate(940.0) == "940 Mb/s"`, `formatLineRate(null) == null` ; dans `StatsViewModelTest`, un `/stats/box` sans `line_down_mbps` donne `lineDownMbps7 == null` et `avgDownMbps7` inchangé.
+- [x] Implémenter. Carte « Trafic descendant » dans Statistiques ; sous les trois chiffres, ligne « Débit de la ligne : min à max » depuis `summary.lineDown` (« 1 Gb/s (stable) » si min = max), absente si nulle.
+- [x] Tests et build ; commit `feat(app): V3.2-3 trafic et débit de la ligne`.
 
 ### V3.2-4 : couverture de mesure et jours sans mesure (2)
 **Durée estimée :** 10 à 15 min
