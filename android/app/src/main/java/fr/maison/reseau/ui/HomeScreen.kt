@@ -244,7 +244,8 @@ private fun VpnPill(active: Boolean, agentReachable: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(AppIcons.Lock, null, Modifier.size(18.dp), tint = fg)
+        // Local network (no VPN, agent reachable): a house, not the VPN padlock (V3.2-17).
+        Icon(if (level == StatusLevel.Unknown) AppIcons.Home else AppIcons.Lock, null, Modifier.size(18.dp), tint = fg)
         Text(
             label,
             style = TextStyle(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = fg),
@@ -300,13 +301,16 @@ private fun ComponentRow(c: ComponentStatus, now: Instant, unreachable: Boolean,
             (tapoCounts?.let { (o, t) -> tapoChipText(o, t) } ?: stringResource(R.string.chip_offline))
         RowDot.Grey -> StatusLevel.Unknown to stringResource(R.string.chip_unknown)
     }
+    // V3.2-17: the name stays whole (2 lines at most) and the subtitle may wrap, next to a compact pill.
     ListRow(
         title,
         subtitle = subtitle,
+        titleMaxLines = 2,
+        subtitleMaxLines = 2,
         leading = { IconBadge(componentIcon(c.id)) },
         trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                StatusChip(chip.first, chip.second)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                StatusChip(chip.first, chip.second, compact = true)
                 // A chevron marks the rows that open something (Freebox, Home Assistant, Tapo).
                 if (onClick != null) Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = LocalAppColors.current.onSurfaceVariant)
             }

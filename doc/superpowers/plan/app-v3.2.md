@@ -197,9 +197,9 @@ Actions sur les appareils, test de débit actif, durée depuis le dernier redém
 ### V3.2-17 : Accueil (G1, G2)
 **Durée estimée :** 10 à 15 min
 **Fichiers :** `ui/HomeScreen.kt`, `ui/Icons.kt`, spec.
-- [ ] G1 : sur un écran de 390 dp, le nom d'une ligne de Composants reste entier et son sous-titre peut passer sur 2 lignes (ou la pastille d'état devient plus compacte) ; plus de « Appareils T… » ni de « Ligne 1 Gb/s · tr… ».
-- [ ] G2 : la pastille « Réseau local » prend l'icône de maison au lieu du cadenas du VPN.
-- [ ] Build ; commit `feat(app): V3.2-17 Accueil sans texte tronqué`.
+- [x] G1 : sur un écran de 390 dp, le nom d'une ligne de Composants reste entier et son sous-titre peut passer sur 2 lignes (ou la pastille d'état devient plus compacte) ; plus de « Appareils T… » ni de « Ligne 1 Gb/s · tr… ».
+- [x] G2 : la pastille « Réseau local » prend l'icône de maison au lieu du cadenas du VPN.
+- [x] Build ; commit `feat(app): V3.2-17 Accueil sans texte tronqué`.
 
 ### V3.2-18 : couverture dans Statistiques et Détail (G3, G4, G5)
 **Durée estimée :** 15 à 25 min

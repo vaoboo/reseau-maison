@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -129,9 +130,12 @@ fun StatusBanner(
     }
 }
 
-/** State pill: height 32, radius 8; check icon when Ok, warning when Error. */
+/**
+ * State pill: height 32, radius 8; check icon when Ok, warning when Error. [compact] (component rows of the Home
+ * screen, V3.2-17) narrows the padding and the icon so the row title keeps its full width on a 390 dp screen.
+ */
 @Composable
-fun StatusChip(level: StatusLevel, text: String, modifier: Modifier = Modifier) {
+fun StatusChip(level: StatusLevel, text: String, modifier: Modifier = Modifier, compact: Boolean = false) {
     val c = LocalAppColors.current
     val fg = c.onContainer(level)
     val icon = when (level) {
@@ -141,11 +145,11 @@ fun StatusChip(level: StatusLevel, text: String, modifier: Modifier = Modifier) 
     }
     Row(
         modifier.height(32.dp).clip(RoundedCornerShape(8.dp)).background(c.container(level))
-            .padding(start = if (icon != null) 8.dp else 10.dp, end = 10.dp),
+            .padding(start = if (icon != null) (if (compact) 6.dp else 8.dp) else (if (compact) 8.dp else 10.dp), end = if (compact) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp),
     ) {
-        if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = fg)
+        if (icon != null) Icon(icon, null, Modifier.size(if (compact) 14.dp else 16.dp), tint = fg)
         Text(text, style = text(13, 16, FontWeight.Medium, fg))
     }
 }
@@ -164,7 +168,10 @@ fun IconBadge(
     }
 }
 
-/** List row (68 components, 64 entities, 56 outages): leading slot, title 16/24, subtitle 14/20, trailing slot. */
+/**
+ * List row (68 components, 64 entities, 56 outages): leading slot, title 16/24, subtitle 14/20, trailing slot.
+ * With [titleMaxLines] or [subtitleMaxLines] above 1 (V3.2), [height] becomes a minimum and the row grows.
+ */
 @Composable
 fun ListRow(
     title: String,
@@ -172,22 +179,26 @@ fun ListRow(
     height: Dp = 68.dp,
     horizontalPadding: Dp = 16.dp,
     subtitle: String? = null,
+    titleMaxLines: Int = 1,
+    subtitleMaxLines: Int = 1,
     subtitleColor: Color = LocalAppColors.current.onSurfaceVariant,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val c = LocalAppColors.current
+    val grows = titleMaxLines > 1 || subtitleMaxLines > 1
     Row(
-        modifier.fillMaxWidth().height(height).let { if (onClick != null) it.clickable(onClick = onClick) else it }
-            .padding(horizontal = horizontalPadding),
+        modifier.fillMaxWidth().let { if (grows) it.heightIn(min = height) else it.height(height) }
+            .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+            .padding(horizontal = horizontalPadding, vertical = if (grows) 8.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(title, style = text(16, 24, color = c.onSurface), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(subtitle, style = text(14, 20, color = subtitleColor), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = text(16, 24, color = c.onSurface), maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, style = text(14, 20, color = subtitleColor), maxLines = subtitleMaxLines, overflow = TextOverflow.Ellipsis)
         }
         trailing?.invoke()
     }
