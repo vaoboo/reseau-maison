@@ -108,8 +108,8 @@ Choix fixés : le Maximum devient « Pic instantané » (on garde l'échelle sur
 **Durée estimée :** 10 à 15 min
 **Fichiers :** `EntityModel.kt` (`entityStateText`), `EntityModelTest.kt`, spec.
 **Interfaces :** `entityStateText(e: Entity, zone: ZoneId = ZoneId.of("Europe/Paris"), today: LocalDate = LocalDate.now(zone)): String` (paramètres par défaut, appels existants inchangés).
-- [ ] Tests d'abord : `button`/`input_button` à état ISO → « Appuyé hier 19:09 » (via la logique de `formatSince`) ; `event` → « Dernier : 10/12 19:09 » ; `button` à état `unknown` → « Inconnu » (règle V3.1 prioritaire) ; `binary_sensor` non ouvrant `on`/`off` → « Détecté » / « Rien » ; table : `home` « À la maison », `not_home` « Absent », `idle` « Inactif », `playing` « Lecture », `paused` « En pause », `above_horizon` « Levé », `below_horizon` « Couché », `locked` « Verrouillée », `unlocked` « Déverrouillée » ; un état inconnu de la table reste tel quel ; « 2026-13-45 » reste tel quel.
-- [ ] Implémenter (la bannière du Détail en profite) ; tests et build ; commit `feat(app): V3.2-7 états Home Assistant traduits`.
+- [x] Tests d'abord : `button`/`input_button` à état ISO → « Appuyé hier 19:09 » (via la logique de `formatSince`) ; `event` → « Dernier : 10/12 19:09 » ; `button` à état `unknown` → « Inconnu » (règle V3.1 prioritaire) ; `binary_sensor` non ouvrant `on`/`off` → « Détecté » / « Rien » ; table : `home` « À la maison », `not_home` « Absent », `idle` « Inactif », `playing` « Lecture », `paused` « En pause », `above_horizon` « Levé », `below_horizon` « Couché », `locked` « Verrouillée », `unlocked` « Déverrouillée » ; un état inconnu de la table reste tel quel ; « 2026-13-45 » reste tel quel.
+- [x] Implémenter (la bannière du Détail en profite) ; tests et build ; commit `feat(app): V3.2-7 états Home Assistant traduits`.
 
 ### V3.2-8 : recherche, bouton Effacer et vidée au retour (7)
 **Durée estimée :** 5 à 10 min

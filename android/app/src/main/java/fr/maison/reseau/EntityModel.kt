@@ -3,6 +3,9 @@ package fr.maison.reseau
 import java.time.Duration
 import java.text.Normalizer
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import fr.maison.reseau.ui.formatSince
 import java.util.Locale
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -23,16 +26,42 @@ fun deviceClass(e: Entity): String? = (e.attributes["device_class"] as? JsonPrim
 /** Grey icon badge: only a light or a switch that is off. */
 fun isGreyOff(e: Entity): Boolean = (e.domain == "light" || e.domain == "switch") && e.state == "off"
 
+/** Common Home Assistant states, in French; a state not listed is shown as sent. */
+private val STATE_LABELS = mapOf(
+    "home" to "À la maison",
+    "not_home" to "Absent",
+    "idle" to "Inactif",
+    "playing" to "Lecture",
+    "paused" to "En pause",
+    "above_horizon" to "Levé",
+    "below_horizon" to "Couché",
+    "locked" to "Verrouillée",
+    "unlocked" to "Déverrouillée",
+)
+
 /**
- * Row state line: lights and switches "Allumée · 80 %" / "Éteinte", numbers with a decimal comma and a
- * no-break space before the unit, `unknown` as "Inconnu", anything else as sent by Home Assistant.
+ * Row state line: lights and switches "Allumée · 80 %" / "Éteinte", doors "Ouverte" / "Fermée", other
+ * detectors "Détecté" / "Rien", button presses "Appuyé hier 19:09", events "Dernier : 10/12 19:09", common
+ * states translated, numbers with a decimal comma and a no-break space before the unit, `unknown` as
+ * "Inconnu", anything else as sent by Home Assistant (an unparseable timestamp included).
  */
-fun entityStateText(e: Entity): String {
+fun entityStateText(e: Entity, zone: ZoneId = ZoneId.of("Europe/Paris"), today: LocalDate = LocalDate.now(zone)): String {
     if (e.state == "unknown") return "Inconnu"
     if (e.domain == "binary_sensor" && deviceClass(e) in OPENING_CLASSES) {
         if (e.state == "on") return "Ouverte"
         if (e.state == "off") return "Fermée"
     }
+    if (e.domain == "binary_sensor") {
+        if (e.state == "on") return "Détecté"
+        if (e.state == "off") return "Rien"
+    }
+    if (e.domain == "button" || e.domain == "input_button" || e.domain == "event") {
+        if (parseInstantOrNull(e.state) != null) {
+            val at = formatSince(e.state, zone, today)
+            return if (e.domain == "event") "Dernier : $at" else "Appuyé $at"
+        }
+    }
+    STATE_LABELS[e.state]?.let { return it }
     if ((e.domain == "light" || e.domain == "switch") && e.state == "off") return "Éteinte"
     if ((e.domain == "light" || e.domain == "switch") && e.state == "on") {
         val brightness = (e.attributes["brightness"] as? JsonPrimitive)?.doubleOrNull

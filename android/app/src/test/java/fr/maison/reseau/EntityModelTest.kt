@@ -214,11 +214,41 @@ class EntityModelTest {
     fun door_sensors_read_ouverte_fermee_and_only_lights_and_switches_get_the_grey_badge() {
         assertEquals("Fermée", entityStateText(binary("door", "off")))
         assertEquals("Ouverte", entityStateText(binary("window", "on")))
-        assertEquals("off", entityStateText(binary("motion", "off")))
+        assertEquals("Rien", entityStateText(binary("motion", "off")))
         assertEquals("unavailable", entityStateText(binary("door", "unavailable")))
         assertTrue(isGreyOff(light("off")))
         assertTrue(!isGreyOff(binary("door", "off")))
         assertTrue(!isGreyOff(binary(null, "off")))
+    }
+
+    private val paris = java.time.ZoneId.of("Europe/Paris")
+    private val dec11 = java.time.LocalDate.of(2026, 12, 11)
+
+    @Test
+    fun timestamp_states_of_buttons_and_events_are_readable() {
+        val pressed = "2026-12-10T18:09:00.123456+00:00"
+        assertEquals("Appuyé hier 19:09", entityStateText(e("button.b", state = pressed), paris, dec11))
+        assertEquals("Appuyé hier 19:09", entityStateText(e("input_button.b", state = pressed), paris, dec11))
+        assertEquals("Dernier : 10/12 19:09", entityStateText(e("event.e", state = pressed), paris, java.time.LocalDate.of(2026, 12, 12)))
+        assertEquals("Inconnu", entityStateText(e("button.b", state = "unknown"), paris, dec11))
+        assertEquals("2026-13-45", entityStateText(e("button.b", state = "2026-13-45"), paris, dec11))
+    }
+
+    @Test
+    fun non_opening_detectors_read_detecte_or_rien() {
+        assertEquals("Détecté", entityStateText(binary("motion", "on")))
+        assertEquals("Rien", entityStateText(binary(null, "off")))
+    }
+
+    @Test
+    fun common_home_assistant_states_are_translated() {
+        val table = mapOf(
+            "home" to "À la maison", "not_home" to "Absent", "idle" to "Inactif", "playing" to "Lecture",
+            "paused" to "En pause", "above_horizon" to "Levé", "below_horizon" to "Couché",
+            "locked" to "Verrouillée", "unlocked" to "Déverrouillée",
+        )
+        table.forEach { (raw, fr) -> assertEquals(fr, entityStateText(e("x.y", state = raw))) }
+        assertEquals("heat_cool", entityStateText(e("climate.c", state = "heat_cool")))
     }
 
     @Test
