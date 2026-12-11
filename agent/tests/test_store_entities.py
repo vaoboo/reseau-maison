@@ -111,3 +111,56 @@ def test_agent_stopped_closes_entity_outage_on_restart_gap(tmp_path):
     cycle(s, 30, [ent(state="unavailable")])
     o = outages(s)
     assert o[0][3] == "agent_stopped" and o[1] == ("light.a", to_iso(at(30)), None, None)
+
+
+# V3.2-21 (G9): an entity already unavailable when the agent (re)starts. Home Assistant's last_changed says
+# since when; the outage starts there, or continues the outage closed by the stop, not at the restart time.
+
+def ent_since(minutes, entity_id="light.a", state="unavailable"):
+    return EntityState(entity_id, None, entity_id.split(".")[0], state, to_iso(at(minutes)))
+
+
+def test_entity_seen_unavailable_starts_at_its_last_changed(tmp_path):
+    s = new_store(tmp_path)
+    cycle(s, 0, [ent_since(-56)])
+    assert outages(s) == [("light.a", to_iso(at(-56)), None, None)]
+
+
+def test_restart_continues_the_outage_closed_by_the_stop(tmp_path):
+    s = new_store(tmp_path)
+    cycle(s, 0, [ent_since(-5)])
+    cycle(s, 1, [ent_since(-5)])
+    cycle(s, 60, [ent_since(-5)])  # silence over RESTART_GAP: agent stopped, then restarted
+    assert outages(s) == [("light.a", to_iso(at(-5)), None, None)]
+
+
+def test_restart_after_a_new_drop_during_the_stop_starts_at_last_changed(tmp_path):
+    s = new_store(tmp_path)
+    cycle(s, 0, [ent_since(-5, state="on")])
+    cycle(s, 60, [ent_since(30)])  # went unavailable at 30, while the agent was stopped
+    assert outages(s) == [("light.a", to_iso(at(30)), None, None)]
+
+
+def test_restart_does_not_continue_an_outage_that_changed_state_meanwhile(tmp_path):
+    s = new_store(tmp_path)
+    cycle(s, 0, [ent_since(-5)])
+    cycle(s, 60, [ent_since(30)])  # recovered then down again while stopped: a new outage from 30
+    assert outages(s) == [("light.a", to_iso(at(-5)), to_iso(at(0)), "agent_stopped"),
+                          ("light.a", to_iso(at(30)), None, None)]
+
+
+def test_last_changed_never_starts_an_outage_before_the_previous_one_ended_nor_after_now(tmp_path):
+    s = new_store(tmp_path)
+    cycle(s, 0, [ent(state="unavailable")])
+    cycle(s, 2, [ent()])
+    cycle(s, 3, [ent_since(1)])  # inconsistent last_changed: clamped to the previous end
+    assert outages(s)[1] == ("light.a", to_iso(at(2)), None, None)
+    s2 = Store(str(tmp_path / "t2.db"))
+    cycle(s2, 0, [ent_since(10)])  # in the future: now
+    assert outages(s2) == [("light.a", to_iso(at(0)), None, None)]
+
+
+def test_unreadable_last_changed_falls_back_to_now(tmp_path):
+    s = new_store(tmp_path)
+    cycle(s, 0, [EntityState("light.a", None, "light", "unavailable", "hier")])
+    assert outages(s) == [("light.a", to_iso(at(0)), None, None)]

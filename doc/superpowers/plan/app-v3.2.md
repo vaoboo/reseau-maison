@@ -225,9 +225,9 @@ Actions sur les appareils, test de débit actif, durée depuis le dernier redém
 ### V3.2-21 : agent, coupures après un redémarrage et cohérence des chiffres (G9, G10, G11)
 **Durée estimée :** 25 à 40 min
 **Fichiers :** `agent/src/reseau_agent/…` (selon le diagnostic), `agent/tests/…`, modèle de données, spec.
-- [ ] G9, diagnostic (superpowers:systematic-debugging) : pour une entité déjà indisponible au démarrage de l'agent, la coupure en cours part de son `last_changed` (ou prolonge la coupure précédente), pas de l'heure de démarrage. Test pytest d'abord.
-- [ ] G10 (plus longue coupure 7 h 06 contre 7 h 44) et G11 (95,2 % dans la liste contre 94,8 % dans le Détail) : trouver la cause ; corriger si c'est une incohérence, sinon documenter dans la spec.
-- [ ] `pytest -v`, tests et build de l'app ; commit `fix(agent): V3.2-21 coupures après redémarrage et chiffres cohérents`. Ne pas redémarrer le service ni lancer `pip install` dans le dépôt principal : l'agent sera réinstallé après la fusion.
+- [x] G9, diagnostic (superpowers:systematic-debugging) : pour une entité déjà indisponible au démarrage de l'agent, la coupure en cours part de son `last_changed` (ou prolonge la coupure précédente), pas de l'heure de démarrage. Test pytest d'abord. Cause : au redémarrage, `_observe` ferme les coupures ouvertes en `agent_stopped` puis `_record_entities` en ouvrait une nouvelle à l'heure du cycle, sans lire `last_changed`. Correction : `EntityState.last_changed`, coupure rouverte si l'entité n'a pas changé d'état pendant l'arrêt, sinon nouvelle coupure à `last_changed`.
+- [x] G10 (plus longue coupure 7 h 06 contre 7 h 44) et G11 (95,2 % dans la liste contre 94,8 % dans le Détail) : trouver la cause ; corriger si c'est une incohérence, sinon documenter dans la spec. G10, corrigé : `longest_outage_s` était limité au temps observé de l'entité (pannes de Home Assistant retirées), le Détail montre la durée brute ; il porte désormais sur la coupure limitée à la fenêtre. G11, voulu et documenté : la liste est lue à l'ouverture de l'onglet, le Détail à chaque ouverture ; une coupure en cours fait baisser le pourcentage entre les deux.
+- [x] `pytest -v`, tests et build de l'app ; commit `fix(agent): V3.2-21 coupures après redémarrage et chiffres cohérents`. Ne pas redémarrer le service ni lancer `pip install` dans le dépôt principal : l'agent sera réinstallé après la fusion.
 
 ### V3.2-22 : détails mineurs (G13, G14, G15)
 **Durée estimée :** 20 à 30 min

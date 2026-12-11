@@ -9,6 +9,17 @@ from reseau_agent.timeutil import from_iso, to_iso
 RESTART_GAP = timedelta(minutes=3)  # a longer silence means the agent was stopped (or the PC asleep)
 
 
+def _since(last_changed: str | None, now: datetime) -> str | None:
+    """Home Assistant's last_changed as a stored timestamp; None when absent, unreadable or after `now`."""
+    if not last_changed:
+        return None
+    try:
+        t = from_iso(last_changed)
+    except ValueError:
+        return None
+    return to_iso(t) if t <= now else None
+
+
 @dataclass(frozen=True)
 class PurgeReport:
     entity_outages: int
@@ -101,10 +112,25 @@ class Store:
         self.conn.executemany(
             "UPDATE entity_outages SET ended_at = MAX(started_at, ?), end_reason = ? "
             "WHERE entity_id = ? AND ended_at IS NULL", [(at, reason, i) for reason, i in to_close])
-        self.conn.executemany(
-            "INSERT INTO entity_outages (entity_id, started_at) VALUES (?, ?)",
-            [(i, at) for i in unavailable - open_ids],
-        )
+        for i in sorted(unavailable - open_ids):
+            self._open_entity_outage(i, _since(by_id[i].last_changed, now), at)
+
+    def _open_entity_outage(self, entity_id: str, since: str | None, at: str) -> None:
+        """V3.2-21: an entity found unavailable. Its outage starts at Home Assistant's last_changed (`since`,
+        None if unknown) rather than at this cycle: if the entity has not changed state since its previous outage
+        was closed by an agent stop, that outage goes on (reopened); otherwise a new one starts at `since`, never
+        before the previous outage's end, or at `at` when `since` is unknown."""
+        prev = self.conn.execute(
+            "SELECT id, ended_at, end_reason FROM entity_outages WHERE entity_id = ? ORDER BY id DESC LIMIT 1",
+            (entity_id,)).fetchone()
+        if since is not None and prev is not None and prev[2] == "agent_stopped" and since <= prev[1]:
+            self.conn.execute(
+                "UPDATE entity_outages SET ended_at = NULL, end_reason = NULL WHERE id = ?", (prev[0],))
+            return
+        start = since or at
+        if prev is not None and prev[1] is not None and start < prev[1]:
+            start = prev[1]
+        self.conn.execute("INSERT INTO entity_outages (entity_id, started_at) VALUES (?, ?)", (entity_id, start))
 
     def _upsert_status(self, r: CheckResult) -> None:
         self.conn.execute(

@@ -34,5 +34,6 @@ def parse_states(raw: list[dict], exclude: list[str]) -> list[EntityState]:
         n = normalize_entity(item)
         if any(fnmatchcase(n["entity_id"], p) for p in exclude):
             continue
-        found[n["entity_id"]] = EntityState(n["entity_id"], n["friendly_name"], n["domain"], n["state"])
+        found[n["entity_id"]] = EntityState(n["entity_id"], n["friendly_name"], n["domain"], n["state"],
+                                            n["last_changed"] or None)
     return list(found.values())

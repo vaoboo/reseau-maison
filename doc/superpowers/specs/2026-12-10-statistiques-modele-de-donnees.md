@@ -175,7 +175,7 @@ Une ligne par coupure d'entité. Une entité est en coupure quand son état est 
 | --- | --- | --- | --- | --- | --- |
 | `id` | INTEGER | non | Identifiant de la coupure (clé primaire) | Auto-incrémenté | 9 087 |
 | `entity_id` | TEXT | non | Entité en coupure (clé étrangère vers `entities.entity_id`) | Identifiant Home Assistant | `switch.prise_bureau` |
-| `started_at` | TEXT | non | Heure de passage à « unavailable » (ou de la première lecture si l'entité est vue déjà indisponible) | UTC | `2026-12-10T11:04:00Z` |
+| `started_at` | TEXT | non | Heure de passage à « unavailable » : le `last_changed` de Home Assistant (V3.2-21), ou l'heure du cycle s'il est absent, illisible ou dans le futur ; jamais avant la fin de la coupure précédente de l'entité | UTC | `2026-12-10T11:04:00Z` |
 | `ended_at` | TEXT | oui | Fin de la coupure. Vide tant qu'elle est en cours | UTC, supérieure ou égale à `started_at` | `2026-12-10T14:10:00Z` |
 | `end_reason` | TEXT | oui | Pourquoi la coupure est fermée. Vide si elle est en cours | `recovered` : l'entité répond de nouveau. `agent_stopped` : l'agent s'est arrêté. `entity_removed` : l'entité n'existe plus dans Home Assistant | `recovered` |
 
@@ -220,6 +220,7 @@ Une ligne par contrôle de composant : composant, résultat, détail, mesures en
 - L'agent n'a pas de coupure : le temps où il ne tourne pas est simplement absent de `observation_periods`.
 - Quand Home Assistant ne répond pas, aucune coupure d'entité n'est ouverte.
 - Une coupure d'entité s'ouvre sur l'état exactement « unavailable » ; « unknown » n'en ouvre pas.
+- Entité trouvée indisponible (V3.2-21, par exemple au redémarrage de l'agent) : si sa dernière coupure a été fermée en `agent_stopped` et que son `last_changed` n'est pas postérieur à cette fermeture (l'entité n'a pas changé d'état pendant l'arrêt), cette coupure est rouverte (`ended_at` et `end_reason` vidés) ; sinon une nouvelle coupure part de `last_changed`. Le temps non observé qu'elle couvre reste exclu de la disponibilité.
 - Le temps non observé n'est jamais compté : si `last_seen_at` de la période courante date de plus de 3 minutes (arrêt, veille ou hibernation du PC) ou est postérieur à l'instant courant (horloge reculée), la période est fermée à `last_seen_at`, les coupures ouvertes (composants et entités) sont fermées en `agent_stopped` à `MAX(started_at, MIN(last_seen_at, maintenant))`, puis une nouvelle période s'ouvre. Cette règle vaut au démarrage comme pendant l'exécution.
 
 ## Conservation et purge
@@ -246,7 +247,7 @@ Sur une fenêtre donnée :
 - Entité : même calcul, avec un temps observé auquel on retire en plus les coupures du composant `home_assistant`, car pendant ce temps les entités ne sont pas lisibles.
 - Une coupure en cours compte jusqu'à l'instant du calcul.
 - Fenêtre = [maintenant - `days`, maintenant]. Le temps observé d'une période est [`started_at`, `last_seen_at`], sauf pour la dernière période, prolongée jusqu'à maintenant si l'écart est d'au plus 3 minutes. Le temps observé d'une entité est limité à [`first_seen_at`, `last_seen_at` prolongé de la même façon].
-- `total_downtime_s` et `longest_outage_s` portent sur coupure ∩ fenêtre ∩ temps observé ; `outage_count` compte les coupures qui chevauchent la fenêtre, sans les fermetures `agent_stopped` de durée nulle. Sans temps observé dans la fenêtre, la disponibilité est `null` (jamais de division par zéro).
+- `total_downtime_s` porte sur coupure ∩ fenêtre ∩ temps observé ; `longest_outage_s` porte sur coupure ∩ fenêtre seulement (V3.2-21 : c'est la durée affichée dans « Dernières coupures » du Détail, temps non observé et pannes de Home Assistant compris) ; `outage_count` compte les coupures qui chevauchent la fenêtre, sans les fermetures `agent_stopped` de durée nulle. Sans temps observé dans la fenêtre, la disponibilité est `null` (jamais de division par zéro).
 - Séries par jour : chaque date `Europe/Paris` (ou le fuseau configuré) touchée par la fenêtre, par ordre croissant, `null` sans temps observé. Pourcentages arrondis à 3 décimales, vitesses à 2, durées en secondes entières.
 - Chaque résultat porte aussi la part de la fenêtre réellement observée, pour signaler des données partielles.
 

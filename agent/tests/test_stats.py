@@ -118,3 +118,23 @@ def test_service_components_entities_and_clamp(tmp_path):
     one = svc.entity("light.b", 1)
     assert one["outages"] == [{"started_at": "2026-12-10T00:00:00Z", "ended_at": None, "end_reason": None}]
     assert svc.entity("light.zzz", 1) is None
+
+
+def test_longest_outage_is_its_length_in_the_window_unobserved_time_included(tmp_path):
+    # V3.2-21 (G10): the longest outage is the length shown by the Detail (start to end, clipped to the window
+    # only), while total_downtime_s and the availability keep to the observed time.
+    store, now = seeded_store(tmp_path, [(A, "2026-12-09T12:00:00Z"), ("2026-12-10T12:00:00Z", B)],
+                              outages=[("freebox", "2026-12-09T11:00:00Z", "2026-12-10T13:00:00Z")])
+    s = component_stats(store, "freebox", w(), now)
+    assert (s.outage_count, s.total_downtime_s, s.longest_outage_s) == (1, 7200, 26 * 3600)
+
+
+def test_entity_longest_outage_includes_home_assistant_downtime(tmp_path):
+    store, now = seeded_store(
+        tmp_path, (A, B), outages=[("home_assistant", "2026-12-10T02:00:00Z", "2026-12-10T02:38:00Z")],
+        entities=[("light.a", "A", A, B)], entity_outages=[("light.a", "2026-12-10T00:00:00Z", "2026-12-10T07:44:00Z")])
+    s = entity_stats(store, "light.a", w(), now)
+    assert s.longest_outage_s == 7 * 3600 + 44 * 60
+    assert s.total_downtime_s == 7 * 3600 + 6 * 60
+    listed = StatsService(store, "Europe/Paris", 65, lambda: now).entities(2, 10, 0)["entities"][0]
+    assert listed["longest_outage_s"] == 7 * 3600 + 44 * 60

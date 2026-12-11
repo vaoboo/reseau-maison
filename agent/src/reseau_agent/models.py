@@ -26,3 +26,4 @@ class EntityState:
     friendly_name: str | None
     domain: str
     state: str
+    last_changed: str | None = None  # Home Assistant's last_changed, as sent (V3.2-21)
