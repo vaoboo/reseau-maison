@@ -32,3 +32,16 @@ fun contentMaxWidthDp(layout: AppLayout, screen: Screen, detailFrom: Screen): In
         Screen.Detail -> if (detailFrom == Screen.Entities) null else 840
     }
 }
+
+/** Navigation rail on the left outside Compact; the phone keeps its bottom bar. */
+fun usesRail(layout: AppLayout): Boolean = layout != AppLayout.Compact
+
+/**
+ * Tab highlighted in the bottom bar or the rail; null: no navigation shown (Settings, full-screen Detail).
+ * In Expanded, the Detail opened from Entities is the right pane of the Entities tab.
+ */
+fun navTab(layout: AppLayout, screen: Screen, detailFrom: Screen): Screen? = when (screen) {
+    Screen.Home, Screen.Stats, Screen.Entities -> screen
+    Screen.Detail -> if (layout == AppLayout.Expanded && detailFrom == Screen.Entities) Screen.Entities else null
+    Screen.Settings -> null
+}

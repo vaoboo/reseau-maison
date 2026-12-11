@@ -38,4 +38,24 @@ class AdaptiveLayoutTest {
         assertNull(contentMaxWidthDp(AppLayout.Expanded, Screen.Entities, Screen.Entities))
         assertNull(contentMaxWidthDp(AppLayout.Expanded, Screen.Detail, Screen.Entities))
     }
+
+    @Test fun railOutsideCompact() {
+        assertEquals(false, usesRail(AppLayout.Compact))
+        assertEquals(true, usesRail(AppLayout.Medium))
+        assertEquals(true, usesRail(AppLayout.Expanded))
+    }
+
+    @Test fun navTabHighlightsTheActiveTab() {
+        AppLayout.entries.forEach { l ->
+            assertEquals(Screen.Home, navTab(l, Screen.Home, Screen.Entities))
+            assertEquals(Screen.Stats, navTab(l, Screen.Stats, Screen.Entities))
+            assertEquals(Screen.Entities, navTab(l, Screen.Entities, Screen.Entities))
+            assertNull(navTab(l, Screen.Settings, Screen.Entities))
+            assertNull(navTab(l, Screen.Detail, Screen.Stats))
+        }
+        // The Detail opened from Entities is the right pane of the Entities tab in Expanded only.
+        assertEquals(Screen.Entities, navTab(AppLayout.Expanded, Screen.Detail, Screen.Entities))
+        assertNull(navTab(AppLayout.Medium, Screen.Detail, Screen.Entities))
+        assertNull(navTab(AppLayout.Compact, Screen.Detail, Screen.Entities))
+    }
 }

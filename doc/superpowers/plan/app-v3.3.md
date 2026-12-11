@@ -48,8 +48,8 @@
 **Durée estimée :** 15 à 25 min
 **Fichiers :** `ui/MainNav.kt`, `ui/AdaptiveLayout.kt`, test, spec.
 **Interfaces :** `fun usesRail(layout: AppLayout): Boolean` ; `fun navTab(layout: AppLayout, screen: Screen, detailFrom: Screen): Screen?` (onglet mis en évidence, null : pas de navigation visible).
-- [ ] Tests d'abord : rail en Medium et Expanded, pas en Compact. `navTab` : Accueil, Statistiques, Entités → eux-mêmes ; Détail depuis Entités → Entités en Expanded, null sinon ; Détail depuis Statistiques et Réglages → null.
-- [ ] Implémenter un rail maison de 80 dp (fond `navBar`, pastille 64 × 32 `primaryContainer` de l'onglet actif, libellés comme la barre du bas, rôle onglet), dans les marges système (haut et côté de départ). Pas de barre du bas hors Compact. Tests et build ; commit.
+- [x] Tests d'abord : rail en Medium et Expanded, pas en Compact. `navTab` : Accueil, Statistiques, Entités → eux-mêmes ; Détail depuis Entités → Entités en Expanded, null sinon ; Détail depuis Statistiques et Réglages → null.
+- [x] Implémenter un rail maison de 80 dp (fond `navBar`, pastille 64 × 32 `primaryContainer` de l'onglet actif, libellés comme la barre du bas, rôle onglet), dans les marges système (haut et côté de départ). Pas de barre du bas hors Compact. Tests et build ; commit.
 
 ### V3.3-3 : Accueil en deux colonnes
 **Durée estimée :** 15 à 20 min

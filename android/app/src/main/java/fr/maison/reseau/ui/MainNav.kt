@@ -9,6 +9,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -127,112 +134,117 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
     BackHandler(enabled = configured && screen != Screen.Home) {
         back(screen, settingsFrom, detailFrom)?.let { screen = it }
     }
-    val showBar = configured && (screen == Screen.Home || screen == Screen.Stats || screen == Screen.Entities)
+    // Tab of the bottom bar (Compact) or of the rail (Medium, Expanded); null: no navigation on this screen.
+    val tab = if (configured) navTab(layout, screen, detailFrom) else null
+    val rail = usesRail(layout)
     Scaffold(
-        bottomBar = { if (showBar) AppBottomBar(screen, onSelect = ::go) },
+        bottomBar = { if (tab != null && !rail) AppBottomBar(tab, onSelect = ::go) },
     ) { outerPadding ->
-        // Inner screens bring their own top bars and insets: only the bottom bar offset is applied here.
-        val bottom = outerPadding.calculateBottomPadding()
-        val maxWidth = contentMaxWidthDp(layout, screen, detailFrom)
-        Box(
-            Modifier.fillMaxSize().padding(bottom = bottom).consumeWindowInsets(PaddingValues(bottom = bottom)),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            CompositionLocalProvider(LocalAppLayout provides layout) {
-                // Outside Compact, each screen is centered at its maximum width (null: the whole width).
-                Box(maxWidth?.let { Modifier.fillMaxHeight().widthIn(max = it.dp).fillMaxWidth() } ?: Modifier.fillMaxSize()) {
-                    when (screen) {
-                        Screen.Settings -> SettingsScreen(
-                            url,
-                            token,
-                            themeMode,
-                            onThemeChange = { themePrefs.themeMode = it },
-                            offer = offer,
-                            onOfferChange = { offerPrefs.offer = it },
-                            onBack = if (configured) ({ back(screen, settingsFrom)?.let { screen = it } }) else null,
-                        ) { newUrl, newToken ->
-                            store.baseUrl = newUrl
-                            store.token = newToken
-                            url = newUrl
-                            token = newToken
-                            if (newUrl.isNotBlank() && newToken.isNotBlank()) screen = settingsFrom
-                        }
-                        Screen.Home -> {
-                            // Key on credentials so saving new settings rebuilds the ViewModel and its AgentApi.
-                            val vm: MainViewModel = viewModel(
-                                key = "main:$url:$token",
-                                factory = MainViewModel.Factory(AgentApi(url, token), Clock.systemUTC()),
-                            )
-                            val statsVm: StatsViewModel = viewModel(
-                                key = "stats:$url:$token",
-                                factory = StatsViewModel.Factory(AgentApi(url, token)),
-                            )
-                            // Device names for the Tapo panel, only if the entity list was already loaded (no extra request).
-                            val entitiesVm: EntityListViewModel = viewModel(
-                                key = "entities:$url:$token",
-                                factory = EntityListViewModel.Factory(AgentApi(url, token)),
-                            )
-                            val entitiesState by entitiesVm.state.collectAsStateWithLifecycle()
-                            val names = remember(entitiesState) {
-                                (entitiesState as? EntityListState.Data)?.rows
-                                    ?.associate { it.entity.entityId to displayName(it.entity) }.orEmpty()
-                            }
-                            HomeScreen(
-                                vm, statsVm, onOpenSettings = ::openSettings, onOpenEntities = { go(Screen.Entities) }, entityNames = names,
-                                onOpenStats = { go(Screen.Stats) },
-                            )
-                        }
-                        Screen.Stats -> {
-                            val statsVm: StatsViewModel = viewModel(
-                                key = "stats:$url:$token",
-                                factory = StatsViewModel.Factory(AgentApi(url, token)),
-                            )
-                            val statsState by statsVm.uiState.collectAsStateWithLifecycle()
-                            val period by statsVm.selectedPeriod.collectAsStateWithLifecycle()
-                            LaunchedEffect(statsVm) { statsVm.refresh() }  // tab opening; period change refreshes itself
-                            StatsScreen(
-                                statsState,
-                                period,
-                                onSelectPeriod = { statsVm.selectPeriod(it) },
-                                onRefresh = { statsVm.refresh() },
-                                onOpenSettings = ::openSettings,
-                                onOpenEntity = { openDetail(it, Screen.Stats) },
+        Row(Modifier.fillMaxSize()) {
+            if (tab != null && rail) AppNavRail(tab, onSelect = ::go)
+            // Inner screens bring their own top bars and insets: only the bottom bar offset is applied here.
+            val bottom = outerPadding.calculateBottomPadding()
+            val maxWidth = contentMaxWidthDp(layout, screen, detailFrom)
+            Box(
+                Modifier.weight(1f).fillMaxHeight().padding(bottom = bottom).consumeWindowInsets(PaddingValues(bottom = bottom)),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                CompositionLocalProvider(LocalAppLayout provides layout) {
+                    // Outside Compact, each screen is centered at its maximum width (null: the whole width).
+                    Box(maxWidth?.let { Modifier.fillMaxHeight().widthIn(max = it.dp).fillMaxWidth() } ?: Modifier.fillMaxSize()) {
+                        when (screen) {
+                            Screen.Settings -> SettingsScreen(
+                                url,
+                                token,
+                                themeMode,
+                                onThemeChange = { themePrefs.themeMode = it },
                                 offer = offer,
-                                onSeeAllUnavailable = { go(Screen.Entities, EntityFilter.Unavailable) },
-                                scrollState = statsScroll,
-                            )
-                        }
-                        Screen.Entities, Screen.Detail -> {
-                            val vm: EntityListViewModel = viewModel(
-                                key = "entities:$url:$token",
-                                factory = EntityListViewModel.Factory(AgentApi(url, token)),
-                            )
-                            val entitiesState by vm.state.collectAsStateWithLifecycle()
-                            // Composed during Entities and Detail: the list position survives a Detail round trip,
-                            // and starts at the top again when Entities is opened from another tab.
-                            val listState = rememberLazyListState()
-                            val row = (entitiesState as? EntityListState.Data)?.rows?.firstOrNull { it.entity.entityId == selectedId }
-                            val e = row?.entity
-                            val detailBack = { back(Screen.Detail, settingsFrom, detailFrom)?.let { screen = it }; Unit }
-                            if (screen == Screen.Detail && e != null) {
-                                val detailVm: EntityDetailViewModel = viewModel(
-                                    key = "detail:$url:$token:${e.entityId}:$detailOpening",
-                                    factory = EntityDetailViewModel.Factory(AgentApi(url, token), e),
+                                onOfferChange = { offerPrefs.offer = it },
+                                onBack = if (configured) ({ back(screen, settingsFrom)?.let { screen = it } }) else null,
+                            ) { newUrl, newToken ->
+                                store.baseUrl = newUrl
+                                store.token = newToken
+                                url = newUrl
+                                token = newToken
+                                if (newUrl.isNotBlank() && newToken.isNotBlank()) screen = settingsFrom
+                            }
+                            Screen.Home -> {
+                                // Key on credentials so saving new settings rebuilds the ViewModel and its AgentApi.
+                                val vm: MainViewModel = viewModel(
+                                    key = "main:$url:$token",
+                                    factory = MainViewModel.Factory(AgentApi(url, token), Clock.systemUTC()),
                                 )
-                                EntityDetailScreen(detailVm, down = isUnavailable(row), onOpenSettings = ::openSettings, onBack = detailBack)
-                            } else if (screen == Screen.Detail) {
-                                // Opened from Statistics before the list was ever loaded: load it (same opening), then show.
-                                LaunchedEffect(vm, entitiesOpening) { vm.loadForOpening(entitiesOpening) }
-                                DetailPlaceholder(entitiesState, onRetry = { vm.retry() }, onBack = detailBack)
-                            } else {
-                                EntitiesScreen(
-                                    vm,
-                                    entitiesOpening,
-                                    listState,
+                                val statsVm: StatsViewModel = viewModel(
+                                    key = "stats:$url:$token",
+                                    factory = StatsViewModel.Factory(AgentApi(url, token)),
+                                )
+                                // Device names for the Tapo panel, only if the entity list was already loaded (no extra request).
+                                val entitiesVm: EntityListViewModel = viewModel(
+                                    key = "entities:$url:$token",
+                                    factory = EntityListViewModel.Factory(AgentApi(url, token)),
+                                )
+                                val entitiesState by entitiesVm.state.collectAsStateWithLifecycle()
+                                val names = remember(entitiesState) {
+                                    (entitiesState as? EntityListState.Data)?.rows
+                                        ?.associate { it.entity.entityId to displayName(it.entity) }.orEmpty()
+                                }
+                                HomeScreen(
+                                    vm, statsVm, onOpenSettings = ::openSettings, onOpenEntities = { go(Screen.Entities) }, entityNames = names,
+                                    onOpenStats = { go(Screen.Stats) },
+                                )
+                            }
+                            Screen.Stats -> {
+                                val statsVm: StatsViewModel = viewModel(
+                                    key = "stats:$url:$token",
+                                    factory = StatsViewModel.Factory(AgentApi(url, token)),
+                                )
+                                val statsState by statsVm.uiState.collectAsStateWithLifecycle()
+                                val period by statsVm.selectedPeriod.collectAsStateWithLifecycle()
+                                LaunchedEffect(statsVm) { statsVm.refresh() }  // tab opening; period change refreshes itself
+                                StatsScreen(
+                                    statsState,
+                                    period,
+                                    onSelectPeriod = { statsVm.selectPeriod(it) },
+                                    onRefresh = { statsVm.refresh() },
                                     onOpenSettings = ::openSettings,
-                                    onOpenEntity = { openDetail(it.entityId, Screen.Entities) },
-                                    filterOnOpening = filterOnOpening,
+                                    onOpenEntity = { openDetail(it, Screen.Stats) },
+                                    offer = offer,
+                                    onSeeAllUnavailable = { go(Screen.Entities, EntityFilter.Unavailable) },
+                                    scrollState = statsScroll,
                                 )
+                            }
+                            Screen.Entities, Screen.Detail -> {
+                                val vm: EntityListViewModel = viewModel(
+                                    key = "entities:$url:$token",
+                                    factory = EntityListViewModel.Factory(AgentApi(url, token)),
+                                )
+                                val entitiesState by vm.state.collectAsStateWithLifecycle()
+                                // Composed during Entities and Detail: the list position survives a Detail round trip,
+                                // and starts at the top again when Entities is opened from another tab.
+                                val listState = rememberLazyListState()
+                                val row = (entitiesState as? EntityListState.Data)?.rows?.firstOrNull { it.entity.entityId == selectedId }
+                                val e = row?.entity
+                                val detailBack = { back(Screen.Detail, settingsFrom, detailFrom)?.let { screen = it }; Unit }
+                                if (screen == Screen.Detail && e != null) {
+                                    val detailVm: EntityDetailViewModel = viewModel(
+                                        key = "detail:$url:$token:${e.entityId}:$detailOpening",
+                                        factory = EntityDetailViewModel.Factory(AgentApi(url, token), e),
+                                    )
+                                    EntityDetailScreen(detailVm, down = isUnavailable(row), onOpenSettings = ::openSettings, onBack = detailBack)
+                                } else if (screen == Screen.Detail) {
+                                    // Opened from Statistics before the list was ever loaded: load it (same opening), then show.
+                                    LaunchedEffect(vm, entitiesOpening) { vm.loadForOpening(entitiesOpening) }
+                                    DetailPlaceholder(entitiesState, onRetry = { vm.retry() }, onBack = detailBack)
+                                } else {
+                                    EntitiesScreen(
+                                        vm,
+                                        entitiesOpening,
+                                        listState,
+                                        onOpenSettings = ::openSettings,
+                                        onOpenEntity = { openDetail(it.entityId, Screen.Entities) },
+                                        filterOnOpening = filterOnOpening,
+                                    )
+                                }
                             }
                         }
                     }
@@ -290,16 +302,45 @@ private fun AppBottomBar(current: Screen, onSelect: (Screen) -> Unit) {
     }
 }
 
+/**
+ * V3.3: navigation rail of 80 dp on the left (Medium and Expanded), same items as the bottom bar, top-aligned,
+ * inside the system bars (status bar on top, display cutout or navigation bar on the start side).
+ */
+@Composable
+private fun AppNavRail(current: Screen, onSelect: (Screen) -> Unit) {
+    val colors = LocalAppColors.current
+    Column(
+        Modifier.fillMaxHeight().background(colors.navBar)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Start))
+            .width(80.dp).selectableGroup().padding(top = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val item = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+        NavItem(AppIcons.Home, stringResource(R.string.tab_home), current == Screen.Home, item) { onSelect(Screen.Home) }
+        NavItem(AppIcons.Chart, stringResource(R.string.tab_stats), current == Screen.Stats, item) { onSelect(Screen.Stats) }
+        NavItem(AppIcons.List, stringResource(R.string.tab_entities), current == Screen.Entities, item) { onSelect(Screen.Entities) }
+    }
+}
+
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.NavItem(
     icon: ImageVector,
     label: String,
     active: Boolean,
     onClick: () -> Unit,
+) = NavItem(icon, label, active, Modifier.weight(1f), onClick)
+
+@Composable
+private fun NavItem(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
 ) {
     val colors = LocalAppColors.current
     Column(
-        Modifier.weight(1f).selectable(selected = active, role = Role.Tab, onClick = onClick),
+        modifier.selectable(selected = active, role = Role.Tab, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
