@@ -58,8 +58,8 @@ Branche `vaoboo/vao-7-rail-de-navigation-statistiques-coupe-au-milieu`. Cause : 
 ### VAO-7-3 : version 3.4
 **Durée estimée :** 5 min
 **Fichiers :** `app/build.gradle.kts`, spec, ce plan.
-- [ ] `versionName = "3.4"`, `versionCode = 7` (premier ticket de la série). « À propos » affiche 3.4 (lu dans le paquet).
-- [ ] Tests et build ; commit.
+- [x] `versionName = "3.4"`, `versionCode = 7` (premier ticket de la série). « À propos » affiche 3.4 (lu dans le paquet).
+- [x] Tests et build ; commit.
 
 ### VAO-7-4 : vérification sur appareils (testeur)
 **Durée estimée :** 25 min

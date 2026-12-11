@@ -322,3 +322,4 @@ Elle s'applique à tout texte ajouté ou modifié à partir de la V3.4, et à ch
 - Le rail reste à 80 dp (norme Material 3), les éléments à 56 dp de haut ; les libellés ne sont pas raccourcis (pas de « Stats »).
 - À la police 1,0, les libellés tiennent déjà à 12 sp : la barre du bas du S25 ne change pas.
 - Aperçus « rail » et « barre du bas » à l'échelle 1,3, en clair et en sombre (R5).
+- Version : versionName 3.4, versionCode 7, posés par VAO-7 (premier ticket de la série) ; « À propos » affiche 3.4. La vérification sur la tablette et le S25 est faite par le testeur.
