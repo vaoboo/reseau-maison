@@ -54,8 +54,8 @@
 ### V3.3-3 : Accueil en deux colonnes
 **Durée estimée :** 15 à 20 min
 **Fichiers :** `ui/HomeScreen.kt`, spec.
-- [ ] Découper le contenu en « résumé » (bannière + deux cartes) et « composants » (titre + carte + panneau Tapo), émis dans la même colonne en Compact et Medium (rendu V3.2).
-- [ ] Expanded : `Row` de deux colonnes de même largeur, résumé à gauche, composants à droite (titre aligné en haut). Tests et build ; commit.
+- [x] Découper le contenu en « résumé » (bannière + deux cartes) et « composants » (titre + carte + panneau Tapo), émis dans la même colonne en Compact et Medium (rendu V3.2).
+- [x] Expanded : `Row` de deux colonnes de même largeur, résumé à gauche, composants à droite (titre aligné en haut). Tests et build ; commit.
 
 ### V3.3-4 : Statistiques en deux colonnes
 **Durée estimée :** 15 à 25 min
