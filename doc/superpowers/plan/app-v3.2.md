@@ -151,8 +151,8 @@ Choix fixé : la recherche est vidée quand on ouvre l'onglet depuis un autre on
 **Durée estimée :** 15 à 25 min
 **Fichiers :** `ui/Format.kt`, `FormatTest.kt`, `ui/StatsScreen.kt`, nouveau `ui/DaySheet.kt`, `ui/EntityDetailScreen.kt`, `strings.xml`, spec.
 **Interfaces :** produit `fun downtimeNote(totalDowntimeS: Long, days: Int): String`.
-- [ ] Tests d'abord : `downtimeNote(5160, 30) == "≈ 1 h 26 d'arrêt sur 30 jours"` ; `downtimeNote(0, 7) == "Aucun arrêt sur 7 jours"` ; `downtimeNote(40, 60) == "≈ 1 min d'arrêt sur 60 jours"` (arrondi à la minute supérieure).
-- [ ] Implémenter : note sous chaque pourcentage de la carte « Disponibilité, jour par jour ». Toucher une bande ouvre un `ModalBottomSheet` listant les jours sous 100 % (« 5 déc. · 98,6 % »), le plus récent d'abord, ou « Aucun jour avec coupure ». Même panneau sur la bande du Détail, avec les coupures du jour depuis `outages`. Tests et build ; commit `feat(app): V3.2-13 temps d'arrêt et détail d'un jour`.
+- [x] Tests d'abord : `downtimeNote(5160, 30) == "≈ 1 h 26 d'arrêt sur 30 jours"` ; `downtimeNote(0, 7) == "Aucun arrêt sur 7 jours"` ; `downtimeNote(40, 60) == "≈ 1 min d'arrêt sur 60 jours"` (arrondi à la minute supérieure).
+- [x] Implémenter : note sous chaque pourcentage de la carte « Disponibilité, jour par jour ». Toucher une bande ouvre un `ModalBottomSheet` listant les jours sous 100 % (« 5 déc. · 98,6 % »), le plus récent d'abord, ou « Aucun jour avec coupure ». Même panneau sur la bande du Détail, avec les coupures du jour depuis `outages`. Tests et build ; commit `feat(app): V3.2-13 temps d'arrêt et détail d'un jour`.
 
 ### V3.2-14 : comparaison avec l'offre Freebox (13)
 **Durée estimée :** 15 à 20 min

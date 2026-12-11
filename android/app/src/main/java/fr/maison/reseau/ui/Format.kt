@@ -80,3 +80,10 @@ fun outageNote(count: Int, longestSeconds: Long): String = when (count) {
     1 -> "1 coupure · ${formatDuration(longestSeconds)}"
     else -> "$count coupures · la plus longue : ${formatDuration(longestSeconds)}"
 }
+
+/** "≈ 1 h 26 d'arrêt sur 30 jours" (rounded up to the minute), "Aucun arrêt sur 7 jours". */
+fun downtimeNote(totalDowntimeS: Long, days: Int): String {
+    if (totalDowntimeS <= 0) return "Aucun arrêt sur $days jours"
+    val rounded = (totalDowntimeS + 59) / 60 * 60
+    return "≈ ${formatDuration(rounded)} d'arrêt sur $days jours"
+}

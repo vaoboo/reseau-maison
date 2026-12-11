@@ -69,4 +69,13 @@ class FormatTest {
         assertEquals("1 coupure · 1 h 20", outageNote(1, 4800))
         assertEquals("Aucune coupure", outageNote(0, 0))
     }
+
+    @Test
+    fun downtime_notes_round_up_to_the_minute() {
+        assertEquals("≈ 1 h 26 d'arrêt sur 30 jours", downtimeNote(5160, 30))
+        assertEquals("Aucun arrêt sur 7 jours", downtimeNote(0, 7))
+        assertEquals("≈ 1 min d'arrêt sur 60 jours", downtimeNote(40, 60))
+        assertEquals("≈ 2 min d'arrêt sur 60 jours", downtimeNote(61, 60))
+        assertEquals("≈ 3 j 12 h d'arrêt sur 60 jours", downtimeNote(302_400, 60))
+    }
 }

@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -287,10 +288,18 @@ private fun ComponentStrip(comp: ComponentStats, days: Int, end: LocalDate) {
         "tapo" -> stringResource(R.string.component_tapo)
         else -> comp.label.ifBlank { comp.id }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    var sheet by rememberSaveable { mutableStateOf(false) }
+    // The whole block opens the day sheet: a target taller than the 24 dp strip.
+    Column(
+        Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.day_strip_open)) { sheet = true },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(name, style = style(14, 20, color = c.onSurface))
-            Text(formatPct(comp.availabilityPct), style = style(14, 20, FontWeight.Medium, pctColor(comp.availabilityPct)))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(formatPct(comp.availabilityPct), style = style(14, 20, FontWeight.Medium, pctColor(comp.availabilityPct)))
+                Text(downtimeNote(comp.totalDowntimeS, days), style = style(12, 16, color = c.onSurfaceVariant))
+            }
         }
         DayStrip(
             days,
@@ -299,4 +308,5 @@ private fun ComponentStrip(comp: ComponentStats, days: Int, end: LocalDate) {
         )
         Text(outageNote(comp.outageCount, comp.longestOutageS), style = style(12, 16, color = c.onSurfaceVariant))
     }
+    if (sheet) DaySheet(name, comp.daily, onDismiss = { sheet = false })
 }

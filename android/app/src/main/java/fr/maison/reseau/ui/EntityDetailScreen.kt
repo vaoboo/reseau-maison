@@ -111,7 +111,7 @@ fun EntityDetailScreen(viewModel: EntityDetailViewModel, down: Boolean, onOpenSe
             when (val st = ui.stats) {
                 StatsPart.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() }
                 is StatsPart.Data -> {
-                    AvailabilityCard(st, today)
+                    AvailabilityCard(st, today, zone)
                     if (st.outages.isNotEmpty()) OutagesCard(st.outages, zone, today)
                 }
                 StatsPart.Unauthorized -> StatsErrorCard(
@@ -145,7 +145,7 @@ private fun CardTitle(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = style(14, 20, FontWeight.Medium, LocalAppColors.current.onSurfaceVariant))
 
 @Composable
-private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate) {
+private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate, zone: ZoneId) {
     val c = LocalAppColors.current
     val end = today
     AppCard {
@@ -165,15 +165,31 @@ private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate) {
             coverageNote(st.observedPct, PERIOD_DAYS)?.let {
                 Text(it, style = style(12, 16, color = c.onSurfaceVariant))
             }
-            DayStrip(
-                PERIOD_DAYS,
-                ChartGeometry.downDays(st.daily, PERIOD_DAYS, end),
-                unknown = ChartGeometry.unknownDays(st.daily, PERIOD_DAYS, end),
-            )
-            val dates = ChartGeometry.axisDates(end, PERIOD_DAYS)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(formatShortDate(dates.first()), style = style(11, 16, color = c.onSurfaceVariant))
-                Text(formatShortDate(dates.last()), style = style(11, 16, color = c.onSurfaceVariant))
+            var sheet by rememberSaveable { mutableStateOf(false) }
+            // Strip and its dates open the day sheet (a target taller than the 24 dp strip).
+            Column(
+                Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.day_strip_open)) { sheet = true },
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DayStrip(
+                    PERIOD_DAYS,
+                    ChartGeometry.downDays(st.daily, PERIOD_DAYS, end),
+                    unknown = ChartGeometry.unknownDays(st.daily, PERIOD_DAYS, end),
+                )
+                val dates = ChartGeometry.axisDates(end, PERIOD_DAYS)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(formatShortDate(dates.first()), style = style(11, 16, color = c.onSurfaceVariant))
+                    Text(formatShortDate(dates.last()), style = style(11, 16, color = c.onSurfaceVariant))
+                }
+            }
+            if (sheet) {
+                DaySheet(
+                    stringResource(R.string.entity_availability_title),
+                    st.daily,
+                    onDismiss = { sheet = false },
+                    outages = st.outages.map { it.outage },
+                    zone = zone,
+                )
             }
             DayStripLegend()
         }
