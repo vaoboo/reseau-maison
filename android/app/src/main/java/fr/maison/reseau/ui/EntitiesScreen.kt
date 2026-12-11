@@ -63,14 +63,13 @@ import fr.maison.reseau.typeChips
 import fr.maison.reseau.Availability
 import fr.maison.reseau.toggleAvailability
 import fr.maison.reseau.toggleType
-import fr.maison.reseau.domainLabel
 import fr.maison.reseau.filterRows
-import fr.maison.reseau.groupRowsByDomain
+import fr.maison.reseau.groupRows
+import fr.maison.reseau.filterGroups
 import fr.maison.reseau.isUnavailable
 import kotlinx.coroutines.launch
 import fr.maison.reseau.rowStateText
 import fr.maison.reseau.availabilityCounts
-import fr.maison.reseau.homonymHints
 import java.time.Instant
 import kotlinx.serialization.json.JsonObject
 
@@ -126,7 +125,7 @@ fun EntitiesScreen(
             }
             EntityListState.HaUnavailable -> Failure(stringResource(R.string.main_ha_unavailable)) { viewModel.retry() }
             EntityListState.Unreachable -> Failure(stringResource(R.string.main_banner_unreachable)) { viewModel.retry() }
-            is EntityListState.Data -> DataContent(s.rows, query, filter, viewModel, listState, onOpenEntity, selectedId)
+            is EntityListState.Data -> DataContent(s.rows, s.devicesKnown, query, filter, viewModel, listState, onOpenEntity, selectedId)
         }
     }
 }
@@ -145,6 +144,7 @@ private fun Failure(text: String, onRetry: () -> Unit) {
 @Composable
 private fun DataContent(
     rows: List<EntityRow>,
+    devicesKnown: Boolean,
     query: String,
     filter: EntityFilter,
     viewModel: EntityListViewModel,
@@ -156,7 +156,9 @@ private fun DataContent(
     val chips = remember(rows) { typeChips(rows) }
     val counts = remember(rows, filter.type) { availabilityCounts(rows, filter.type, chips) }
     val index = remember(rows) { searchIndex(rows) }
-    val hints = remember(rows) { homonymHints(rows.map { it.entity }) }
+    val noDevice = stringResource(R.string.entities_no_device)
+    // V3.4 (VAO-6): groups by Home Assistant device (short names), or by type with an older agent.
+    val allGroups = remember(rows, devicesKnown, noDevice) { groupRows(rows, devicesKnown, noDevice) }
     // Back to the top on a user change only: a LaunchedEffect(filter, query) would also fire on return from Detail.
     val scope = rememberCoroutineScope()
     val toTop = { scope.launch { listState.scrollToItem(0) } }
@@ -178,27 +180,31 @@ private fun DataContent(
             FilterChip(chip.label, filter.type == chip.type, { setFilter(filter.toggleType(chip.type)) })
         }
     }
-    val groups = remember(rows, filter, query) { groupRowsByDomain(filterRows(rows, filter, query, index, chips)) }
+    val groups = remember(allGroups, filter, query) {
+        filterGroups(allGroups, filterRows(rows, filter, query, index, chips).mapTo(HashSet()) { it.entity.entityId })
+    }
     if (groups.isEmpty()) {
         Message(stringResource(R.string.entities_empty))
         return
     }
     val now = remember(rows) { Instant.now() }
     LazyColumn(Modifier.fillMaxSize(), state = listState) {
-        groups.forEach { (domain, list) ->
-            item(key = "group:$domain") {
+        groups.forEach { group ->
+            val list = group.rows
+            item(key = "group:${group.key}") {
                 Text(
-                    stringResource(R.string.entities_group_header, domainLabel(domain), list.size),
+                    stringResource(R.string.entities_group_header, group.label, list.size),
                     Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp).semantics { heading() },
                     style = style(14, 20, FontWeight.Medium, c.onSurfaceVariant),
                 )
             }
-            items(list.size, key = { list[it].entity.entityId }) { i ->
+            items(list.size, key = { list[it].row.entity.entityId }) { i ->
                 Column(Modifier.padding(horizontal = 16.dp).cardSegment(first = i == 0, last = i == list.size - 1)) {
                     if (i > 0) Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(c.divider))
                     EntityRowItem(
-                        list[i], now, onOpenEntity, hints[list[i].entity.entityId],
-                        selected = list[i].entity.entityId == selectedId,
+                        list[i].row, now, onOpenEntity, list[i].hint,
+                        selected = list[i].row.entity.entityId == selectedId,
+                        title = list[i].title,
                     )
                 }
             }
@@ -245,7 +251,14 @@ private fun SearchField(query: String, hint: String, onChange: (String) -> Unit)
 }
 
 @Composable
-private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit, hint: String? = null, selected: Boolean = false) {
+private fun EntityRowItem(
+    r: EntityRow,
+    now: Instant,
+    onOpen: (Entity) -> Unit,
+    hint: String? = null,
+    selected: Boolean = false,
+    title: String = displayName(r.entity),
+) {
     val c = LocalAppColors.current
     val down = isUnavailable(r)
     val off = !down && isGreyOff(r.entity)
@@ -253,7 +266,7 @@ private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit, 
     // V3.4 (VAO-10): on the selected row (primaryContainer), every text is onPrimaryContainer and the badge has a ring.
     val inks = entityRowInks(selected, down, r.availabilityPct)
     ListRow(
-        title = displayName(r.entity),
+        title = title,
         titleColor = inks.title.color(c),
         // V3.3: the entity shown in the detail pane (tablet in landscape) is highlighted and announced selected.
         modifier = if (selected) Modifier.background(c.primaryContainer).semantics { this.selected = true } else Modifier,

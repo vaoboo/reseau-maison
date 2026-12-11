@@ -142,8 +142,8 @@ fun groupAttributes(attributes: JsonObject): AttributeGroups {
  * V3.2-22 (G15): a hint for entities sharing a display name (case and accents ignored): the end of the
  * entity_id (after the domain), or the whole entity_id when two of the group have the same end.
  */
-fun homonymHints(entities: List<Entity>): Map<String, String> =
-    entities.groupBy { fold(displayName(it)) }.values.filter { it.size > 1 }.flatMap { group ->
+fun homonymHints(entities: List<Entity>, nameOf: (Entity) -> String = ::displayName): Map<String, String> =
+    entities.groupBy { fold(nameOf(it)) }.values.filter { it.size > 1 }.flatMap { group ->
         val ends = group.groupingBy { it.entityId.substringAfter('.') }.eachCount()
         group.map { e ->
             val end = e.entityId.substringAfter('.')
@@ -376,16 +376,79 @@ fun availabilityCounts(rows: List<EntityRow>, type: String?, chips: List<TypeChi
     return AvailabilityCounts(down, ofType.size - down)
 }
 
-/** Groups in the order of their displayed label (accents and case ignored), then domain; rows by name. */
-fun groupRowsByDomain(rows: List<EntityRow>): Map<String, List<EntityRow>> {
-    val groups = rows.groupBy { it.entity.domain }
-    val result = LinkedHashMap<String, List<EntityRow>>()
-    groups.keys.sortedWith(compareBy<String> { fold(domainLabel(it)) }.thenBy { it }).forEach { domain ->
-        result[domain] = groups.getValue(domain)
-            .sortedWith(compareBy<EntityRow> { sortKey(it.entity) }.thenBy { it.entity.entityId })
+/** V3.4 (VAO-6): a row of a group, with the name shown in the list and the homonym hint (VAO-8 line). */
+data class GroupedRow(val row: EntityRow, val title: String, val hint: String?)
+
+/** A header "[label] · N" and its rows; [key] is "device:<id>", "nodevice" or "domain:<domain>". */
+data class EntityGroup(val key: String, val label: String, val rows: List<GroupedRow>)
+
+private const val NO_DEVICE_KEY = "nodevice"
+private const val NAME_SEPARATORS = "-_:·/–—"
+
+private fun isNameSeparator(ch: Char): Boolean = ch.isWhitespace() || ch in NAME_SEPARATORS
+
+/**
+ * V3.4 (VAO-6): [name] without [device] at its start (accents and case ignored) when a space or a separator follows,
+ * first letter in capital ("Caméra garage Mouvement" → "Mouvement"); the full name when it does not start so, or
+ * when nothing would remain.
+ */
+fun shortName(name: String, device: String): String {
+    val d = fold(device.trim())
+    if (d.isEmpty()) return name
+    for (k in 1..name.length) {
+        val head = fold(name.substring(0, k))
+        if (head.length > d.length) break
+        if (head != d) continue
+        val rest = name.substring(k)
+        if (rest.isEmpty() || !isNameSeparator(rest[0])) return name
+        val short = rest.trimStart(::isNameSeparator)
+        return if (short.isEmpty()) name else short.replaceFirstChar { it.titlecase(Locale.FRENCH) }
     }
-    return result
+    return name
 }
+
+private fun deviceOf(e: Entity): Pair<String, String>? {
+    val id = e.deviceId ?: return null
+    val name = e.deviceName?.takeIf { it.isNotBlank() } ?: return null
+    return id to name
+}
+
+private fun sortedRows(rows: List<GroupedRow>): List<GroupedRow> =
+    rows.sortedWith(compareBy<GroupedRow> { fold(it.title) }.thenBy { it.row.entity.entityId })
+
+/**
+ * V3.4 (VAO-6): groups by Home Assistant device when [devicesKnown] (alphabetical, accents and case ignored, then
+ * device id; entities without device in "[noDeviceLabel]", last), rows by short name, homonyms within each group.
+ * Otherwise the V3.3 groups by type: displayed label then domain, full names, homonyms over the whole list.
+ */
+fun groupRows(rows: List<EntityRow>, devicesKnown: Boolean, noDeviceLabel: String = "Sans appareil"): List<EntityGroup> {
+    if (!devicesKnown) {
+        val hints = homonymHints(rows.map { it.entity })
+        val byDomain = rows.groupBy { it.entity.domain }
+        return byDomain.keys.sortedWith(compareBy<String> { fold(domainLabel(it)) }.thenBy { it }).map { domain ->
+            val list = byDomain.getValue(domain).map { GroupedRow(it, displayName(it.entity), hints[it.entity.entityId]) }
+            EntityGroup("domain:$domain", domainLabel(domain), sortedRows(list))
+        }
+    }
+    val byDevice = rows.groupBy { deviceOf(it.entity) }
+    fun group(key: String, label: String, list: List<EntityRow>, device: String?): EntityGroup {
+        val titles = list.associate { it.entity.entityId to (device?.let { d -> shortName(displayName(it.entity), d) } ?: displayName(it.entity)) }
+        val hints = homonymHints(list.map { it.entity }) { titles.getValue(it.entityId) }
+        return EntityGroup(key, label, sortedRows(list.map { GroupedRow(it, titles.getValue(it.entity.entityId), hints[it.entity.entityId]) }))
+    }
+    val devices = byDevice.keys.filterNotNull()
+        .sortedWith(compareBy<Pair<String, String>> { fold(it.second) }.thenBy { it.first })
+        .map { (id, name) -> group("device:$id", name, byDevice.getValue(id to name), name) }
+    val none = byDevice[null]?.let { listOf(group(NO_DEVICE_KEY, noDeviceLabel, it, null)) }.orEmpty()
+    return devices + none
+}
+
+/** The groups with only the rows whose entity id is in [kept]; a group left empty is dropped. */
+fun filterGroups(groups: List<EntityGroup>, kept: Set<String>): List<EntityGroup> =
+    groups.mapNotNull { g ->
+        val rows = g.rows.filter { it.row.entity.entityId in kept }
+        if (rows.isEmpty()) null else g.copy(rows = rows)
+    }
 
 /** "Indisponible depuis 3 h" for a down entity (since its last change), else the usual state. */
 fun rowStateText(r: EntityRow, now: Instant, formatDuration: (Long) -> String): String {

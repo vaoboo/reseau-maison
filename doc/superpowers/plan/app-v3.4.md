@@ -197,9 +197,9 @@ Branche `vaoboo/vao-6-dans-entite-filtre-par-defaut-les-entites`, partie de la b
 **Durée estimée :** 1 h
 **Fichiers :** `EntityModel.kt`, `EntityModelTest.kt`.
 **Interfaces :** `data class GroupedRow(val row: EntityRow, val title: String, val hint: String?)` ; `data class EntityGroup(val key: String, val label: String, val rows: List<GroupedRow>)` ; `fun shortName(name: String, device: String): String` ; `fun groupRows(rows, devicesKnown, noDeviceLabel): List<EntityGroup>` ; `fun filterGroups(groups, keep: (EntityRow) -> Boolean): List<EntityGroup>` ; `homonymHints(entities, nameOf)`.
-- [ ] Test d'abord : groupes par `device_id`, en-tête du nom d'appareil, ordre alphabétique sans accents ni casse puis `device_id`, « Sans appareil » en dernier ; nom court (préfixe suivi d'une espace ou d'un séparateur, majuscule, nom complet s'il ne reste rien ou si le nom ne commence pas par l'appareil) ; lignes triées par nom court ; homonymes calculés sur le nom court dans chaque groupe ; `devicesKnown` faux → groupes par type comme en V3.3 ; groupes vides retirés après filtre.
-- [ ] Remplacer `groupRowsByDomain`.
-- [ ] Tests et build ; commit.
+- [x] Test d'abord : groupes par `device_id`, en-tête du nom d'appareil, ordre alphabétique sans accents ni casse puis `device_id`, « Sans appareil » en dernier ; nom court (préfixe suivi d'une espace ou d'un séparateur, majuscule, nom complet s'il ne reste rien ou si le nom ne commence pas par l'appareil) ; lignes triées par nom court ; homonymes calculés sur le nom court dans chaque groupe ; `devicesKnown` faux → groupes par type comme en V3.3 ; groupes vides retirés après filtre.
+- [x] Remplacer `groupRowsByDomain`.
+- [x] Tests et build ; commit.
 
 ### VAO-6-5 : puce par défaut, « Voir tout », retour du Détail
 **Durée estimée :** 30 min
