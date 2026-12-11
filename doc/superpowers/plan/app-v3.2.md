@@ -67,9 +67,9 @@ Estimations pour l'agent développeur, builds compris. Repère : la V3.1 (4 tâc
 **Durée estimée :** 10 à 15 min
 **Fichiers :** `ui/Components.kt`, `ui/MainNav.kt`, `ui/HomeScreen.kt`, `ui/EntitiesScreen.kt`, nouveau `ui/DayStripA11y.kt`, test `ui/DayStripA11yTest.kt`, `strings.xml`, spec.
 **Interfaces :** produit `fun dayStripDescription(days: Int, down: Set<Int>, unknown: Set<Int>): String`.
-- [ ] Test d'abord `DayStripA11yTest` : `dayStripDescription(60, setOf(3, 4), setOf(0)) == "60 jours : 57 disponibles, 2 avec coupure, 1 sans mesure"` ; `dayStripDescription(7, emptySet(), emptySet()) == "7 jours : 7 disponibles"` ; un jour à la fois dans `down` et `unknown` compte en coupure.
-- [ ] Implémenter, puis : `DayStrip` reçoit `Modifier.semantics { contentDescription = … }` ; `SegmentedSelector` utilise `selectable(selected, role = Role.RadioButton)` ; `FilterChip` utilise `selectable(selected, role = Role.Checkbox)` ; `NavItem` utilise `selectable(active, role = Role.Tab)` ; titre de bannière d'Accueil en `liveRegion = LiveRegionMode.Polite` ; en-têtes de groupe d'Entités en `heading()`.
-- [ ] Tests et build ; commit `feat(app): V3.2-2 accessibilité TalkBack`.
+- [x] Test d'abord `DayStripA11yTest` : `dayStripDescription(60, setOf(3, 4), setOf(0)) == "60 jours : 57 disponibles, 2 avec coupure, 1 sans mesure"` ; `dayStripDescription(7, emptySet(), emptySet()) == "7 jours : 7 disponibles"` ; un jour à la fois dans `down` et `unknown` compte en coupure.
+- [x] Implémenter, puis : `DayStrip` reçoit `Modifier.semantics { contentDescription = … }` ; `SegmentedSelector` utilise `selectable(selected, role = Role.RadioButton)` ; `FilterChip` utilise `selectable(selected, role = Role.Checkbox)` ; `NavItem` utilise `selectable(active, role = Role.Tab)` ; titre de bannière d'Accueil en `liveRegion = LiveRegionMode.Polite` ; en-têtes de groupe d'Entités en `heading()`.
+- [x] Tests et build ; commit `feat(app): V3.2-2 accessibilité TalkBack`.
 
 ### V3.2-3 : trafic et débit de la ligne (1)
 **Durée estimée :** 15 à 20 min

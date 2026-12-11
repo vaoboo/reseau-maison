@@ -2,7 +2,8 @@ package fr.maison.reseau.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -178,7 +179,7 @@ private fun AppBottomBar(current: Screen, onSelect: (Screen) -> Unit) {
     val colors = LocalAppColors.current
     Row(
         Modifier.fillMaxWidth().background(colors.navBar).navigationBarsPadding()
-            .height(80.dp).padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 16.dp),
+            .height(80.dp).selectableGroup().padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 16.dp),
     ) {
         NavItem(AppIcons.Home, stringResource(R.string.tab_home), current == Screen.Home) { onSelect(Screen.Home) }
         NavItem(AppIcons.Chart, stringResource(R.string.tab_stats), current == Screen.Stats) { onSelect(Screen.Stats) }
@@ -195,7 +196,7 @@ private fun androidx.compose.foundation.layout.RowScope.NavItem(
 ) {
     val colors = LocalAppColors.current
     Column(
-        Modifier.weight(1f).clickable(role = Role.Tab, onClick = onClick),
+        Modifier.weight(1f).selectable(selected = active, role = Role.Tab, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

@@ -34,7 +34,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -99,6 +105,7 @@ fun StatusBanner(
     subtitle: String,
     modifier: Modifier = Modifier,
     contentSpacing: Dp = 16.dp,
+    liveTitle: Boolean = false,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val c = LocalAppColors.current
@@ -110,7 +117,11 @@ fun StatusBanner(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Icon(if (level == StatusLevel.Ok) AppIcons.CheckCircle else AppIcons.Warning, null, Modifier.size(44.dp), tint = fg)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = text(28, 36, color = fg))
+                Text(
+                    title,
+                    if (liveTitle) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
+                    style = text(28, 36, color = fg),
+                )
                 Text(subtitle, style = text(14, 20, color = fg))
             }
         }
@@ -189,7 +200,8 @@ fun ListRow(
 @Composable
 fun DayStrip(days: Int, down: Set<Int>, modifier: Modifier = Modifier, unknown: Set<Int> = emptySet()) {
     val c = LocalAppColors.current
-    Canvas(modifier.fillMaxWidth().height(24.dp)) {
+    val description = dayStripDescription(days, down, unknown)
+    Canvas(modifier.fillMaxWidth().height(24.dp).semantics { contentDescription = description }) {
         val gap = 2.dp.toPx()
         val w = (size.width - gap * (days - 1)) / days
         val radius = CornerRadius(2.dp.toPx())
@@ -211,14 +223,14 @@ fun DayStrip(days: Int, down: Set<Int>, modifier: Modifier = Modifier, unknown: 
 fun SegmentedSelector(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = LocalAppColors.current
     val shape = RoundedCornerShape(20.dp)
-    Row(modifier.fillMaxWidth().height(40.dp).clip(shape).border(1.dp, c.outline, shape)) {
+    Row(modifier.fillMaxWidth().height(40.dp).clip(shape).border(1.dp, c.outline, shape).selectableGroup()) {
         options.forEachIndexed { i, label ->
             val active = i == selected
             if (i > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(c.outline))
             Row(
                 Modifier.weight(1f).fillMaxHeight()
                     .background(if (active) c.primaryContainer else Color.Transparent)
-                    .clickable(role = Role.RadioButton, onClick = { onSelect(i) }),
+                    .selectable(selected = active, role = Role.RadioButton, onClick = { onSelect(i) }),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             ) {
@@ -249,7 +261,7 @@ fun FilterChip(
     Row(
         modifier.height(40.dp).clip(shape)
             .let { if (selected) it.background(c.primaryContainer) else it.border(1.dp, c.outline, shape) }
-            .clickable(role = Role.Button, onClick = onClick)
+            .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
             .padding(start = if (icon != null) 10.dp else 14.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

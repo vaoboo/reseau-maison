@@ -167,7 +167,7 @@ private fun HomeContent(
 ) {
     val colors = LocalAppColors.current
     val banner = homeBanner(status, vpnActive, reachable, now)
-    StatusBanner(banner.level, banner.title, banner.detail, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+    StatusBanner(banner.level, banner.title, banner.detail, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), liveTitle = true) {
         VpnPill(vpnActive)
     }
     val unavailable = statsState is StatsUiState.Unavailable

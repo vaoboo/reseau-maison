@@ -93,6 +93,8 @@ Règles :
 | Recherche | hauteur 56, rayon 28, fond `neutralChip` |
 | Bande de jours | 60 barres, hauteur 24 (coupure : 12), `okBar` ou `error` |
 
+**Accessibilité TalkBack (V3.2).** Le sélecteur à segments (période, thème) est un groupe de boutons radio (`selectable`, `Role.RadioButton`) qui annonce l'option choisie ; les puces de filtre sont des cases (`Role.Checkbox`) qui annoncent « cochée » ; les onglets du bas sont des onglets (`Role.Tab`) qui annoncent « sélectionné ». Chaque bande de jours a une description calculée, par exemple « 60 jours : 57 disponibles, 2 avec coupure, 1 sans mesure » (un jour à la fois en coupure et sans mesure compte en coupure ; un nombre nul n'est pas lu). Le titre de la bannière d'Accueil est une zone annoncée poliment quand il change (Actualiser), et les en-têtes de groupe d'Entités sont des titres (`heading`).
+
 Les icônes sont des vecteurs dessinés à la main (pas de bibliothèque d'icônes ajoutée) : coche, avertissement (triangle), cadenas, actualiser, trois points, flèche retour, maison, graphique, liste, ampoule, capteur, prise, engrenage, recherche, serveur, Wi-Fi, ordinateur.
 
 ## Écran Accueil
