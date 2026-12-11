@@ -104,9 +104,9 @@ Branche `vaoboo/vao-8-entites-tablette-duree-dindisponibilite`, partie de la bra
 ### VAO-8-4 : liste à 420 dp en Expanded
 **Durée estimée :** 10 min
 **Fichiers :** `ui/AdaptiveLayout.kt`, `ui/ListDetailTest.kt`.
-- [ ] Test d'abord : `LIST_PANE_WIDTH_DP` vaut 420 et, sur la tablette en paysage (environ 1 333 dp, rail de 80 dp), le détail garde au moins 600 dp.
-- [ ] `LIST_PANE_WIDTH_DP = 420`.
-- [ ] Tests et build ; commit.
+- [x] Test d'abord : `LIST_PANE_WIDTH_DP` vaut 420 et, sur la tablette en paysage (environ 1 333 dp, rail de 80 dp), le détail garde au moins 600 dp.
+- [x] `LIST_PANE_WIDTH_DP = 420`.
+- [x] Tests et build ; commit.
 
 ### VAO-8-5 : vérification sur appareils (testeur)
 **Durée estimée :** 30 min

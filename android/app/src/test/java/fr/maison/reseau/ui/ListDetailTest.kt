@@ -36,4 +36,10 @@ class ListDetailTest {
         assertEquals(840, contentMaxWidthDp(AppLayout.Expanded, Screen.Detail, Screen.Stats))
         assertEquals(Screen.Stats, back(Screen.Detail, settingsFrom = Screen.Home, detailFrom = Screen.Stats))
     }
+
+    @Test fun listPaneIs420DpAndTheTabletDetailKeepsAtLeast600Dp() {
+        // V3.4 (VAO-8): Galaxy Tab S6 Lite in landscape, about 1 333 dp wide, rail of 80 dp.
+        assertEquals(420, LIST_PANE_WIDTH_DP)
+        assertTrue(1333 - 80 - LIST_PANE_WIDTH_DP >= 600)
+    }
 }
