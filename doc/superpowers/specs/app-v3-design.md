@@ -1,0 +1,200 @@
+# Application Android V3 : spécification conforme aux maquettes
+
+Dec 10, 2026 · @Maitre Kris
+
+## Portée et règle de référence
+
+Cette spécification décrit l'application Android V3 : une interface identique, écran par écran, aux maquettes « Application réseau maison : maquettes de l'interface » (fichier fourni le 10 décembre 2026), avec en plus un mode clair et un mode sombre. Elle remplace la spécification v2 « Application Android v2 : conception de l'interface » là où les deux diffèrent.
+
+La maquette fait foi : en cas de doute sur une taille, une couleur ou un libellé, on suit la maquette. Les écrans couverts sont Accueil, Statistiques, Entités, Détail d'une entité et l'icône B. La maquette ne montre ni les Réglages ni le mode sombre : ces deux points sont définis ici.
+
+Écarts corrigés par rapport à la v2 :
+
+| Sujet | v2 (ancienne spec) | V3 (maquette) |
+| --- | --- | --- |
+| Nom affiché | Réseau maison | VaoHome en barre du haut ; « Réseau maison » sous l'icône |
+| Barre du haut de l'Accueil | engrenage Réglages | boutons Actualiser et Plus d'options (menu à trois points) |
+| Bannière d'état | texte seul | grande bannière arrondie avec icône, « Tout est en ligne », « 4 composants · mis à jour à HH:MM » et pastille « VPN actif » dedans |
+| Composants | liste simple | une carte, 4 lignes, pastille « En ligne » à droite |
+| Statistiques | sélecteur de mode Disponibilité | sélecteur 7 / 30 / 60 jours, carte Vitesse descendante, carte Disponibilité jour par jour |
+| Entités | liste sans pourcentage | groupes par type, disponibilité sur 60 jours à droite de chaque ligne, recherche et filtres |
+| Détail d'une entité | liste complète d'attributs | bannière d'état, carte Disponibilité, carte Dernières coupures, carte Attributs à 3 lignes, pas de barre de navigation |
+| Icône | non fixée | icône B, façade dessinée, dégradé turquoise vers bleu |
+| Thème | clair seulement | clair, sombre ou système |
+
+Règle de documentation : toute évolution de l'application met à jour ensemble cette spécification, le plan de réalisation et les modèles de données.
+
+## Thème clair et sombre
+
+L'application propose trois choix de thème : Système (par défaut, suit le téléphone), Clair, Sombre. Le choix se fait dans Réglages, ouvert depuis le menu Plus d'options de l'Accueil, et prend effet immédiatement. Il est enregistré dans les SharedPreferences de l'application (clé `theme_mode`, valeurs `system`, `light`, `dark`). Aucune donnée du thème ne va dans l'agent ni dans la base.
+
+Les couleurs ne sont jamais écrites dans les écrans : chaque écran lit des jetons de `Theme.kt`. Les valeurs claires sont celles de la maquette. Les valeurs sombres sont des propositions à valider sur téléphone (la maquette n'en montre pas) ; elles gardent le même rôle pour chaque jeton.
+
+| Jeton | Rôle | Clair (maquette) | Sombre (proposé) |
+| --- | --- | --- | --- |
+| background | fond des écrans | #F8FAFD | #131314 |
+| surface | cartes | #FFFFFF | #1E1F20 |
+| outlineCard | bordure de carte 1 px | #E3E8EF | #333537 |
+| divider | séparateurs | #EEF1F5 | #2B2D30 |
+| onSurface | texte principal | #1F1F1F | #E3E3E3 |
+| onSurfaceVariant | texte secondaire | #444746 | #C4C7C5 |
+| outline | contours (sélecteur, pastilles) | #747775 | #8E918F |
+| primary | accent, courbe | #0B57D0 | #A8C7FA |
+| primaryContainer | pastille active, aire du graphique | #D3E3FD | #0842A0 |
+| onPrimaryContainer | texte et icône sur primaryContainer | #041E49 | #D3E3FD |
+| navBar | fond de la barre du bas | #F0F4F9 | #1E1F20 |
+| neutralChip | puces neutres, recherche, icône éteinte | #E9EEF6 | #2B2D30 |
+| okContainer | bannière et pastille En ligne | #C4EED0 | #0F5223 |
+| onOkContainer | texte sur okContainer | #0D3A1C | #C4EED0 |
+| okBorder | bordure de la pastille VPN | #3C7A53 | #6DD58C |
+| okBar | barre de jour disponible | #188038 | #6DD58C |
+| errorContainer | bannière et icône indisponible | #F9DEDC | #8C1D18 |
+| onErrorContainer | texte sur errorContainer | #8C1D18 | #F9DEDC |
+| error | barre de jour en coupure, texte d'alerte | #B3261C | #F2B8B5 |
+| warning | texte d'avertissement (pourcentage entre 95,0 et 99,0 %) ; absent de la maquette, valeurs proposées | #8A5A00 | #FDD663 |
+
+Règles :
+
+- Le thème sombre applique `darkColorScheme` de Material 3 avec ces valeurs ; la barre d'état et la barre de navigation système prennent la couleur de `background`, et les icônes de la barre d'état s'inversent selon le thème.
+- Les couleurs dynamiques Material You ne sont pas utilisées : l'application garde sa palette bleu, vert, rouge.
+- Le graphique de vitesse, les bandes de jours et les pastilles lisent uniquement ces jetons, ils changent donc de thème sans code en plus.
+- L'icône de l'application ne change pas avec le thème. Une variante monochrome (icône thématique d'Android 13) est fournie en plus.
+- Contraste : texte principal et fond doivent rester au moins à 4,5 pour 1 dans les deux thèmes ; la vérification se fait à l'œil sur téléphone, en clair et en sombre, pour chaque écran.
+
+## Navigation, icône B et composants communs
+
+**Navigation.** Trois onglets en barre du bas : Accueil, Statistiques, Entités. La barre fait 80 dp de haut, fond `navBar`. L'onglet actif a une pastille de 64 × 32 dp, rayon 16, fond `primaryContainer`, icône `onPrimaryContainer`, et son libellé en gras. Le Détail d'une entité et les Réglages s'ouvrent par-dessus, sans barre du bas, avec une flèche Retour (descriptif d'accessibilité « Retour »).
+
+**Icône B.** Icône adaptative Android sur une grille de 512 × 512, façade de la maison dessinée d'après la photo :
+
+- Fond : carré arrondi (rayon 112), dégradé en diagonale de #12B5A5 (haut gauche) à #0B57D0 (bas droite).
+- Ondes : quatre arcs blancs concentriques centrés en (389, 161), rayons 92, 156, 224 et 296, trait 10, opacités 0,22 / 0,16 / 0,11 / 0,07.
+- Ombre au sol : rectangle (76, 389) de 360 × 12, couleur #06306E, opacité 0,35.
+- Maison (groupe déplacé de 25,6 et réduit à 0,9) : barre de toit #26282D en (66, 146) de 380 × 20 ; mur #E3E1DC en (76, 166) de 238 × 238 ; bande rouge #B5402F en (196, 166) de 78 × 238 ; fenêtres #3A3D44 ; porte #26282D en (208, 312) de 32 × 92 ; garage #4A4E57 en (316, 308) de 94 × 96 avec lignes #6B7078.
+- Pastille Wi-Fi : disque blanc en (404, 150), rayon 50, trois arcs et un point en #0B57D0.
+- Nom sous l'icône : « Réseau maison ». Formes à fournir : carré arrondi, masque rond, et version monochrome pour l'icône thématique.
+- Le fichier source est le groupe SVG de la planche « Icône B » de la maquette ; il est recopié tel quel en vecteur (adaptive-icon, premier plan et arrière-plan séparés, zone sûre de 66 %). Les icônes A et C ne sont pas retenues.
+
+**Composants communs** (valeurs de la maquette, téléphone de 390 × 844 dp) :
+
+| Composant | Valeurs |
+| --- | --- |
+| Police | Roboto |
+| Barre du haut | 64 dp, titre 22/28 poids 400, boutons d'icône 48 dp |
+| Carte | fond `surface`, bordure 1 dp `outlineCard`, rayon 24, marge latérale 16 |
+| Bannière d'état | rayon 28, icône 44, titre 28/36 |
+| Ligne de liste de composants | 68 dp, pastille d'icône ronde de 40 bleue |
+| Ligne d'entité | 64 dp, pastille d'icône ronde de 40 |
+| Ligne de coupure | 56 dp, pastille d'icône de 36 |
+| Pastille d'état (En ligne) | rayon 8, icône coche, fond `okContainer` |
+| Puce de filtre / sélecteur | hauteur 40, rayon 10 (filtres) ou 20 (sélecteur), contour `outline` |
+| Recherche | hauteur 56, rayon 28, fond `neutralChip` |
+| Bande de jours | 60 barres, hauteur 24 (coupure : 12), `okBar` ou `error` |
+
+Les icônes sont des vecteurs dessinés à la main (pas de bibliothèque d'icônes ajoutée) : coche, avertissement (triangle), cadenas, actualiser, trois points, flèche retour, maison, graphique, liste, ampoule, capteur, prise, engrenage, recherche, serveur, Wi-Fi, ordinateur.
+
+## Écran Accueil
+
+De haut en bas, comme la maquette :
+
+1. **Barre du haut** : titre « VaoHome » à gauche ; à droite deux boutons, Actualiser (relance la lecture de l'agent) et Plus d'options (menu à trois points). Le menu contient une seule entrée pour l'instant, Réglages. Pas d'engrenage dans la barre.
+2. **Bannière d'état** (rayon 28, couleur selon le niveau global) : grande icône de 44, titre, ligne de détail « 4 composants · mis à jour à 14:02 », et en bas la pastille « VPN actif » (cadenas, bordure 1 dp `okBorder`, rayon 8) à l'intérieur de la bannière.
+3. **Deux cartes de chiffres côte à côte** : « Disponibilité de la box » (99,8 %, « sur 30 jours ») et « Débit moyen » (41 Mb/s, « descendant, 7 jours »).
+4. **Libellé de section** « Composants », puis une seule carte de 4 lignes (68 dp) : Freebox (« 42 Mb/s ↓ · 8 Mb/s ↑ »), Home Assistant (« 186 entités suivies »), Appareils Tapo (« 8 sur 8 en ligne »), Agent sur le PC (« Contrôle il y a 12 s »). Chaque ligne a une pastille d'icône bleue ronde et, à droite, une pastille d'état.
+5. Barre du bas, onglet Accueil actif.
+
+États de la bannière et des pastilles :
+
+| Niveau | Bannière | Pastille de ligne | Couleurs |
+| --- | --- | --- | --- |
+| Tout en ligne | « Tout est en ligne », icône coche | « En ligne », coche | okContainer |
+| Un composant en panne | « 1 composant indisponible » (ou « N composants indisponibles »), icône avertissement | « Hors ligne », avertissement | errorContainer |
+| Agent injoignable ou VPN coupé | « Impossible de joindre l'agent », icône avertissement | pastille « Inconnu », fond `neutralChip` | errorContainer sur la bannière |
+
+Précisions : « Impossible de joindre l'agent » s'affiche dès que l'agent est injoignable, quel que soit l'état du VPN (détail : « Le VPN est coupé ou l'agent est arrêté » si le VPN est inactif, sinon « Le PC ou l'agent est peut-être arrêté ») ; avec le VPN coupé mais l'agent joignable (wifi maison), la bannière suit l'état des composants. Si le dernier contrôle date de plus de 5 minutes, la bannière est neutre « Données périmées » et les lignes affichent « Inconnu ». /status est relu toutes les 30 s tant que l'écran est visible ; /stats n'est lu qu'à l'ouverture, au bouton Actualiser et au tirer pour rafraîchir, avec une nouvelle tentative unique quand l'agent redevient joignable sans chiffres. Agent injoignable sans aucune donnée en cache : les quatre composants restent affichés avec la pastille « Inconnu » et « — ». Jeton refusé : message et bouton « Ouvrir les réglages » (comme Statistiques et Entités).
+
+La pastille VPN affiche « VPN actif » quand Android signale un réseau de type VPN, sinon « VPN inactif » avec le fond `errorContainer`.
+
+Sources des chiffres : « mis à jour à » vient de l'heure de la dernière réponse de `/status` ; la disponibilité de la box vient de `/stats/box` sur 30 jours ; le débit moyen de `/stats/box` sur 7 jours ; les lignes de composants de `/status` (la ligne Freebox utilise les débits mesurés, la ligne Home Assistant le nombre d'entités suivies, la ligne Tapo le décompte en ligne sur total, la ligne Agent l'ancienneté du dernier contrôle). Tirer pour rafraîchir est possible en plus du bouton. Un chiffre inconnu s'affiche « — ».
+
+## Écran Statistiques
+
+Titre de page « Statistiques », puis :
+
+1. **Sélecteur de période** à trois segments : 7 jours, 30 jours, 60 jours (60 par défaut). Le segment choisi porte une coche, fond `primaryContainer`, contour `outline`, hauteur 40, rayon 20. Le choix recharge les deux cartes avec `days` = 7, 30 ou 60.
+2. **Carte « Vitesse descendante »** : en haut à droite une pastille « 99,8 % disponible » (disponibilité de la box sur la période choisie) ; au centre un graphique en aire et ligne, ligne `primary`, aire `primaryContainer`, étiquette d'axe « 60 Mb/s », trois dates sous l'axe (début, milieu, fin, par exemple « 11 oct. », « 10 nov. », « 10 déc. ») ; en bas trois chiffres : Moyenne, Minimum, Maximum, en Mb/s.
+3. **Carte « Disponibilité, jour par jour »** : une ligne par composant (Freebox, Home Assistant, Appareils Tapo). Chaque ligne montre le nom, le pourcentage, une bande de barres (une par jour, `okBar`, ou `error` en demi-hauteur si le jour contient une coupure) et une note « 2 coupures · la plus longue : 1 h 50 » ou « 1 coupure · 1 h 20 ». Sans coupure : « Aucune coupure ».
+4. Barre du bas, onglet Statistiques actif.
+
+Règles de calcul côté application :
+
+- Le nombre de barres de la bande suit la période (7, 30 ou 60), toujours remplissant toute la largeur de la carte.
+- Les trois dates sous l'axe sont le premier jour de la période, le jour du milieu et le dernier jour (60 jours finissant le 10 déc. : 12 oct., 11 nov., 10 déc. ; la maquette montre 11 oct. à titre d'exemple). L'échelle haute est le maximum arrondi à son premier chiffre (58 donne 60 Mb/s). Un jour compte comme coupure dès que sa disponibilité est sous 100 %, un jour sans mesure est gris.
+- Le graphique est dessiné au Canvas Compose à partir de `speeds.daily[].rate_down_mbps.avg` de /stats/box (une moyenne par jour) ; Moyenne, Minimum et Maximum viennent de speeds.summary ; les jours sans mesure créent un trou dans la ligne.
+- Format des nombres : virgule décimale, espace insécable avant % et avant l'unité (« 99,8 % », « 41 Mb/s ») ; durées « 1 h 50 », « 25 min », « 3 j 12 h » ; dates courtes françaises (« 10 déc. »), jour découpé en heure de Paris.
+- Couleur du pourcentage d'un composant : normale au-dessus de 99,0 %, `error` en dessous de 95,0 %, texte d'avertissement entre les deux.
+- Erreur réseau : carte remplacée par un message « Impossible de charger les statistiques » et un bouton Réessayer. Chargement : cartes avec un indicateur de progression, sans valeurs inventées.
+
+## Écrans Entités et Détail d'une entité
+
+### Entités (liste Home Assistant)
+
+1. Titre de page « Entités ».
+2. **Recherche** : champ de 56 dp, rayon 28, fond `neutralChip`, texte d'aide « Rechercher parmi 186 entités » (le nombre est le total réel). Elle filtre sur le nom et sur l'identifiant, sans tenir compte des majuscules ni des accents.
+3. **Puces de filtre** (hauteur 40, rayon 10) : « Toutes » (choisie par défaut, avec coche, fond `primaryContainer`), « Indisponibles · 3 » (icône avertissement rouge, le nombre est le décompte réel), puis les quatre types les plus fréquents (« Lumières », « Capteurs »…) et « Autres », en défilement horizontal.
+4. **Groupes par type** : en-tête « Lumières · 12 », « Capteurs · 64 », « Prises · 8 », chacun suivi d'une carte blanche de lignes de 64 dp.
+5. **Ligne d'entité** : pastille d'icône ronde de 40 à gauche ; au centre le nom (16) et une ligne d'état (14) ; à droite le pourcentage de disponibilité (14, poids 500) au-dessus de « 60 jours » (12).
+6. Barre du bas, onglet Entités actif.
+
+| Exemple | Ligne d'état | Disponibilité | Pastille d'icône |
+| --- | --- | --- | --- |
+| Salon (lumière) | Allumée · 80 % | 100 % | bleue |
+| Chambre (lumière) | Éteinte | 99,9 % | grise (`neutralChip`) |
+| Température du salon | 21,5 °C | 100 % | bleue |
+| Humidité salle de bain | 58 % | 99,7 % | bleue |
+| Porte d'entrée | Fermée | 100 % | bleue |
+| Prise du bureau | Indisponible depuis 3 h, texte `onErrorContainer` | 94,2 % | rouge (`errorContainer`) |
+
+La disponibilité de chaque ligne est celle de `/stats/entities` sur 60 jours (quelle que soit la période de l'écran Statistiques). Les lignes d'une entité sans historique affichent « — ». Les lumières et les prises s'affichent « Allumée » (avec la luminosité en % pour une lumière) ou « Éteinte » (seules elles ont la pastille grise quand elles sont éteintes) ; un détecteur d'ouverture (porte, fenêtre, porte de garage, ouvrant) affiche « Ouverte » ou « Fermée » avec une pastille bleue ; les nombres prennent la virgule décimale ; les autres états sont affichés tels que Home Assistant les envoie. Un appui sur une ligne ouvre le Détail.
+
+### Détail d'une entité
+
+Ouvert sans barre du bas. Barre du haut : flèche Retour et le nom de l'entité (« Prise du bureau »).
+
+1. **Bannière d'état** (rayon 28) : icône de 44, titre (« Indisponible », ou l'état de l'entité quand elle répond), « depuis 11:04 · il y a 3 h », et une puce avec l'identifiant (« switch.prise\_bureau »). Rouge quand l'entité est indisponible, verte sinon.
+2. **Carte « Disponibilité sur 60 jours »** : pourcentage en grand (94,2 %), ligne « 9 coupures · 3 j 12 h au total », bande de 60 barres (une par jour, `okBar` ou `error`), dates de début et de fin en dessous (« 11 oct. », « 10 déc. »).
+3. **Carte « Dernières coupures »** : lignes de 56 dp avec pastille d'icône de 36. Format : « Aujourd'hui, depuis 11:04 » avec « En cours · 3 h » en rouge ; « 5 déc., de 02:10 à 13:30 » avec « 11 h 20 » ; « 28 nov., de 18:45 à 19:10 » avec « 25 min ». Les plus récentes d'abord, trois lignes affichées, au plus dix si on déroule (ligne « Voir tout (n) » / « Réduire »). Une fin sur un autre jour que le début s'écrit « Hier, de 23:30 à aujourd'hui 00:20 ».
+4. **Carte « Attributs »** : trois lignes d'abord, dans cet ordre : Nom (nom d'affichage), Type (« Prise (switch) » : libellé français puis domaine entre parenthèses), Dernier changement (heure « 11:04 »). Les autres attributs renvoyés par Home Assistant (unité, classe d'appareil, luminosité, etc.) se placent après ces trois lignes dans la même carte, triés par nom. C'est un ajout par rapport à la maquette, qui ne montre que les trois premières lignes ; il garde la promesse de la v1 de montrer le maximum d'informations.
+
+Les raisons d'une fin de coupure sont affichées en français à la suite de la durée (« 25 min · revenue »), sans changer la maquette quand la raison est absente : `recovered` « revenue », `agent_stopped` « agent arrêté pendant la coupure », `entity_removed` « entité supprimée ». Quand les statistiques sont absentes (agent injoignable, plus ancien ou sans /stats), les cartes Disponibilité et Dernières coupures sont remplacées par une seule carte « Statistiques indisponibles » avec un bouton « Réessayer » qui relance le chargement ; sur un jeton refusé (401), la carte affiche « Jeton refusé : vérifiez le jeton dans les réglages » avec un bouton « Ouvrir les réglages ». La bannière et les attributs restent affichés. Une entité inconnue de l'agent (404 `entity_not_found`) affiche « Entité introuvable » avec un bouton Retour.
+
+## Réglages, données et critères d'acceptation
+
+### Réglages
+
+Écran ouvert depuis Plus d'options → Réglages, sans barre du bas, flèche Retour. Il garde les champs déjà présents dans la v1 (adresse de l'agent, jeton d'accès) et ajoute en premier un bloc « Apparence » : une carte « Thème » (icône lune, la valeur actuelle en sous-titre) avec un sélecteur à trois boutons, Système, Clair, Sombre (hauteur 40, rayon 20, le choix actif porte une coche sur fond primaryContainer). Un appui change le thème immédiatement. Viennent ensuite les cartes « Connexion à l'agent » et « À propos » (version 3.0, lue depuis le paquet installé, jamais écrite en dur). Au premier lancement, sans adresse ni jeton, il n'y a nulle part où revenir : la flèche Retour et le geste Retour sont désactivés. L'écran reprend les cartes, la police et les jetons du thème ; il n'est pas dans la maquette, son aspect suit donc les composants communs. Le jeton reste dans le stockage de l'application, jamais dans le code ni dans l'APK.
+
+### Données lues par l'application
+
+Aucune route nouvelle côté agent : la V3 est une refonte d'interface sur l'API déjà spécifiée. Le modèle de données SQLite et le plan de l'agent ne changent donc pas ; leur vérification pour la V3 a conclu à aucune modification.
+
+| Écran | Données | Route |
+| --- | --- | --- |
+| Accueil | état des composants, heure de mise à jour, débits | `/status` |
+| Accueil | disponibilité de la box (30 j), débit moyen (7 j) | `/stats/box` |
+| Statistiques | vitesse (graphique, moyenne, minimum, maximum), disponibilité de la box | `/stats/box` avec `days` = 7, 30 ou 60 |
+| Statistiques | disponibilité par composant, jours, coupures | `/stats/components` avec `days` |
+| Entités | liste et états ; disponibilité sur 60 jours | `/entities` fusionné avec `/stats/entities` par `entity_id` |
+| Détail | attributs, état | `/entities` |
+| Détail | disponibilité, jours, dernières coupures | `/stats/entities/{entity_id}` |
+
+Seuils des couleurs : bon ≥ 99,0 %, attention de 95,0 % à 99,0 %, mauvais < 95,0 %. Périodes 7 / 30 / 60 jours. Ces valeurs sont des propositions, modifiables dans `Thresholds.kt`.
+
+### Critères d'acceptation
+
+- Chaque écran, rendu sur un téléphone de 390 dp de large, se superpose à la planche correspondante de la maquette (libellés, ordre, tailles, couleurs).
+- La version de l'application est 3.0 (versionCode 3) ; l'icône est l'icône B, y compris en version monochrome.
+- Les trois choix de thème fonctionnent, le choix survit à un redémarrage, et les quatre écrans sont lisibles en clair et en sombre.
+- Aucun jeton, aucune adresse privée ni topic ntfy ne figure dans l'APK.
+- Mode lecture seule : aucune commande n'est envoyée à l'agent.
+- Les tests unitaires (formats, seuils, bannière, fusion des entités, géométrie du graphique) passent, et `assembleDebug` compile.

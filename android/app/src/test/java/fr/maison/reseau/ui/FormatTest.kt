@@ -21,10 +21,10 @@ class FormatTest {
 
     @Test
     fun percentages_and_rates() {
-        assertEquals("99,8 %", formatPct(99.8))
-        assertEquals("94,2 %", formatPct(94.2))
+        assertEquals("99,8\u00A0%", formatPct(99.8))
+        assertEquals("94,2\u00A0%", formatPct(94.2))
         assertEquals("—", formatPct(null))
-        assertEquals("41 Mb/s", formatMbps(41.3))
+        assertEquals("41\u00A0Mb/s", formatMbps(41.3))
         assertEquals("—", formatMbps(null))
     }
 
@@ -33,5 +33,14 @@ class FormatTest {
         assertEquals("11:04", formatSince("2026-12-10T10:04:00Z", paris, today))
         assertEquals("hier 23:10", formatSince("2026-12-09T22:10:00Z", paris, today))
         assertEquals("—", formatSince("garbage", paris, today))
+    }
+
+    @Test
+    fun short_dates_and_outage_notes() {
+        assertEquals("10 déc.", formatShortDate(LocalDate.of(2026, 12, 10)))
+        assertEquals("1 mars", formatShortDate(LocalDate.of(2026, 3, 1)))
+        assertEquals("2 coupures · la plus longue : 1 h 50", outageNote(2, 6600))
+        assertEquals("1 coupure · 1 h 20", outageNote(1, 4800))
+        assertEquals("Aucune coupure", outageNote(0, 0))
     }
 }

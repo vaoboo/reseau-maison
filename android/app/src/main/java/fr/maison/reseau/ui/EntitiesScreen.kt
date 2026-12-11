@@ -1,0 +1,227 @@
+package fr.maison.reseau.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.maison.reseau.Entity
+import fr.maison.reseau.EntityFilter
+import fr.maison.reseau.EntityListState
+import fr.maison.reseau.EntityListViewModel
+import fr.maison.reseau.EntityRow
+import fr.maison.reseau.R
+import fr.maison.reseau.OPENING_CLASSES
+import fr.maison.reseau.deviceClass
+import fr.maison.reseau.displayName
+import fr.maison.reseau.isGreyOff
+import fr.maison.reseau.searchIndex
+import fr.maison.reseau.domainChips
+import fr.maison.reseau.domainLabel
+import fr.maison.reseau.filterRows
+import fr.maison.reseau.groupRowsByDomain
+import fr.maison.reseau.isUnavailable
+import fr.maison.reseau.rowStateText
+import fr.maison.reseau.unavailableCount
+import java.time.Instant
+
+private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color) =
+    TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, color = color)
+
+/** Row icon: by Home Assistant domain, refined by device_class (humidity, doors and windows). */
+private fun entityIcon(e: Entity): ImageVector {
+    val deviceClass = deviceClass(e)
+    return when {
+        e.domain == "light" -> AppIcons.Bulb
+        e.domain == "switch" -> AppIcons.Plug
+        deviceClass == "humidity" -> AppIcons.Drop
+        deviceClass in OPENING_CLASSES -> AppIcons.Door
+        else -> AppIcons.Sensor
+    }
+}
+
+/** Entities tab: search, filter chips and the entities grouped by type. */
+@Composable
+fun EntitiesScreen(
+    viewModel: EntityListViewModel,
+    opening: Int,
+    onOpenEntity: (Entity) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val c = LocalAppColors.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
+    val filter by viewModel.filter.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel, opening) { viewModel.loadForOpening(opening) }
+
+    Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding()) {
+        TopBar(stringResource(R.string.tab_entities))
+        when (val s = state) {
+            EntityListState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+            EntityListState.Unauthorized -> {
+                Message(stringResource(R.string.main_unauthorized), c.error)
+                Button(onClick = onOpenSettings, modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Text(stringResource(R.string.stats_unauthorized_settings))
+                }
+            }
+            EntityListState.HaUnavailable -> Failure(stringResource(R.string.main_ha_unavailable)) { viewModel.retry() }
+            EntityListState.Unreachable -> Failure(stringResource(R.string.main_banner_unreachable)) { viewModel.retry() }
+            is EntityListState.Data -> DataContent(s.rows, query, filter, viewModel, onOpenEntity)
+        }
+    }
+}
+
+@Composable
+private fun Message(text: String, color: Color = LocalAppColors.current.onSurface) {
+    Text(text, Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = style(16, 24, color = color))
+}
+
+@Composable
+private fun Failure(text: String, onRetry: () -> Unit) {
+    Message(text)
+    Button(onClick = onRetry, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.entities_retry)) }
+}
+
+@Composable
+private fun DataContent(
+    rows: List<EntityRow>,
+    query: String,
+    filter: EntityFilter,
+    viewModel: EntityListViewModel,
+    onOpenEntity: (Entity) -> Unit,
+) {
+    val c = LocalAppColors.current
+    val chips = remember(rows) { domainChips(rows) }
+    val unavailable = remember(rows) { unavailableCount(rows) }
+    val index = remember(rows) { searchIndex(rows) }
+    SearchField(query, stringResource(R.string.entities_search, rows.size), viewModel::setQuery)
+    Row(
+        Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterChip(stringResource(R.string.entities_chip_all), filter == EntityFilter.All, { viewModel.setFilter(EntityFilter.All) })
+        FilterChip(
+            stringResource(R.string.entities_chip_unavailable, unavailable),
+            filter == EntityFilter.Unavailable,
+            { viewModel.setFilter(EntityFilter.Unavailable) },
+            leadingIcon = AppIcons.Warning,
+            leadingTint = c.error,
+        )
+        chips.forEach { chip ->
+            FilterChip(chip.label, filter == EntityFilter.Domain(chip.domain), { viewModel.setFilter(EntityFilter.Domain(chip.domain)) })
+        }
+    }
+    val groups = remember(rows, filter, query) { groupRowsByDomain(filterRows(rows, filter, query, index)) }
+    if (groups.isEmpty()) {
+        Message(stringResource(R.string.entities_empty))
+        return
+    }
+    val now = remember(rows) { Instant.now() }
+    LazyColumn(Modifier.fillMaxSize()) {
+        groups.forEach { (domain, list) ->
+            item(key = "group:$domain") {
+                Text(
+                    stringResource(R.string.entities_group_header, domainLabel(domain), list.size),
+                    Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
+                    style = style(14, 20, FontWeight.Medium, c.onSurfaceVariant),
+                )
+            }
+            items(list.size, key = { list[it].entity.entityId }) { i ->
+                Column(Modifier.padding(horizontal = 16.dp).cardSegment(first = i == 0, last = i == list.size - 1)) {
+                    if (i > 0) Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(c.divider))
+                    EntityRowItem(list[i], now, onOpenEntity)
+                }
+            }
+        }
+        item(key = "end") { Box(Modifier.height(16.dp)) }
+    }
+}
+
+@Composable
+private fun SearchField(query: String, hint: String, onChange: (String) -> Unit) {
+    val c = LocalAppColors.current
+    Row(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(56.dp)
+            .clip(RoundedCornerShape(28.dp)).background(c.neutralChip).padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(AppIcons.Search, null, Modifier.size(24.dp), tint = c.onSurfaceVariant)
+        BasicTextField(
+            value = query,
+            onValueChange = onChange,
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+            textStyle = style(16, 24, color = c.onSurface),
+            cursorBrush = SolidColor(c.primary),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            decorationBox = { inner ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (query.isEmpty()) Text(hint, style = style(16, 24, color = c.onSurfaceVariant))
+                    inner()
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit) {
+    val c = LocalAppColors.current
+    val down = isUnavailable(r)
+    val off = !down && isGreyOff(r.entity)
+    ListRow(
+        title = displayName(r.entity),
+        height = 64.dp,
+        subtitle = rowStateText(r, now) { formatDuration(it) },
+        subtitleColor = if (down) c.onErrorContainer else c.onSurfaceVariant,
+        leading = {
+            when {
+                down -> IconBadge(entityIcon(r.entity), tint = c.onErrorContainer, background = c.errorContainer)
+                off -> IconBadge(entityIcon(r.entity), tint = c.onSurfaceVariant, background = c.neutralChip)
+                else -> IconBadge(entityIcon(r.entity))
+            }
+        },
+        trailing = {
+            Column(horizontalAlignment = Alignment.End) {
+                Text(formatPct(r.availabilityPct), style = style(14, 20, FontWeight.Medium, c.onSurface))
+                Text(stringResource(R.string.entities_availability_period), style = style(12, 16, color = c.onSurfaceVariant))
+            }
+        },
+        onClick = { onOpen(r.entity) },
+    )
+}

@@ -1,55 +1,39 @@
 package fr.maison.reseau.ui
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import fr.maison.reseau.ComponentStatus
-import fr.maison.reseau.R
+import fr.maison.reseau.StatusResponse
 import fr.maison.reseau.isStale
 import fr.maison.reseau.newestCheckedAt
+import fr.maison.reseau.parseInstantOrNull
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
-sealed interface HomeBanner {
-    data object AllOnline : HomeBanner
-    data class Problems(val count: Int) : HomeBanner
-    data object Stale : HomeBanner
-    /** Agent itself unreachable (VPN cut, agent down): red, last known values greyed. */
-    data object Unreachable : HomeBanner
-    data object Empty : HomeBanner
-}
+data class HomeBannerModel(val level: StatusLevel, val title: String, val detail: String)
 
-/** Empty, then Stale (newest check > 5 min, or unparseable), then Problems, else AllOnline. */
-fun homeBanner(components: List<ComponentStatus>, now: Instant): HomeBanner {
-    if (components.isEmpty()) return HomeBanner.Empty
-    val newest = newestCheckedAt(components)
-    if (newest == null || isStale(newest, now)) return HomeBanner.Stale
-    val down = components.count { !it.ok }
-    return if (down > 0) HomeBanner.Problems(down) else HomeBanner.AllOnline
-}
+private val PARIS: ZoneId = ZoneId.of("Europe/Paris")
+private val HHMM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
-@Composable
-fun HomeBannerView(banner: HomeBanner, modifier: Modifier = Modifier) {
-    val (level, text) = when (banner) {
-        HomeBanner.AllOnline -> Thresholds.Level.Good to stringResource(R.string.all_online)
-        is HomeBanner.Problems ->
-            Thresholds.Level.Bad to pluralStringResource(R.plurals.components_offline, banner.count, banner.count)
-        HomeBanner.Stale -> Thresholds.Level.Unknown to stringResource(R.string.data_stale)
-        HomeBanner.Unreachable -> Thresholds.Level.Bad to stringResource(R.string.agent_unreachable)
-        HomeBanner.Empty -> return
+/**
+ * Global banner (spec "Écran Accueil"). Agent unreachable wins whatever the VPN state (B7);
+ * data whose newest check is older than 5 min is "Unknown" (B6). [statuses] is the last known /status.
+ */
+fun homeBanner(statuses: StatusResponse?, vpn: Boolean, agentReachable: Boolean, now: Instant): HomeBannerModel {
+    if (!agentReachable) {
+        val detail = if (vpn) "Le PC ou l'agent est peut-être arrêté" else "Le VPN est coupé ou l'agent est arrêté"
+        return HomeBannerModel(StatusLevel.Error, "Impossible de joindre l'agent", detail)
     }
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = level.containerColor()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, style = MaterialTheme.typography.titleMedium, color = onContainerColor())
-        }
+    val comps = statuses?.components.orEmpty()
+    val newest = newestCheckedAt(comps)
+    if (statuses == null || comps.isEmpty() || newest == null || isStale(newest, now)) {
+        return HomeBannerModel(StatusLevel.Unknown, "Données périmées", "Dernier contrôle trop ancien")
+    }
+    val at = (parseInstantOrNull(statuses.generatedAt) ?: newest).atZone(PARIS).format(HHMM)
+    val n = comps.size
+    val detail = "$n composant${if (n > 1) "s" else ""} · mis à jour à $at"
+    val down = comps.count { !it.ok }
+    return when (down) {
+        0 -> HomeBannerModel(StatusLevel.Ok, "Tout est en ligne", detail)
+        1 -> HomeBannerModel(StatusLevel.Error, "1 composant indisponible", detail)
+        else -> HomeBannerModel(StatusLevel.Error, "$down composants indisponibles", detail)
     }
 }
