@@ -44,3 +44,18 @@ fun ongoingText(durationS: Long): String = "En cours · ${formatDuration(duratio
 fun outageDuration(durationS: Long, endReason: String?, ongoing: Boolean): String =
     if (ongoing) ongoingText(durationS)
     else listOfNotNull(formatDuration(durationS), endReasonText(endReason)).joinToString(" · ")
+
+/** V3.4 (VAO-9, rule R3): an attribute name takes the width it needs, up to this share of the row. */
+const val ATTRIBUTE_LABEL_MAX_FRACTION = 0.5f
+
+/** Layout of one row of the "Attributs" card: name beside its value, or name on its own line and value below. */
+enum class AttributeLayout { SideBySide, Stacked }
+
+/**
+ * [labelWidth]: width of the name measured on one line; [rowWidth]: width of the row (same unit, pixels). The name
+ * stays beside its value while it fits in [ATTRIBUTE_LABEL_MAX_FRACTION] of the row; wider, it gets its own line so
+ * that it is never cut in the middle of a word (rule R1).
+ */
+fun attributeLayout(labelWidth: Int, rowWidth: Int): AttributeLayout =
+    if (rowWidth > 0 && labelWidth <= rowWidth * ATTRIBUTE_LABEL_MAX_FRACTION) AttributeLayout.SideBySide
+    else AttributeLayout.Stacked

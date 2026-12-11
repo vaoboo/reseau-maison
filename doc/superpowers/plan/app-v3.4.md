@@ -241,9 +241,9 @@ Branche `vaoboo/vao-9-detail-carte-attributs-nom-dattribut-coupe-au`, partie de 
 **Durée estimée :** 25 min
 **Fichiers :** `ui/EntityDetailLabels.kt`, `ui/EntityDetailLabelsTest.kt`.
 **Interfaces :** `const val ATTRIBUTE_LABEL_MAX_FRACTION = 0.5f` ; `enum class AttributeLayout { SideBySide, Stacked }` ; `fun attributeLayout(labelWidth: Int, rowWidth: Int): AttributeLayout` (largeurs en pixels, nom mesuré sur une ligne).
-- [ ] Test d'abord : nom plus étroit que 50 % de la ligne → côte à côte ; exactement 50 % → côte à côte ; plus large → deux étages ; ligne de largeur nulle ou négative → deux étages ; nom vide → côte à côte.
-- [ ] Implémenter.
-- [ ] Tests et build ; commit.
+- [x] Test d'abord : nom plus étroit que 50 % de la ligne → côte à côte ; exactement 50 % → côte à côte ; plus large → deux étages ; ligne de largeur nulle ou négative → deux étages ; nom vide → côte à côte.
+- [x] Implémenter.
+- [x] Tests et build ; commit.
 
 ### VAO-9-3 : lignes d'attributs
 **Durée estimée :** 35 min

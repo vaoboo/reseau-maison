@@ -44,4 +44,34 @@ class EntityDetailLabelsTest {
         assertEquals("Zone (zone)", typeLabel("zone"))
         assertEquals("custom_domain", typeLabel("custom_domain"))
     }
+
+    // V3.4 (VAO-9): the attribute name takes its width up to half the row, otherwise it gets its own line.
+    @Test
+    fun attribute_name_narrower_than_half_the_row_stays_beside_its_value() {
+        assertEquals(AttributeLayout.SideBySide, attributeLayout(labelWidth = 200, rowWidth = 600))
+        assertEquals(AttributeLayout.SideBySide, attributeLayout(labelWidth = 0, rowWidth = 600))
+    }
+
+    @Test
+    fun attribute_name_of_exactly_half_the_row_stays_beside_its_value() {
+        assertEquals(AttributeLayout.SideBySide, attributeLayout(labelWidth = 300, rowWidth = 600))
+        assertEquals(AttributeLayout.SideBySide, attributeLayout(labelWidth = 300, rowWidth = 601))
+    }
+
+    @Test
+    fun attribute_name_wider_than_half_the_row_goes_on_its_own_line() {
+        assertEquals(AttributeLayout.Stacked, attributeLayout(labelWidth = 301, rowWidth = 600))
+        assertEquals(AttributeLayout.Stacked, attributeLayout(labelWidth = 900, rowWidth = 600))
+    }
+
+    @Test
+    fun attribute_row_without_width_stacks() {
+        assertEquals(AttributeLayout.Stacked, attributeLayout(labelWidth = 10, rowWidth = 0))
+        assertEquals(AttributeLayout.Stacked, attributeLayout(labelWidth = 10, rowWidth = -5))
+    }
+
+    @Test
+    fun attribute_label_cap_is_half_the_row() {
+        assertEquals(0.5f, ATTRIBUTE_LABEL_MAX_FRACTION)
+    }
 }
