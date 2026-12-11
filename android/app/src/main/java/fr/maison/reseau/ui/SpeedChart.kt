@@ -20,25 +20,36 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val PLOT_TOP = 24.dp
-private val PLOT_BOTTOM = 88.dp
+/** Space between the bottom of the plot and the bottom of the chart (88 dp for the 96 dp chart of the phone). */
+private val PLOT_BOTTOM_MARGIN = 8.dp
 
 /**
  * Area + line chart of one value per day (null: no measure, a gap in the line), axis from 0 to [top];
  * [axisLabel] sits above the top gridline and the three [dates] (start, middle, end) under the plot.
+ * [height]: 96 dp on the phone, taller on the tablet in landscape (V3.3).
  */
 @Composable
-fun SpeedChart(values: List<Double?>, top: Double, axisLabel: String, dates: List<String>, description: String, modifier: Modifier = Modifier) {
+fun SpeedChart(
+    values: List<Double?>,
+    top: Double,
+    axisLabel: String,
+    dates: List<String>,
+    description: String,
+    modifier: Modifier = Modifier,
+    height: Dp = 96.dp,
+) {
     val c = LocalAppColors.current
     val small = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, color = c.onSurfaceVariant)
     Column(modifier) {
-        Box(Modifier.fillMaxWidth().height(96.dp)) {
-            Canvas(Modifier.fillMaxWidth().height(96.dp).semantics { this.contentDescription = description }) {
+        Box(Modifier.fillMaxWidth().height(height)) {
+            Canvas(Modifier.fillMaxWidth().height(height).semantics { this.contentDescription = description }) {
                 val topPx = PLOT_TOP.toPx()
-                val bottomPx = PLOT_BOTTOM.toPx()
+                val bottomPx = (height - PLOT_BOTTOM_MARGIN).toPx()
                 val grid = 1.dp.toPx()
                 listOf(topPx, (topPx + bottomPx) / 2f, bottomPx).forEach {
                     drawLine(c.outlineCard, Offset(0f, it), Offset(size.width, it), grid)

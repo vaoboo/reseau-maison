@@ -61,7 +61,7 @@
 **Durée estimée :** 15 à 25 min
 **Fichiers :** `ui/StatsScreen.kt`, `ui/SpeedChart.kt`, spec.
 **Interfaces :** `SpeedChart(..., height: Dp = 96.dp)` (le bas du tracé suit la hauteur).
-- [ ] Expanded : sélecteur sur toute la largeur ; dessous, « Trafic descendant » à gauche, « Disponibilité, jour par jour » et « À surveiller » à droite ; graphique et message « trop peu de jours » de 160 dp. Compact et Medium inchangés (96 dp, une colonne). Tests et build ; commit.
+- [x] Expanded : sélecteur sur toute la largeur ; dessous, « Trafic descendant » à gauche, « Disponibilité, jour par jour » et « À surveiller » à droite ; graphique et message « trop peu de jours » de 160 dp. Compact et Medium inchangés (96 dp, une colonne). Tests et build ; commit.
 
 ### V3.3-5 : Entités et Détail côte à côte
 **Durée estimée :** 30 à 45 min
