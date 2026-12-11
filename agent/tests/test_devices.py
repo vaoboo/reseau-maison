@@ -458,3 +458,28 @@ async def test_aclose_cancels_the_read_in_progress():
     await cache.aclose()
     assert fetch.cancelled
     await cache.aclose()  # sans lecture en cours : rien à faire
+
+
+# --- VAO-12-5 : modèle Jinja allégé (chaque ligne écrite directement) -----------------------------
+
+
+def test_template_writes_each_row_without_copying_a_list():
+    assert "namespace" not in DEVICES_TEMPLATE and "ns.rows" not in DEVICES_TEMPLATE
+    assert DEVICES_TEMPLATE.startswith("[") and DEVICES_TEMPLATE.endswith("]")
+    assert "| to_json }}" in DEVICES_TEMPLATE
+    assert "',' if not loop.last else ''" in DEVICES_TEMPLATE
+    assert "device_attr(d, 'name_by_user') if d else none" in DEVICES_TEMPLATE
+    assert "device_attr(d, 'name') if d else none" in DEVICES_TEMPLATE
+
+
+def test_parse_devices_reads_rows_written_one_by_one():
+    rows = [["switch.prise", "dev2", "Prise du bureau", "P110"], ["sun.sun", None, None, None],
+            ["light.salon", "dev3", None, "Lampe \"salon\" é"]]
+    # forme rendue par le nouveau modèle : « [ » + chaque ligne en JSON séparée par « , » + « ] »
+    text = "[" + ",".join(json.dumps(r, ensure_ascii=False) for r in rows) + "]"
+    assert parse_devices(text) == parse_devices(json.dumps(rows)) == {
+        "switch.prise": ("dev2", "Prise du bureau"),
+        "sun.sun": (None, None),
+        "light.salon": ("dev3", "Lampe \"salon\" é"),
+    }
+    assert parse_devices("[]") == {}

@@ -56,9 +56,9 @@
 
 ### VAO-12-5 : modèle Jinja allégé
 
-- [ ] Tests (rouges d'abord) : le modèle n'utilise plus `namespace` ni `ns.rows + [...]`, écrit chaque ligne par `to_json` entre `[` et `]`, avec une virgule sauf après la dernière ; `parse_devices` lit une réponse de cette forme comme avant ; `test_template_reads_device_id_and_both_names` reste vert.
-- [ ] `DEVICES_TEMPLATE` réécrit (même réponse : liste JSON de `[entity_id, device_id, name_by_user, name]`).
-- [ ] `pytest` vert, commit « VAO-12 : VAO-12-5 … ». Gain à mesurer par le support au redéploiement (pytest ne rend pas le modèle).
+- [x] Tests (rouges d'abord) : le modèle n'utilise plus `namespace` ni `ns.rows + [...]`, écrit chaque ligne par `to_json` entre `[` et `]`, avec une virgule sauf après la dernière ; `parse_devices` lit une réponse de cette forme comme avant ; `test_template_reads_device_id_and_both_names` reste vert.
+- [x] `DEVICES_TEMPLATE` réécrit (même réponse : liste JSON de `[entity_id, device_id, name_by_user, name]`).
+- [x] `pytest` vert, commit « VAO-12 : VAO-12-5 … ». Gain à mesurer par le support au redéploiement (pytest ne rend pas le modèle).
 
 ### VAO-12-6 : documentation
 

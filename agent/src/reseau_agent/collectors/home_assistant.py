@@ -32,15 +32,17 @@ class HaUnreachable(Exception):
 
 # VAO-11 : un seul rendu pour toutes les entités. Chaque ligne : [entity_id, device_id, name_by_user, name].
 # Les noms passent par to_json : guillemets et accents restent protégés.
+# VAO-12 : chaque ligne est écrite directement (plus de liste recopiée à chaque entité), même réponse.
 DEVICES_TEMPLATE = (
-    "{%- set ns = namespace(rows=[]) -%}"
+    "["
     "{%- for s in states -%}"
     "{%- set d = device_id(s.entity_id) -%}"
-    "{%- set ns.rows = ns.rows + [[s.entity_id, d,"
+    "{{ [s.entity_id, d,"
     " device_attr(d, 'name_by_user') if d else none,"
-    " device_attr(d, 'name') if d else none]] -%}"
+    " device_attr(d, 'name') if d else none] | to_json }}"
+    "{{ ',' if not loop.last else '' }}"
     "{%- endfor -%}"
-    "{{ ns.rows | to_json }}"
+    "]"
 )
 
 DEVICES_TIMEOUT_SECONDS = 5.0  # délai par défaut d'un appel
