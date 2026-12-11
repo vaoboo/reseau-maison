@@ -243,15 +243,17 @@ private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit, 
     val c = LocalAppColors.current
     val down = isUnavailable(r)
     val off = !down && isGreyOff(r.entity)
-    val state = rowStateText(r, now) { formatDuration(it) }
+    val lines = entityRowText(hint, rowStateText(r, now) { formatDuration(it) })
     ListRow(
         title = displayName(r.entity),
         // V3.3: the entity shown in the detail pane (tablet in landscape) is highlighted and announced selected.
         modifier = if (selected) Modifier.background(c.primaryContainer).semantics { this.selected = true } else Modifier,
         height = 64.dp,
-        // V3.2-22 (G15): two entities with the same name are told apart by the end of their entity_id.
-        subtitle = if (hint != null) "$hint · $state" else state,
-        subtitleMaxLines = if (hint != null) 2 else 1,
+        // V3.2-22 (G15): two entities with the same name are told apart by the end of their entity_id; V3.4
+        // (VAO-8): on its own line, cut in the middle, and the state on two lines at most (the duration stays whole).
+        idLine = lines.idLine,
+        subtitle = lines.state,
+        subtitleMaxLines = lines.stateMaxLines,
         subtitleColor = if (down) c.onErrorContainer else c.onSurfaceVariant,
         leading = {
             when {

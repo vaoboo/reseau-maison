@@ -97,9 +97,9 @@ Branche `vaoboo/vao-8-entites-tablette-duree-dindisponibilite`, partie de la bra
 **Durée estimée :** 20 min
 **Fichiers :** nouveau `ui/EntityRowText.kt`, nouveau test `ui/EntityRowTextTest.kt`, `ui/EntitiesScreen.kt`.
 **Interface :** `data class EntityRowText(val idLine: String?, val state: String, val stateMaxLines: Int)`, `fun entityRowText(hint: String?, state: String): EntityRowText`, `const val ENTITY_STATE_MAX_LINES = 2`.
-- [ ] Test d'abord : sans homonyme, pas de ligne d'identifiant ; avec homonyme, l'identifiant est seul sur sa ligne et l'état ne le contient pas ; l'état tient sur 2 lignes au plus (R2 : la durée n'est plus coupée à 1,3).
-- [ ] `EntityRowItem` passe `idLine`, `subtitle` et `subtitleMaxLines` depuis `entityRowText`. Ligne d'au moins 64 dp, qui grandit si besoin. Couleurs inchangées (`onErrorContainer` pour une entité indisponible, sinon `onSurfaceVariant`).
-- [ ] Tests et build ; commit.
+- [x] Test d'abord : sans homonyme, pas de ligne d'identifiant ; avec homonyme, l'identifiant est seul sur sa ligne et l'état ne le contient pas ; l'état tient sur 2 lignes au plus (R2 : la durée n'est plus coupée à 1,3).
+- [x] `EntityRowItem` passe `idLine`, `subtitle` et `subtitleMaxLines` depuis `entityRowText`. Ligne d'au moins 64 dp, qui grandit si besoin. Couleurs inchangées (`onErrorContainer` pour une entité indisponible, sinon `onSurfaceVariant`).
+- [x] Tests et build ; commit.
 
 ### VAO-8-4 : liste à 420 dp en Expanded
 **Durée estimée :** 10 min
