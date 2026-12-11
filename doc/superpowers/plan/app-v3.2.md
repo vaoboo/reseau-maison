@@ -218,9 +218,9 @@ Actions sur les appareils, test de débit actif, durée depuis le dernier redém
 ### V3.2-20 : navigation et clavier (G8, G12)
 **Durée estimée :** 10 à 15 min
 **Fichiers :** `ui/MainNav.kt`, `ui/StatsScreen.kt`, `ui/EntitiesScreen.kt`, spec.
-- [ ] G8 : au retour du Détail ouvert depuis Statistiques, la position de défilement de Statistiques est conservée.
-- [ ] G12 : « Effacer la recherche » ferme le clavier et retire le focus du champ.
-- [ ] Build ; commit `feat(app): V3.2-20 position de Statistiques et clavier`.
+- [x] G8 : au retour du Détail ouvert depuis Statistiques, la position de défilement de Statistiques est conservée.
+- [x] G12 : « Effacer la recherche » ferme le clavier et retire le focus du champ.
+- [x] Build ; commit `feat(app): V3.2-20 position de Statistiques et clavier`.
 
 ### V3.2-21 : agent, coupures après un redémarrage et cohérence des chiffres (G9, G10, G11)
 **Durée estimée :** 25 à 40 min

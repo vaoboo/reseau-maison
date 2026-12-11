@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -92,9 +93,14 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
     var entitiesOpening by rememberSaveable { mutableIntStateOf(0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailOpening by rememberSaveable { mutableIntStateOf(0) }
+    // V3.2-20 (G8): the Statistics scroll position lives here so that it survives a Detail round trip;
+    // it starts at the top again when Statistics is opened from another screen (new key).
+    var statsOpening by rememberSaveable { mutableIntStateOf(0) }
+    val statsScroll = rememberSaveable(statsOpening, saver = ScrollState.Saver) { ScrollState(0) }
     val configured = url.isNotBlank() && token.isNotBlank()
 
     fun go(target: Screen, filter: EntityFilter = EntityFilter.All) {
+        if (target == Screen.Stats && screen != Screen.Stats) statsOpening++
         if (target == Screen.Entities && screen != Screen.Entities && screen != Screen.Detail) {
             filterOnOpening = filter
             entitiesOpening++
@@ -180,6 +186,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                         onOpenEntity = { openDetail(it, Screen.Stats) },
                         offer = offer,
                         onSeeAllUnavailable = { go(Screen.Entities, EntityFilter.Unavailable) },
+                        scrollState = statsScroll,
                     )
                 }
                 Screen.Entities, Screen.Detail -> {

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -66,6 +67,7 @@ fun StatsScreen(
     onOpenEntity: (String) -> Unit = {},
     onSeeAllUnavailable: () -> Unit = {},
     offer: FreeboxOffer = FreeboxOffer.None,
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     val c = LocalAppColors.current
     val scope = rememberCoroutineScope()
@@ -77,7 +79,7 @@ fun StatsScreen(
             onRefresh = { scope.launch { refreshing = true; onRefresh().join(); refreshing = false } },
             modifier = Modifier.fillMaxSize(),
         ) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 0.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = 16.dp, vertical = 0.dp)) {
                 SegmentedSelector(
                     Thresholds.PERIODS.map { stringResource(R.string.stats_period_days, it) },
                     Thresholds.PERIODS.indexOf(selectedPeriod),

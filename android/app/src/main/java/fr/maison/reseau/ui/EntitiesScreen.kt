@@ -21,6 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -194,6 +196,8 @@ private fun DataContent(
 @Composable
 private fun SearchField(query: String, hint: String, onChange: (String) -> Unit) {
     val c = LocalAppColors.current
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     Row(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(56.dp)
             .clip(RoundedCornerShape(28.dp)).background(c.neutralChip)
@@ -218,7 +222,8 @@ private fun SearchField(query: String, hint: String, onChange: (String) -> Unit)
             },
         )
         if (query.isNotEmpty()) {
-            IconButton(onClick = { onChange("") }, modifier = Modifier.size(48.dp)) {
+            // V3.2-20 (G12): clearing also closes the keyboard and leaves the field.
+            IconButton(onClick = { onChange(""); keyboard?.hide(); focusManager.clearFocus() }, modifier = Modifier.size(48.dp)) {
                 Icon(AppIcons.Close, stringResource(R.string.entities_search_clear), tint = c.onSurfaceVariant)
             }
         }
