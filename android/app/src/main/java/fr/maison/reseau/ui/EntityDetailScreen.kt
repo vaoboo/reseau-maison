@@ -162,7 +162,7 @@ private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate, zone: ZoneId)
                     style = style(14, 20, color = c.onSurfaceVariant),
                 )
             }
-            coverageNote(st.observedPct, PERIOD_DAYS)?.let {
+            coverageNote(st.observedPct, PERIOD_DAYS, ChartGeometry.measuredDays(st.daily, PERIOD_DAYS, end))?.let {
                 Text(it, style = style(12, 16, color = c.onSurfaceVariant))
             }
             var sheet by rememberSaveable { mutableStateOf(false) }

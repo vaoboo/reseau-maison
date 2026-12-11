@@ -74,4 +74,23 @@ class ChartGeometryTest {
         val daily = listOf(DayPoint("2026-12-09", 100.0), DayPoint("2026-12-10", 98.0))
         assertEquals(setOf(3), ChartGeometry.downDays(daily, 4, java.time.LocalDate.of(2026, 12, 10)))
     }
+
+    @Test
+    fun measuredDays_counts_the_days_of_the_strip_with_a_measure() {
+        // V3.2-18 (G4): the days the strip shows as measured, partial days included.
+        val end = java.time.LocalDate.of(2026, 12, 10)
+        val daily = listOf(DayPoint("2026-12-09", 0.0), DayPoint("2026-12-10", 40.0), DayPoint("2026-12-08", null))
+        assertEquals(2, ChartGeometry.measuredDays(daily, 60, end))
+        assertEquals(0, ChartGeometry.measuredDays(emptyList(), 7, end))
+        // A day outside the period does not count.
+        assertEquals(1, ChartGeometry.measuredDays(daily + DayPoint("2026-10-01", 100.0), 1, end))
+    }
+
+    @Test
+    fun speedChartMinDays_is_7_or_half_a_short_period() {
+        // V3.2-18 (G3): under this many measured days the curve is replaced by a message.
+        assertEquals(7, ChartGeometry.speedChartMinDays(60))
+        assertEquals(7, ChartGeometry.speedChartMinDays(30))
+        assertEquals(4, ChartGeometry.speedChartMinDays(7))
+    }
 }

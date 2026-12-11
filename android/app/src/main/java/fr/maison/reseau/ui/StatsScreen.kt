@@ -172,12 +172,18 @@ private fun StatsContent(
         return
     }
     val end = ChartGeometry.parisDate(data.components.generatedAt) ?: LocalDate.now()
-    SpeedCard(data.box, data.period, end, coverageNote(data.components.observedPct, data.period), offer)
+    // V3.2-18: the coverage counts the measured bars of the strips (the best-measured component), and with a
+    // partial coverage each downtime is reported over that component's measured days.
+    val measured = data.components.components.associate { it.id to ChartGeometry.measuredDays(it.daily, data.period, end) }
+    val partial = coverageNote(data.components.observedPct, data.period) != null
+    SpeedCard(data.box, data.period, end, coverageNote(data.components.observedPct, data.period, measured.values.maxOrNull()), offer)
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CardTitle(stringResource(R.string.stats_availability_title))
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                data.components.components.forEach { ComponentStrip(it, data.period, end) }
+                data.components.components.forEach {
+                    ComponentStrip(it, data.period, end, if (partial) measured.getValue(it.id) else data.period)
+                }
             }
             DayStripLegend()
         }
@@ -247,13 +253,27 @@ private fun SpeedCard(box: BoxStats, days: Int, end: LocalDate, coverage: String
             coverage?.let {
                 Text(it, Modifier.fillMaxWidth(), style = style(12, 16, color = c.onSurfaceVariant), textAlign = TextAlign.End)
             }
-            SpeedChart(
-                values,
-                top,
-                formatMbps(top),
-                ChartGeometry.axisDates(end, days).map(::formatShortDate),
-                stringResource(R.string.stats_chart_description, days),
-            )
+            // V3.2-18 (G3): with too few measured days the curve would be a stub against the right edge,
+            // so a message takes its place (the three figures stay).
+            val measuredSpeedDays = values.count { it != null }
+            val minDays = ChartGeometry.speedChartMinDays(days)
+            if (measuredSpeedDays >= minDays) {
+                SpeedChart(
+                    values,
+                    top,
+                    formatMbps(top),
+                    ChartGeometry.axisDates(end, days).map(::formatShortDate),
+                    stringResource(R.string.stats_chart_description, days),
+                )
+            } else {
+                Box(Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(12.dp)).background(c.neutralChip).padding(16.dp), Alignment.Center) {
+                    Text(
+                        stringResource(R.string.stats_chart_too_few, minDays, measuredSpeedDays),
+                        style = style(14, 20, color = c.onSurfaceVariant),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Figure(stringResource(R.string.stats_average), formatMbps(summary?.avg), Modifier.weight(1f))
                 Figure(stringResource(R.string.stats_minimum), formatMbps(summary?.min), Modifier.weight(1f))
@@ -282,7 +302,7 @@ private fun Figure(label: String, value: String, modifier: Modifier) {
 }
 
 @Composable
-private fun ComponentStrip(comp: ComponentStats, days: Int, end: LocalDate) {
+private fun ComponentStrip(comp: ComponentStats, days: Int, end: LocalDate, measuredDays: Int) {
     val c = LocalAppColors.current
     val name = when (comp.id) {
         "freebox" -> stringResource(R.string.component_freebox)
@@ -300,7 +320,7 @@ private fun ComponentStrip(comp: ComponentStats, days: Int, end: LocalDate) {
             Text(name, style = style(14, 20, color = c.onSurface))
             Column(horizontalAlignment = Alignment.End) {
                 Text(formatPct(comp.availabilityPct), style = style(14, 20, FontWeight.Medium, pctColor(comp.availabilityPct)))
-                Text(downtimeNote(comp.totalDowntimeS, days), style = style(12, 16, color = c.onSurfaceVariant))
+                Text(downtimeNote(comp.totalDowntimeS, days, measuredDays), style = style(12, 16, color = c.onSurfaceVariant))
             }
         }
         DayStrip(

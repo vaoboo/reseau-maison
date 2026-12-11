@@ -204,9 +204,9 @@ Actions sur les appareils, test de débit actif, durée depuis le dernier redém
 ### V3.2-18 : couverture dans Statistiques et Détail (G3, G4, G5)
 **Durée estimée :** 15 à 25 min
 **Fichiers :** `ui/Format.kt`, `FormatTest.kt`, `ui/StatsScreen.kt`, `ui/EntityDetailScreen.kt`, spec.
-- [ ] Tests d'abord : la note de couverture compte les jours réellement mesurés de la bande (G4) ; quand la couverture est partielle, l'arrêt est rapporté aux jours mesurés, « ≈ 13 h 15 d'arrêt sur 2 j mesurés » (G5).
-- [ ] G3 : quand moins de 7 jours sont mesurés, la courbe se limite aux jours mesurés ou laisse place à un message ; solution retenue notée dans la spec.
-- [ ] Tests et build ; commit `feat(app): V3.2-18 couverture comptée sur les jours mesurés`.
+- [x] Tests d'abord : la note de couverture compte les jours réellement mesurés de la bande (G4) ; quand la couverture est partielle, l'arrêt est rapporté aux jours mesurés, « ≈ 13 h 15 d'arrêt sur 2 j mesurés » (G5).
+- [x] G3 : quand moins de 7 jours sont mesurés, la courbe se limite aux jours mesurés ou laisse place à un message ; solution retenue notée dans la spec (un message, seuil `speedChartMinDays` : 7, ou la moitié d'une période plus courte).
+- [x] Tests et build ; commit `feat(app): V3.2-18 couverture comptée sur les jours mesurés`.
 
 ### V3.2-19 : légende et textes tronqués (G6, G7)
 **Durée estimée :** 10 à 15 min

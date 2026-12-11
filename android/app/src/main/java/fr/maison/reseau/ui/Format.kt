@@ -52,10 +52,14 @@ fun lineRateRange(min: Double?, max: Double?): String? {
     }
 }
 
-/** Partial history note: "mesuré sur 2 j sur 60" when under 95 % of the window was observed (at least 1 day); else null. */
-fun coverageNote(observedPct: Double?, days: Int): String? {
+/**
+ * Partial history note: "mesuré sur 2 j sur 60" when under 95 % of the window was observed; else null.
+ * The day count is [measuredDays] (the measured bars of the strip, V3.2-18) when given, otherwise
+ * [observedPct] rounded to days; at least 1.
+ */
+fun coverageNote(observedPct: Double?, days: Int, measuredDays: Int? = null): String? {
     if (observedPct == null || observedPct >= 95.0) return null
-    val observed = Math.round(observedPct * days / 100.0).coerceAtLeast(1)
+    val observed = (measuredDays?.toLong() ?: Math.round(observedPct * days / 100.0)).coerceIn(1, days.toLong())
     return "mesuré sur $observed j sur $days"
 }
 
@@ -81,9 +85,15 @@ fun outageNote(count: Int, longestSeconds: Long): String = when (count) {
     else -> "$count coupures · la plus longue : ${formatDuration(longestSeconds)}"
 }
 
-/** "≈ 1 h 26 d'arrêt sur 30 jours" (rounded up to the minute), "Aucun arrêt sur 7 jours". */
-fun downtimeNote(totalDowntimeS: Long, days: Int): String {
-    if (totalDowntimeS <= 0) return "Aucun arrêt sur $days jours"
+/**
+ * "≈ 1 h 26 d'arrêt sur 30 jours" (rounded up to the minute), "Aucun arrêt sur 7 jours". With a partial coverage
+ * the caller passes the [measuredDays] (from 1 to days - 1): "≈ 13 h 15 d'arrêt sur 2 j mesurés" (V3.2-18).
+ */
+fun downtimeNote(totalDowntimeS: Long, days: Int, measuredDays: Int = days): String {
+    val over = if (measuredDays in 1 until days) {
+        "$measuredDays j ${if (measuredDays == 1) "mesuré" else "mesurés"}"
+    } else "$days jours"
+    if (totalDowntimeS <= 0) return "Aucun arrêt sur $over"
     val rounded = (totalDowntimeS + 59) / 60 * 60
-    return "≈ ${formatDuration(rounded)} d'arrêt sur $days jours"
+    return "≈ ${formatDuration(rounded)} d'arrêt sur $over"
 }

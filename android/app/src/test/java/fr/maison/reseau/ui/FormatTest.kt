@@ -47,6 +47,26 @@ class FormatTest {
     }
 
     @Test
+    fun coverageNote_counts_the_measured_days_of_the_strip() {
+        // V3.2-18 (G4): 1,9 % of 60 days rounds to 1, but the strip shows 2 measured days.
+        assertEquals("mesuré sur 2 j sur 60", coverageNote(1.9, 60, measuredDays = 2))
+        assertEquals("mesuré sur 1 j sur 60", coverageNote(0.5, 60, measuredDays = 0))
+        assertEquals(null, coverageNote(96.0, 60, measuredDays = 58))
+        assertEquals(null, coverageNote(null, 60, measuredDays = 2))
+    }
+
+    @Test
+    fun downtimeNote_on_the_measured_days_when_coverage_is_partial() {
+        // V3.2-18 (G5): downtime over the measured days, not over the whole period.
+        assertEquals("≈ 13 h 15 d'arrêt sur 2 j mesurés", downtimeNote(47_700, 60, measuredDays = 2))
+        assertEquals("≈ 5 min d'arrêt sur 1 j mesuré", downtimeNote(300, 60, measuredDays = 1))
+        assertEquals("Aucun arrêt sur 2 j mesurés", downtimeNote(0, 30, measuredDays = 2))
+        assertEquals("≈ 1 min d'arrêt sur 60 jours", downtimeNote(40, 60, measuredDays = 60))
+        // No measured day at all: the period is kept.
+        assertEquals("Aucun arrêt sur 7 jours", downtimeNote(0, 7, measuredDays = 0))
+    }
+
+    @Test
     fun line_rate_ranges() {
         assertEquals("1\u00A0Gb/s (stable)", lineRateRange(1000.0, 1000.0))
         assertEquals("940\u00A0Mb/s à 1\u00A0Gb/s", lineRateRange(940.0, 1000.0))
