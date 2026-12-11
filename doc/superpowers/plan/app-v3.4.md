@@ -8,7 +8,7 @@
 
 **Technique :** Kotlin, Jetpack Compose, Material 3 déjà présents (BOM 2026.06.01). Aucune nouvelle dépendance. JUnit 4.
 
-**Spec :** `doc/superpowers/specs/app-v3-design.md`, section « Changements de la V3.4 ». **Modèles de données :** aucun modèle de données ne change pour VAO-7 ni pour VAO-8 (ni l'agent, ni son API, ni la base SQLite) ; `doc/superpowers/specs/statistiques-modele-de-donnees.md` reste valable tel quel. Les tickets suivants indiqueront s'ils en changent un.
+**Spec :** `doc/superpowers/specs/app-v3-design.md`, section « Changements de la V3.4 ». **Modèles de données :** aucun modèle de données ne change pour VAO-7, VAO-8 ni VAO-10 (ni l'agent, ni son API, ni la base SQLite) ; `doc/superpowers/specs/statistiques-modele-de-donnees.md` reste valable tel quel. Les tickets suivants indiqueront s'ils en changent un.
 
 ## Contraintes globales
 
@@ -35,9 +35,13 @@
 | VAO-8 | VAO-8-3 | `EntityRowItem` : identifiant sur sa ligne, état sur 2 lignes au plus (`entityRowText`, test d'abord) | 20 min |
 | VAO-8 | VAO-8-4 | `LIST_PANE_WIDTH_DP` à 420, test associé | 10 min |
 | VAO-8 | VAO-8-5 | Vérification tablette (paysage et portrait, clair et sombre) et S25 (testeur) | 30 min |
-| VAO-10 | | Voir l'analyse BA du ticket (à détailler au démarrage) | selon l'analyse |
+| VAO-10 | VAO-10-1 | Section VAO-10 du plan, spec (§tablette, §V3.4) | 10 min |
+| VAO-10 | VAO-10-2 | Encres de la ligne d'entité (`entityRowInks`, test d'abord, contraste des jetons) | 20 min |
+| VAO-10 | VAO-10-3 | `IconBadge` : liseré `surface` de 2 dp facultatif ; `ListRow` : couleur du titre facultative ; aperçu | 15 min |
+| VAO-10 | VAO-10-4 | `EntityRowItem` : ligne choisie en `onPrimaryContainer`, pastille à liseré ; aperçus clair et sombre | 20 min |
+| VAO-10 | VAO-10-5 | Vérification tablette (paysage, clair et sombre, contraste mesuré) et S25 (testeur) | 25 min |
 | VAO-9 | | Voir l'analyse BA du ticket (à détailler au démarrage) | selon l'analyse |
-| **Total** | | VAO-7 (1 h 20) et VAO-8 (1 h 55) ; les autres tickets s'ajoutent à leur démarrage | **3 h 15** |
+| **Total** | | VAO-7 (1 h 20), VAO-8 (1 h 55) et VAO-10 (1 h 30) ; les autres tickets s'ajoutent à leur démarrage | **4 h 45** |
 
 ## VAO-7 : « Statistiques » coupé au milieu du mot dans le rail
 
@@ -114,9 +118,45 @@ Branche `vaoboo/vao-8-entites-tablette-duree-dindisponibilite`, partie de la bra
 - [ ] Tablette en portrait : liste centrée lisible, rien de coupé au milieu d'un mot.
 - [ ] S25 (police 1,0) : liste identique à la V3.3, sauf les lignes d'homonymes (identifiant sur sa propre ligne au-dessus de l'état). Lignes d'au moins 64 dp, contraste inchangé.
 
-## VAO-10
+## VAO-10 : Entités (tablette, thème sombre), ligne choisie peu lisible
 
-À détailler au démarrage du ticket, d'après le commentaire « [BA] Analyse » de VAO-10.
+Branche `vaoboo/vao-10-entites-tablette-theme-sombre-pourcentage-et`, partie de la branche de VAO-8 (pour garder ce plan, la version 3.4 et la ligne d'entité de VAO-8). Solution retenue par le BA : piste 1 de la revue, **sans nouveau jeton de thème**. Cause : dans `ui/EntitiesScreen.kt`, `EntityRowItem` pose le fond `primaryContainer` sur la ligne choisie sans changer la couleur des textes ni de la pastille : en sombre, le pourcentage `error` et la pastille `errorContainer` se lisent mal sur le bleu ; en clair comme en sombre, la pastille d'une entité disponible (fond `primaryContainer`) disparaît dans le fond de la ligne. Aucun modèle de données ne change (ni l'agent, ni son API, ni la base SQLite). Pas de ligne choisie en Compact : le S25 ne change pas.
+
+### VAO-10-1 : plan et spec
+**Durée estimée :** 10 min
+**Fichiers :** ce plan, `doc/superpowers/specs/app-v3-design.md`.
+- [x] Détailler cette section (tâches, durées, total).
+- [x] Spec : §tablette (ligne choisie), §V3.4 (sous-section VAO-10).
+- [x] Tests et build ; commit.
+
+### VAO-10-2 : encres de la ligne d'entité
+**Durée estimée :** 20 min
+**Fichiers :** nouveau `ui/EntityRowInks.kt`, nouveau test `ui/EntityRowInksTest.kt`, `ui/Thresholds.kt`.
+**Interface :** `enum class Ink { OnSurface, OnSurfaceVariant, OnPrimaryContainer, OnErrorContainer, Warning, Error }`, `fun Ink.color(c: AppColors): Color`, `fun pctInk(pct: Double?): Ink`, `data class EntityRowInks(val title: Ink, val state: Ink, val pct: Ink, val period: Ink, val badgeRing: Boolean)`, `fun entityRowInks(selected: Boolean, down: Boolean, pct: Double?): EntityRowInks`.
+- [ ] Test d'abord : ligne non choisie identique à la V3.3 (titre `onSurface`, état `onErrorContainer` si indisponible sinon `onSurfaceVariant`, pourcentage selon les seuils, « 60 jours » `onSurfaceVariant`, pas de liseré) ; ligne choisie : les quatre textes en `onPrimaryContainer` et liseré de pastille ; `onPrimaryContainer` sur `primaryContainer` a un contraste d'au moins 4,5 pour 1 en clair et en sombre.
+- [ ] `pctColor` passe par `pctInk` (mêmes seuils, même rendu).
+- [ ] Tests et build ; commit.
+
+### VAO-10-3 : liseré de pastille et couleur du titre
+**Durée estimée :** 15 min
+**Fichiers :** `ui/Components.kt`.
+**Interfaces :** `IconBadge(..., ring: Boolean = false)` : liseré de 2 dp en `surface` autour du disque (taille totale inchangée) ; `ListRow(..., titleColor: Color = onSurface)`. Valeurs par défaut : Accueil, Statistiques, Réglages, Détail et panneaux ne changent pas.
+- [ ] `IconBadge` et `ListRow` : paramètres facultatifs.
+- [ ] Aperçu de la pastille avec liseré sur fond `primaryContainer`, clair et sombre.
+- [ ] Tests et build ; commit.
+
+### VAO-10-4 : ligne choisie
+**Durée estimée :** 20 min
+**Fichiers :** `ui/EntitiesScreen.kt`.
+- [ ] `EntityRowItem` prend ses couleurs dans `entityRowInks(selected, down, pct)` : titre, état (et identifiant d'homonyme), pourcentage et « 60 jours » ; pastille avec liseré si la ligne est choisie. Les couleurs de pastille ne changent pas (`errorContainer` / `onErrorContainer` si indisponible).
+- [ ] Aperçus clair et sombre, à l'échelle de police 1,3 sur 420 dp (R5) : ligne choisie disponible, ligne choisie indisponible, ligne non choisie.
+- [ ] Tests et build ; commit.
+
+### VAO-10-5 : vérification sur appareils (testeur)
+**Durée estimée :** 25 min
+- [ ] Tablette en paysage, clair et sombre, ligne choisie : chaque texte (nom, état, pourcentage, « 60 jours ») a un contraste d'au moins 4,5 pour 1 avec le fond, mesuré sur la capture.
+- [ ] La ligne choisie reste nettement distincte ; une entité indisponible choisie reste repérable (texte « Indisponible depuis … » et pastille rouge cerclée) ; une entité disponible choisie garde une pastille visible.
+- [ ] Lignes non choisies et S25 : identiques à la V3.4 de VAO-8 (captures comparées).
 
 ## VAO-9
 

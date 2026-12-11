@@ -288,7 +288,7 @@ Le manifeste ne verrouille pas l'orientation (le S25 serait touché) ; pour gard
 | Accueil | Une colonne | Centré, max. 840 dp | Deux colonnes de même largeur, max. 1 200 dp au total, centrées : bannière d'état et les deux cartes à gauche, section « Composants » à droite |
 | Statistiques | Une colonne | Centré, max. 840 dp | Max. 1 200 dp, centré : sélecteur sur toute la largeur ; « Trafic descendant » à gauche ; « Disponibilité, jour par jour » et « À surveiller » à droite ; graphique de 160 dp au lieu de 96 |
 | Entités | Liste plein écran | Centrée, max. 840 dp | Liste à gauche (420 dp depuis la V3.4, 380 dp en V3.3) et détail à droite ; message « Choisis une entité » tant que rien n'est choisi |
-| Détail | Plein écran, par-dessus | Centré, max. 840 dp | Ouvert depuis Entités : panneau de droite, sans flèche « Retour », ligne choisie sur fond `primaryContainer` (annoncée « sélectionnée ») ; ouvert depuis « À surveiller » : plein écran centré à 840 dp, sans rail, comme en V3.2 |
+| Détail | Plein écran, par-dessus | Centré, max. 840 dp | Ouvert depuis Entités : panneau de droite, sans flèche « Retour », ligne choisie sur fond `primaryContainer` (annoncée « sélectionnée » ; depuis la V3.4, VAO-10, ses textes sont en `onPrimaryContainer` et sa pastille porte un liseré `surface` de 2 dp) ; ouvert depuis « À surveiller » : plein écran centré à 840 dp, sans rail, comme en V3.2 |
 | Réglages | Plein écran | Centré, max. 600 dp | Centré, max. 600 dp |
 | Panneaux (jours, Tapo, offre Freebox) | `ModalBottomSheet` | Largeur max. 640 dp | Largeur max. 640 dp |
 
@@ -306,7 +306,7 @@ L'état de navigation reste celui de la V3.2 (`screen`, `settingsFrom`, `detailF
 
 ## Changements de la V3.4 : grandes polices
 
-Version 3.4 (versionCode 7), plan `doc/superpowers/plan/app-v3.4.md`, tickets Linear VAO-7, VAO-6, VAO-8, VAO-10 et VAO-9 (dans cet ordre). Origine commune : au test de la V3.3, la Galaxy Tab S6 Lite a une police système réglée à 1,3, en gras, et plusieurs textes y sont coupés. Le Galaxy S25 (police 1,0) garde le rendu de la V3.3. **Aucun modèle de données ne change pour VAO-7 ni pour VAO-8** : ni l'agent, ni son API, ni la base SQLite ; l'application reste en lecture seule, sans nouvelle dépendance.
+Version 3.4 (versionCode 7), plan `doc/superpowers/plan/app-v3.4.md`, tickets Linear VAO-7, VAO-6, VAO-8, VAO-10 et VAO-9 (dans cet ordre). Origine commune : au test de la V3.3, la Galaxy Tab S6 Lite a une police système réglée à 1,3, en gras, et plusieurs textes y sont coupés. Le Galaxy S25 (police 1,0) garde le rendu de la V3.3. **Aucun modèle de données ne change pour VAO-7, VAO-8 ni VAO-10** : ni l'agent, ni son API, ni la base SQLite ; l'application reste en lecture seule, sans nouvelle dépendance.
 
 ### Grandes polices (règle commune)
 Elle s'applique à tout texte ajouté ou modifié à partir de la V3.4, et à chaque correction de la série.
@@ -331,3 +331,11 @@ Elle s'applique à tout texte ajouté ou modifié à partir de la V3.4, et à ch
 - `ListRow` reçoit un paramètre facultatif `idLine` (nul par défaut) : Accueil, Statistiques, Réglages, Détail et panneaux ne changent pas. Le texte de la ligne vient de la fonction pure `entityRowText` (`ui/EntityRowText.kt`).
 - Les noms longs restent sur une ligne avec points de suspension à la fin (R1) ; le nom complet est dans le détail.
 - Aperçu Compose de la ligne d'entité à l'échelle 1,3, sur 380 dp, en clair et en sombre (R5). La vérification sur la tablette et le S25 est faite par le testeur.
+
+### VAO-10 : ligne choisie de la liste Entités (tablette)
+En Expanded, la ligne de l'entité affichée dans le détail a un fond `primaryContainer`. En V3.3, ses textes et sa pastille gardaient les couleurs d'une ligne ordinaire : en sombre, le pourcentage `error` et la pastille `errorContainer` se lisaient mal sur le bleu, et en clair comme en sombre la pastille d'une entité disponible (fond `primaryContainer`) disparaissait dans le fond de la ligne. Solution sans nouveau jeton de thème :
+- **Textes de la ligne choisie en `onPrimaryContainer`** : nom, identifiant d'homonyme, état, pourcentage et « 60 jours ». C'est la paire Material de ce fond : contraste d'environ 12,6 pour 1 en clair (#041E49 sur #D3E3FD) et 7,0 pour 1 en sombre (#D3E3FD sur #0842A0), au-dessus de 4,5 pour 1.
+- **Pastille cerclée** : sur la ligne choisie, `IconBadge` reçoit un liseré `surface` de 2 dp (paramètre facultatif `ring`, absent par défaut, taille totale inchangée). Ses couleurs ne changent pas (`errorContainer` / `onErrorContainer` pour une entité indisponible, `neutralChip` pour une lumière éteinte, `primaryContainer` / `primary` sinon) : le disque se détache du fond.
+- **L'alerte reste repérable** : sur la ligne choisie, le pourcentage n'est plus rouge ; l'état indisponible passe par le texte « Indisponible depuis … » et par la pastille rouge cerclée. C'est l'usage Material d'une sélection.
+- Les lignes non choisies ne changent pas. Le choix des couleurs vient de la fonction pure `entityRowInks` (`ui/EntityRowInks.kt`), traduite en jetons de `LocalAppColors` ; `pctColor` passe par la même table (`pctInk`). `ListRow` reçoit un paramètre facultatif `titleColor` (`onSurface` par défaut).
+- Pas de ligne choisie en Compact : le S25 ne change pas. Aperçus clair et sombre de la ligne choisie (disponible et indisponible) à l'échelle 1,3 (R5) ; la vérification sur la tablette est faite par le testeur.
