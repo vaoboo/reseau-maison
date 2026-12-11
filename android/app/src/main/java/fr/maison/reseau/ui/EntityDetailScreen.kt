@@ -62,9 +62,15 @@ private const val PERIOD_DAYS = 60
 private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color) =
     TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, color = color)
 
-/** Entity detail: banner, availability over 60 days, last outages, attributes. [down]: the entity is unavailable. */
+/** Entity detail ([showBack]: false in the list pane of V3.3): banner, availability over 60 days, last outages, attributes. [down]: the entity is unavailable. */
 @Composable
-fun EntityDetailScreen(viewModel: EntityDetailViewModel, down: Boolean, onOpenSettings: () -> Unit, onBack: () -> Unit) {
+fun EntityDetailScreen(
+    viewModel: EntityDetailViewModel,
+    down: Boolean,
+    onOpenSettings: () -> Unit,
+    onBack: () -> Unit,
+    showBack: Boolean = true,
+) {
     val c = LocalAppColors.current
     val ui by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.load() }
@@ -74,7 +80,8 @@ fun EntityDetailScreen(viewModel: EntityDetailViewModel, down: Boolean, onOpenSe
     val today = now.atZone(zone).toLocalDate()
 
     Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding()) {
-        TopBar(displayName(entity), onBack = onBack)
+        // V3.3: no "Retour" arrow in the right pane of the list (tablet in landscape).
+        TopBar(displayName(entity), onBack = if (showBack) onBack else null)
         if (ui.stats == StatsPart.NotFound) {
             Column(
                 Modifier.fillMaxSize().padding(24.dp),

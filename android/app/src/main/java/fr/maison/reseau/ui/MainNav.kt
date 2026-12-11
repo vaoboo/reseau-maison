@@ -225,17 +225,24 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                 val row = (entitiesState as? EntityListState.Data)?.rows?.firstOrNull { it.entity.entityId == selectedId }
                                 val e = row?.entity
                                 val detailBack = { back(Screen.Detail, settingsFrom, detailFrom)?.let { screen = it }; Unit }
-                                if (screen == Screen.Detail && e != null) {
-                                    val detailVm: EntityDetailViewModel = viewModel(
-                                        key = "detail:$url:$token:${e.entityId}:$detailOpening",
-                                        factory = EntityDetailViewModel.Factory(AgentApi(url, token), e),
-                                    )
-                                    EntityDetailScreen(detailVm, down = isUnavailable(row), onOpenSettings = ::openSettings, onBack = detailBack)
-                                } else if (screen == Screen.Detail) {
-                                    // Opened from Statistics before the list was ever loaded: load it (same opening), then show.
-                                    LaunchedEffect(vm, entitiesOpening) { vm.loadForOpening(entitiesOpening) }
-                                    DetailPlaceholder(entitiesState, onRetry = { vm.retry() }, onBack = detailBack)
-                                } else {
+                                // inPane: right pane of the list (V3.3, Expanded), without the "Retour" arrow.
+                                val detail: @Composable (Boolean) -> Unit = { inPane ->
+                                    if (e != null) {
+                                        val detailVm: EntityDetailViewModel = viewModel(
+                                            key = "detail:$url:$token:${e.entityId}:$detailOpening",
+                                            factory = EntityDetailViewModel.Factory(AgentApi(url, token), e),
+                                        )
+                                        EntityDetailScreen(
+                                            detailVm, down = isUnavailable(row), onOpenSettings = ::openSettings, onBack = detailBack,
+                                            showBack = !inPane,
+                                        )
+                                    } else {
+                                        // Opened from Statistics before the list was ever loaded: load it (same opening), then show.
+                                        if (!inPane) LaunchedEffect(vm, entitiesOpening) { vm.loadForOpening(entitiesOpening) }
+                                        DetailPlaceholder(entitiesState, onRetry = { vm.retry() }, onBack = if (inPane) null else detailBack)
+                                    }
+                                }
+                                val list: @Composable () -> Unit = {
                                     EntitiesScreen(
                                         vm,
                                         entitiesOpening,
@@ -243,7 +250,21 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                         onOpenSettings = ::openSettings,
                                         onOpenEntity = { openDetail(it.entityId, Screen.Entities) },
                                         filterOnOpening = filterOnOpening,
+                                        selectedId = paneSelection(layout, screen, detailFrom, selectedId),
                                     )
+                                }
+                                if (layout == AppLayout.Expanded && (screen == Screen.Entities || isListDetail(layout, screen, detailFrom))) {
+                                    Row(Modifier.fillMaxSize()) {
+                                        Box(Modifier.width(LIST_PANE_WIDTH_DP.dp).fillMaxHeight()) { list() }
+                                        Box(Modifier.width(1.dp).fillMaxHeight().background(LocalAppColors.current.divider))
+                                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                                            if (screen == Screen.Detail) detail(true) else PickEntityPane()
+                                        }
+                                    }
+                                } else if (screen == Screen.Detail) {
+                                    detail(false)
+                                } else {
+                                    list()
                                 }
                             }
                         }
@@ -259,7 +280,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
  * without it, or the list's error with "Réessayer".
  */
 @Composable
-private fun DetailPlaceholder(list: EntityListState, onRetry: () -> Unit, onBack: () -> Unit) {
+private fun DetailPlaceholder(list: EntityListState, onRetry: () -> Unit, onBack: (() -> Unit)?) {
     val colors = LocalAppColors.current
     Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding()) {
         TopBar("", onBack = onBack)
@@ -286,6 +307,15 @@ private fun DetailPlaceholder(list: EntityListState, onRetry: () -> Unit, onBack
                 }
             }
         }
+    }
+}
+
+/** V3.3: right pane of Entities in Expanded while no entity is chosen. */
+@Composable
+private fun PickEntityPane() {
+    val colors = LocalAppColors.current
+    Box(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().padding(24.dp), Alignment.Center) {
+        Text(stringResource(R.string.entities_pick), color = colors.onSurfaceVariant, fontSize = 16.sp, lineHeight = 24.sp)
     }
 }
 

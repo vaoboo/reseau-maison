@@ -42,6 +42,21 @@ fun usesRail(layout: AppLayout): Boolean = layout != AppLayout.Compact
  */
 fun navTab(layout: AppLayout, screen: Screen, detailFrom: Screen): Screen? = when (screen) {
     Screen.Home, Screen.Stats, Screen.Entities -> screen
-    Screen.Detail -> if (layout == AppLayout.Expanded && detailFrom == Screen.Entities) Screen.Entities else null
+    Screen.Detail -> if (isListDetail(layout, screen, detailFrom)) Screen.Entities else null
     Screen.Settings -> null
 }
+
+/**
+ * V3.3: list and detail side by side. The navigation state is the V3.2 one: an entity opened from Entities is
+ * [Screen.Detail] with [detailFrom] = [Screen.Entities]; in Expanded it is drawn as two panes. Back keeps the V3.2
+ * [back]: from the detail to Entities (the selection is cleared), then to Home.
+ */
+fun isListDetail(layout: AppLayout, screen: Screen, detailFrom: Screen): Boolean =
+    layout == AppLayout.Expanded && screen == Screen.Detail && detailFrom == Screen.Entities
+
+/** Entity highlighted in the list pane: the one shown on the right, only while the two panes show it. */
+fun paneSelection(layout: AppLayout, screen: Screen, detailFrom: Screen, selectedId: String?): String? =
+    if (isListDetail(layout, screen, detailFrom)) selectedId else null
+
+/** Width of the list pane beside the detail (Expanded). */
+const val LIST_PANE_WIDTH_DP = 380

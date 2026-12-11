@@ -49,6 +49,7 @@
     <string name="entity_outages_title">Dernières coupures</string>
     <string name="entities_retry">Réessayer</string>
     <string name="entities_empty">Aucune entité</string>
+    <string name="entities_pick">Choisis une entité</string>
     <string name="entity_unavailable">Indisponible</string>
     <string name="entity_not_found">Entité introuvable</string>
     <string name="entity_type">Type</string>

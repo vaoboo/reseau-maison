@@ -67,8 +67,8 @@
 **Durée estimée :** 30 à 45 min
 **Fichiers :** `ui/AdaptiveLayout.kt`, test, `ui/MainNav.kt`, `ui/EntitiesScreen.kt`, `ui/EntityDetailScreen.kt`, `strings.xml`, spec.
 **Interfaces :** `fun isListDetail(layout: AppLayout, screen: Screen, detailFrom: Screen): Boolean` ; `fun paneSelection(layout: AppLayout, screen: Screen, detailFrom: Screen, selectedId: String?): String?`.
-- [ ] Tests d'abord : `isListDetail` vrai seulement en Expanded, sur Détail ouvert depuis Entités ; en Expanded avec une entité choisie, `back` mène à Entités et `paneSelection` y vaut null (le retour efface d'abord la sélection) ; sans sélection, `back(Entities)` mène à l'Accueil comme en V3.2 ; Détail ouvert depuis Statistiques en Expanded : plein écran, retour à Statistiques.
-- [ ] Implémenter : liste à gauche (380 dp), détail à droite sans flèche « Retour », ligne choisie sur fond `primaryContainer` (sémantique « sélectionné »), message « Choisis une entité » sans sélection. Rotation : l'état (écran, entité) est celui de la V3.2, donc gardé ; en portrait, l'entité choisie s'affiche en plein écran. Tests et build ; commit.
+- [x] Tests d'abord : `isListDetail` vrai seulement en Expanded, sur Détail ouvert depuis Entités ; en Expanded avec une entité choisie, `back` mène à Entités et `paneSelection` y vaut null (le retour efface d'abord la sélection) ; sans sélection, `back(Entities)` mène à l'Accueil comme en V3.2 ; Détail ouvert depuis Statistiques en Expanded : plein écran, retour à Statistiques.
+- [x] Implémenter : liste à gauche (380 dp), détail à droite sans flèche « Retour », ligne choisie sur fond `primaryContainer` (sémantique « sélectionné »), message « Choisis une entité » sans sélection. Rotation : l'état (écran, entité) est celui de la V3.2, donc gardé ; en portrait, l'entité choisie s'affiche en plein écran. Tests et build ; commit.
 
 ### V3.3-6 : Réglages et panneaux
 **Durée estimée :** 5 à 10 min

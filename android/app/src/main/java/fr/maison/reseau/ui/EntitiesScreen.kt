@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -99,6 +100,7 @@ fun EntitiesScreen(
     onOpenEntity: (Entity) -> Unit,
     onOpenSettings: () -> Unit,
     filterOnOpening: EntityFilter = EntityFilter.All,
+    selectedId: String? = null,
 ) {
     val c = LocalAppColors.current
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -118,7 +120,7 @@ fun EntitiesScreen(
             }
             EntityListState.HaUnavailable -> Failure(stringResource(R.string.main_ha_unavailable)) { viewModel.retry() }
             EntityListState.Unreachable -> Failure(stringResource(R.string.main_banner_unreachable)) { viewModel.retry() }
-            is EntityListState.Data -> DataContent(s.rows, query, filter, viewModel, listState, onOpenEntity)
+            is EntityListState.Data -> DataContent(s.rows, query, filter, viewModel, listState, onOpenEntity, selectedId)
         }
     }
 }
@@ -142,6 +144,7 @@ private fun DataContent(
     viewModel: EntityListViewModel,
     listState: LazyListState,
     onOpenEntity: (Entity) -> Unit,
+    selectedId: String?,
 ) {
     val c = LocalAppColors.current
     val chips = remember(rows) { domainChips(rows) }
@@ -187,7 +190,10 @@ private fun DataContent(
             items(list.size, key = { list[it].entity.entityId }) { i ->
                 Column(Modifier.padding(horizontal = 16.dp).cardSegment(first = i == 0, last = i == list.size - 1)) {
                     if (i > 0) Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(c.divider))
-                    EntityRowItem(list[i], now, onOpenEntity, hints[list[i].entity.entityId])
+                    EntityRowItem(
+                        list[i], now, onOpenEntity, hints[list[i].entity.entityId],
+                        selected = list[i].entity.entityId == selectedId,
+                    )
                 }
             }
         }
@@ -233,13 +239,15 @@ private fun SearchField(query: String, hint: String, onChange: (String) -> Unit)
 }
 
 @Composable
-private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit, hint: String? = null) {
+private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit, hint: String? = null, selected: Boolean = false) {
     val c = LocalAppColors.current
     val down = isUnavailable(r)
     val off = !down && isGreyOff(r.entity)
     val state = rowStateText(r, now) { formatDuration(it) }
     ListRow(
         title = displayName(r.entity),
+        // V3.3: the entity shown in the detail pane (tablet in landscape) is highlighted and announced selected.
+        modifier = if (selected) Modifier.background(c.primaryContainer).semantics { this.selected = true } else Modifier,
         height = 64.dp,
         // V3.2-22 (G15): two entities with the same name are told apart by the end of their entity_id.
         subtitle = if (hint != null) "$hint · $state" else state,
