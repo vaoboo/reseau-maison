@@ -25,9 +25,10 @@ fun isGreyOff(e: Entity): Boolean = (e.domain == "light" || e.domain == "switch"
 
 /**
  * Row state line: lights and switches "Allumée · 80 %" / "Éteinte", numbers with a decimal comma and a
- * no-break space before the unit, anything else as sent by Home Assistant.
+ * no-break space before the unit, `unknown` as "Inconnu", anything else as sent by Home Assistant.
  */
 fun entityStateText(e: Entity): String {
+    if (e.state == "unknown") return "Inconnu"
     if (e.domain == "binary_sensor" && deviceClass(e) in OPENING_CLASSES) {
         if (e.state == "on") return "Ouverte"
         if (e.state == "off") return "Fermée"
@@ -130,8 +131,9 @@ fun mergeAvailability(entities: List<Entity>, stats: List<EntityStats>): List<En
     }
 }
 
+/** Down when Home Assistant says `unavailable` or the agent has an open outage; `unknown` is not an outage. */
 fun isUnavailable(r: EntityRow): Boolean =
-    r.currentlyDown || r.entity.state == "unavailable" || r.entity.state == "unknown"
+    r.currentlyDown || r.entity.state == "unavailable"
 
 data class DomainChip(val domain: String, val label: String, val count: Int)
 

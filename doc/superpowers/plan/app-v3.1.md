@@ -53,16 +53,16 @@ Chemins sous `android/app/src/main/java/fr/maison/reseau/` sauf mention contrair
 **Interfaces :**
 - Produit : `fun isUnavailable(r: EntityRow): Boolean` = `r.currentlyDown || r.entity.state == "unavailable"` ; `entityStateText(e)` renvoie « Inconnu » pour l'état `unknown`.
 
-- [ ] **Étape 1 : écrire les tests qui échouent.** Dans `EntityModelTest` :
+- [x] **Étape 1 : écrire les tests qui échouent.** Dans `EntityModelTest` :
   - Renommer `unavailable_filter_keeps_unavailable_unknown_or_currently_down_and_matches_chip_count` en `unavailable_filter_keeps_unavailable_or_currently_down_and_matches_chip_count` ; sa dernière assertion devient `assertEquals(0, filterRows(unknown, EntityFilter.Unavailable, "").size)` et `assertEquals(0, unavailableCount(unknown))`.
   - `unknown_with_open_outage_stays_unavailable` : `EntityRow(e("button.x", state = "unknown"), 100.0, currentlyDown = true)` → `isUnavailable` vrai.
   - `unavailable_without_stats_stays_unavailable` : `mergeAvailability(listOf(e("switch.y", state = "unavailable")), emptyList())` → `isUnavailable` vrai et `availabilityPct` nul.
   - `unknown_state_reads_inconnu` : `entityStateText(e("button.x", state = "unknown")) == "Inconnu"` ; et `rowStateText` d'une ligne `unknown` sans coupure renvoie « Inconnu » (pas « Indisponible depuis … »).
-- [ ] **Étape 2 : lancer** `.\gradlew.bat testDebugUnitTest` → les quatre tests échouent.
-- [ ] **Étape 3 : corriger** `isUnavailable` et `entityStateText` (première ligne : `if (e.state == "unknown") return "Inconnu"`). Le Détail en profite sans changement : sa bannière devient verte avec le titre « Inconnu ».
-- [ ] **Étape 4 : lancer** `.\gradlew.bat testDebugUnitTest` → tout passe.
-- [ ] **Étape 5 : spec.** Section Entités : « Une entité est indisponible quand son état est `unavailable` ou quand l'agent a une coupure ouverte ; l'état `unknown` s'affiche « Inconnu », pastille bleue, et n'est pas compté dans « Indisponibles » (même règle que le modèle de données). »
-- [ ] **Étape 6 : commit** `fix(app): V3.1-1 l'état unknown n'est pas une panne`.
+- [x] **Étape 2 : lancer** `.\gradlew.bat testDebugUnitTest` → les quatre tests échouent.
+- [x] **Étape 3 : corriger** `isUnavailable` et `entityStateText` (première ligne : `if (e.state == "unknown") return "Inconnu"`). Le Détail en profite sans changement : sa bannière devient verte avec le titre « Inconnu ».
+- [x] **Étape 4 : lancer** `.\gradlew.bat testDebugUnitTest` → tout passe.
+- [x] **Étape 5 : spec.** Section Entités : « Une entité est indisponible quand son état est `unavailable` ou quand l'agent a une coupure ouverte ; l'état `unknown` s'affiche « Inconnu », pastille bleue, et n'est pas compté dans « Indisponibles » (même règle que le modèle de données). »
+- [x] **Étape 6 : commit** `fix(app): V3.1-1 l'état unknown n'est pas une panne`.
 
 ### V3.1-2 : libellés français des types (E3)
 

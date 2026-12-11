@@ -101,13 +101,33 @@ class EntityModelTest {
     }
 
     @Test
-    fun unavailable_filter_keeps_unavailable_unknown_or_currently_down_and_matches_chip_count() {
+    fun unavailable_filter_keeps_unavailable_or_currently_down_and_matches_chip_count() {
         val r = rows()
         val ids = filterRows(r, EntityFilter.Unavailable, "").map { it.entity.entityId }
         assertEquals(listOf("switch.prise", "switch.tv"), ids)
         assertEquals(ids.size, unavailableCount(r))
         val unknown = mergeAvailability(listOf(e("sensor.u", state = "unknown")), emptyList())
-        assertEquals(1, filterRows(unknown, EntityFilter.Unavailable, "").size)
+        assertEquals(0, filterRows(unknown, EntityFilter.Unavailable, "").size)
+        assertEquals(0, unavailableCount(unknown))
+    }
+
+    @Test
+    fun unknown_with_open_outage_stays_unavailable() {
+        assertTrue(isUnavailable(EntityRow(e("button.x", state = "unknown"), 100.0, currentlyDown = true)))
+    }
+
+    @Test
+    fun unavailable_without_stats_stays_unavailable() {
+        val r = mergeAvailability(listOf(e("switch.y", state = "unavailable")), emptyList()).single()
+        assertTrue(isUnavailable(r))
+        assertEquals(null, r.availabilityPct)
+    }
+
+    @Test
+    fun unknown_state_reads_inconnu() {
+        assertEquals("Inconnu", entityStateText(e("button.x", state = "unknown")))
+        val row = EntityRow(e("button.x", state = "unknown"), 100.0, currentlyDown = false)
+        assertEquals("Inconnu", rowStateText(row, java.time.Instant.parse("2026-12-10T09:00:00Z")) { "1 h" })
     }
 
     @Test
