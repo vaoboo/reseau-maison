@@ -148,9 +148,9 @@ Branche `vaoboo/vao-10-entites-tablette-theme-sombre-pourcentage-et`, partie de 
 ### VAO-10-4 : ligne choisie
 **Durée estimée :** 20 min
 **Fichiers :** `ui/EntitiesScreen.kt`.
-- [ ] `EntityRowItem` prend ses couleurs dans `entityRowInks(selected, down, pct)` : titre, état (et identifiant d'homonyme), pourcentage et « 60 jours » ; pastille avec liseré si la ligne est choisie. Les couleurs de pastille ne changent pas (`errorContainer` / `onErrorContainer` si indisponible).
-- [ ] Aperçus clair et sombre, à l'échelle de police 1,3 sur 420 dp (R5) : ligne choisie disponible, ligne choisie indisponible, ligne non choisie.
-- [ ] Tests et build ; commit.
+- [x] `EntityRowItem` prend ses couleurs dans `entityRowInks(selected, down, pct)` : titre, état (et identifiant d'homonyme), pourcentage et « 60 jours » ; pastille avec liseré si la ligne est choisie. Les couleurs de pastille ne changent pas (`errorContainer` / `onErrorContainer` si indisponible).
+- [x] Aperçus clair et sombre, à l'échelle de police 1,3 sur 420 dp (R5) : ligne choisie disponible, ligne choisie indisponible, ligne non choisie.
+- [x] Tests et build ; commit.
 
 ### VAO-10-5 : vérification sur appareils (testeur)
 **Durée estimée :** 25 min

@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,6 +54,7 @@ import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
 import fr.maison.reseau.EntityRow
 import fr.maison.reseau.R
+import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.deviceClass
 import fr.maison.reseau.displayName
 import fr.maison.reseau.isGreyOff
@@ -67,6 +69,7 @@ import fr.maison.reseau.rowStateText
 import fr.maison.reseau.unavailableCount
 import fr.maison.reseau.homonymHints
 import java.time.Instant
+import kotlinx.serialization.json.JsonObject
 
 private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color) =
     TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, color = color)
@@ -244,8 +247,11 @@ private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit, 
     val down = isUnavailable(r)
     val off = !down && isGreyOff(r.entity)
     val lines = entityRowText(hint, rowStateText(r, now) { formatDuration(it) })
+    // V3.4 (VAO-10): on the selected row (primaryContainer), every text is onPrimaryContainer and the badge has a ring.
+    val inks = entityRowInks(selected, down, r.availabilityPct)
     ListRow(
         title = displayName(r.entity),
+        titleColor = inks.title.color(c),
         // V3.3: the entity shown in the detail pane (tablet in landscape) is highlighted and announced selected.
         modifier = if (selected) Modifier.background(c.primaryContainer).semantics { this.selected = true } else Modifier,
         height = 64.dp,
@@ -254,20 +260,40 @@ private fun EntityRowItem(r: EntityRow, now: Instant, onOpen: (Entity) -> Unit, 
         idLine = lines.idLine,
         subtitle = lines.state,
         subtitleMaxLines = lines.stateMaxLines,
-        subtitleColor = if (down) c.onErrorContainer else c.onSurfaceVariant,
+        subtitleColor = inks.state.color(c),
         leading = {
             when {
-                down -> IconBadge(entityIcon(r.entity), tint = c.onErrorContainer, background = c.errorContainer)
-                off -> IconBadge(entityIcon(r.entity), tint = c.onSurfaceVariant, background = c.neutralChip)
-                else -> IconBadge(entityIcon(r.entity))
+                down -> IconBadge(entityIcon(r.entity), tint = c.onErrorContainer, background = c.errorContainer, ring = inks.badgeRing)
+                off -> IconBadge(entityIcon(r.entity), tint = c.onSurfaceVariant, background = c.neutralChip, ring = inks.badgeRing)
+                else -> IconBadge(entityIcon(r.entity), ring = inks.badgeRing)
             }
         },
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
-                Text(formatPct(r.availabilityPct), style = style(14, 20, FontWeight.Medium, pctColor(r.availabilityPct)))
-                Text(stringResource(R.string.entities_availability_period), style = style(12, 16, color = c.onSurfaceVariant))
+                Text(formatPct(r.availabilityPct), style = style(14, 20, FontWeight.Medium, inks.pct.color(c)))
+                Text(stringResource(R.string.entities_availability_period), style = style(12, 16, color = inks.period.color(c)))
             }
         },
         onClick = { onOpen(r.entity) },
     )
+}
+
+// V3.4 (VAO-10, R5): selected rows (available, then unavailable) and an unselected unavailable row, at font scale 1.3
+// in the 420 dp of the tablet list, light and dark.
+@Preview(showBackground = true, fontScale = 1.3f, widthDp = 420)
+@Composable
+private fun EntityRowSelectedPreview() {
+    val now = Instant.parse("2026-12-11T12:00:00Z")
+    fun row(id: String, name: String, state: String, pct: Double, down: Boolean) = EntityRow(
+        Entity(id, id.substringBefore('.'), state, name, null, "2026-12-11T06:23:00Z", JsonObject(emptyMap())), pct, down,
+    )
+    listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
+        AppTheme(mode) {
+            Column(Modifier.background(LocalAppColors.current.surface)) {
+                EntityRowItem(row("light.salon", "Salon", "on", 100.0, false), now, {}, selected = true)
+                EntityRowItem(row("button.mark_calls_read", "Mark calls as read", "unavailable", 0.0, true), now, {}, selected = true)
+                EntityRowItem(row("camera.garage", "IpCam_Garage", "unavailable", 0.0, true), now, {})
+            }
+        }
+    }
 }
