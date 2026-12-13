@@ -39,6 +39,6 @@
 
 ### VAO-48-2 : filtre des attributs
 
-- [ ] Tests (rouges d'abord) dans `agent/tests/test_entities.py` : noms d'attributs secrets, valeurs avec `token=` ou `authSig=`, URL avec identifiants, listes et dictionnaires imbriqués, attributs ordinaires inchangés (dont une URL sans identifiants et une adresse de courriel), `friendly_name` et `unit` inchangés, entrée brute non modifiée.
-- [ ] `entities.py` : filtre récursif appelé par `normalize_entity`.
-- [ ] `pytest` vert, commit « VAO-48 : VAO-48-2 … ».
+- [x] Tests (rouges d'abord) dans `agent/tests/test_entities.py` : noms d'attributs secrets, valeurs avec `token=` ou `authSig=`, URL avec identifiants, listes et dictionnaires imbriqués, attributs ordinaires inchangés (dont une URL sans identifiants et une adresse de courriel), `friendly_name` et `unit` inchangés, entrée brute non modifiée.
+- [x] `entities.py` : filtre récursif appelé par `normalize_entity`.
+- [x] `pytest` vert, commit « VAO-48 : VAO-48-2 … ».
