@@ -6,7 +6,8 @@ from reseau_agent.models import EntityState
 # VAO-48: /entities never carries a secret. Attribute names, then text values (token in a query string, or a URL
 # holding user:password).
 _SECRET_NAME = re.compile(r"token|password|secret|api_key", re.IGNORECASE)
-_SECRET_TEXT = re.compile(r"token=|authsig=|[a-z][a-z0-9+.-]*://[^/\s:@]*:[^/\s]*@", re.IGNORECASE)
+# The URL scheme is not matched on purpose: looking for it made the search quadratic on long values.
+_SECRET_TEXT = re.compile(r"token=|authsig=|://[^/\s:@]*:[^/\s]*@", re.IGNORECASE)
 
 
 def _is_secret(value) -> bool:
