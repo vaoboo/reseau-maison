@@ -1,4 +1,4 @@
-"""SQLite schema v2 (outages, observation periods, speed samples) and migration from the v1 `checks` table.
+﻿"""SQLite schema v2 (outages, observation periods, speed samples) and migration from the v1 `checks` table.
 
 The SQL below mirrors the "Schéma SQL" section of doc/superpowers/specs/2026-12-10-statistiques-modele-de-donnees.md
 (test_schema_documented.py guards the match). The leading `PRAGMA foreign_keys = ON;` of the model is not part
@@ -12,10 +12,14 @@ from datetime import datetime, timedelta
 
 from reseau_agent.timeutil import from_iso, to_iso
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 4
 GAP = timedelta(minutes=3)  # a longer silence of the agent means it was stopped
 OUTAGE_COMPONENTS = ("freebox", "home_assistant", "tapo")
+STATIC_COMPONENTS = ("freebox", "home_assistant", "tapo", "agent")
 
+# V3.6 (VAO-50): component_outages.end_reason also accepts 'device_removed' for HA/Meross
+# components that disappear from Home Assistant's registry.
+# V3.6 (VAO-51): v4 also accepts 'device_absent' for network devices silent > 7 days.
 SCHEMA_V2_SQL = """
 CREATE TABLE components (
   code  TEXT PRIMARY KEY,
@@ -38,7 +42,7 @@ CREATE TABLE component_outages (
   component  TEXT NOT NULL REFERENCES components(code),
   started_at TEXT NOT NULL,
   ended_at   TEXT,
-  end_reason TEXT CHECK (end_reason IN ('recovered', 'agent_stopped')),
+  end_reason TEXT CHECK (end_reason IN ('recovered', 'agent_stopped', 'device_removed', 'device_absent')),
   CHECK (ended_at IS NULL OR ended_at >= started_at),
   CHECK ((ended_at IS NULL) = (end_reason IS NULL))
 );
@@ -86,6 +90,18 @@ CREATE TABLE speed_samples (
 ) WITHOUT ROWID;
 
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+CREATE TABLE network_devices (
+  mac           TEXT PRIMARY KEY,
+  hostname      TEXT,
+  vendor        TEXT,
+  link          TEXT NOT NULL,
+  first_seen_at TEXT NOT NULL,
+  last_seen_at  TEXT NOT NULL,
+  online        INTEGER NOT NULL,
+  ha_device_id  TEXT
+);
+CREATE INDEX ix_network_devices_last_seen ON network_devices(last_seen_at);
 """
 
 
@@ -140,15 +156,24 @@ def _create_v2_schema(conn: sqlite3.Connection) -> None:
 
 
 def ensure_schema(conn: sqlite3.Connection) -> None:
-    """Bring the database to v2. A no-op when user_version >= 2; otherwise one all-or-nothing transaction."""
-    if _user_version(conn) >= SCHEMA_VERSION:
+    """Bring the database to the latest schema version. No-op when already up to date."""
+    version = _user_version(conn)
+    if version >= SCHEMA_VERSION:
         return
-    if _has_table(conn, "checks"):
-        migrate_v1_to_v2(conn)
-        return
-    with _transaction(conn):
-        _create_v2_schema(conn)
-        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+    if version < 2:
+        if _has_table(conn, "checks"):
+            migrate_v1_to_v2(conn)
+        else:
+            with _transaction(conn):
+                _create_v2_schema(conn)
+                conn.execute("PRAGMA user_version = 4")
+                return
+        version = _user_version(conn)
+    if version < 3:
+        migrate_v2_to_v3(conn)
+        version = _user_version(conn)
+    if version < 4:
+        migrate_v3_to_v4(conn)
 
 
 def migrate_v1_to_v2(conn: sqlite3.Connection) -> MigrationReport:
@@ -156,14 +181,101 @@ def migrate_v1_to_v2(conn: sqlite3.Connection) -> MigrationReport:
 
     Does nothing (empty report) on a database that is already v2.
     """
-    if _user_version(conn) >= SCHEMA_VERSION:
+    if _user_version(conn) >= 2:
         return MigrationReport(0, 0, 0)
     with _transaction(conn):
         if not _has_table(conn, "components"):
             _create_v2_schema(conn)
         report = _convert_checks(conn)
-        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+        conn.execute("PRAGMA user_version = 2")
     return report
+
+
+def migrate_v2_to_v3(conn: sqlite3.Connection) -> None:
+    """Widen component_outages.end_reason to accept 'device_removed' (VAO-50, v3).
+
+    SQLite cannot ALTER a CHECK constraint: rebuild the table atomically, preserving data.
+    Idempotent: no-op when already >= v3.
+    """
+    if _user_version(conn) >= 3:
+        return
+    with _transaction(conn):
+        conn.execute("PRAGMA foreign_keys = OFF")
+        conn.execute("""
+            CREATE TABLE component_outages_new (
+              id         INTEGER PRIMARY KEY AUTOINCREMENT,
+              component  TEXT NOT NULL REFERENCES components(code),
+              started_at TEXT NOT NULL,
+              ended_at   TEXT,
+              end_reason TEXT CHECK (end_reason IN ('recovered', 'agent_stopped', 'device_removed')),
+              CHECK (ended_at IS NULL OR ended_at >= started_at),
+              CHECK ((ended_at IS NULL) = (end_reason IS NULL))
+            )
+        """)
+        conn.execute("""
+            INSERT INTO component_outages_new (id, component, started_at, ended_at, end_reason)
+            SELECT id, component, started_at, ended_at, end_reason FROM component_outages
+        """)
+        conn.execute("DROP TABLE component_outages")
+        conn.execute("ALTER TABLE component_outages_new RENAME TO component_outages")
+        conn.execute("CREATE UNIQUE INDEX ux_component_outages_open ON component_outages(component) WHERE ended_at IS NULL")
+        conn.execute("CREATE INDEX ix_component_outages_period ON component_outages(component, started_at)")
+        conn.execute("CREATE INDEX ix_component_outages_end ON component_outages(ended_at)")
+        conn.execute("PRAGMA foreign_keys = ON")
+        fk = conn.execute("PRAGMA foreign_key_check(component_outages)").fetchall()
+        if fk:
+            raise sqlite3.IntegrityError(f"foreign key check failed: {fk}")
+        conn.execute("PRAGMA user_version = 3")
+
+
+def migrate_v3_to_v4(conn: sqlite3.Connection) -> None:
+    """VAO-51 (v4): add network_devices and allow component_outages.end_reason = 'device_absent'.
+
+    SQLite cannot ALTER a CHECK constraint: rebuild component_outages atomically, preserving data.
+    Idempotent: no-op when already >= v4.
+    """
+    if _user_version(conn) >= 4:
+        return
+    with _transaction(conn):
+        conn.execute("PRAGMA foreign_keys = OFF")
+        conn.execute("""
+            CREATE TABLE component_outages_new (
+              id         INTEGER PRIMARY KEY AUTOINCREMENT,
+              component  TEXT NOT NULL REFERENCES components(code),
+              started_at TEXT NOT NULL,
+              ended_at   TEXT,
+              end_reason TEXT CHECK (end_reason IN ('recovered', 'agent_stopped', 'device_removed', 'device_absent')),
+              CHECK (ended_at IS NULL OR ended_at >= started_at),
+              CHECK ((ended_at IS NULL) = (end_reason IS NULL))
+            )
+        """)
+        conn.execute("""
+            INSERT INTO component_outages_new (id, component, started_at, ended_at, end_reason)
+            SELECT id, component, started_at, ended_at, end_reason FROM component_outages
+        """)
+        conn.execute("DROP TABLE component_outages")
+        conn.execute("ALTER TABLE component_outages_new RENAME TO component_outages")
+        conn.execute("CREATE UNIQUE INDEX ux_component_outages_open ON component_outages(component) WHERE ended_at IS NULL")
+        conn.execute("CREATE INDEX ix_component_outages_period ON component_outages(component, started_at)")
+        conn.execute("CREATE INDEX ix_component_outages_end ON component_outages(ended_at)")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS network_devices (
+              mac           TEXT PRIMARY KEY,
+              hostname      TEXT,
+              vendor        TEXT,
+              link          TEXT NOT NULL,
+              first_seen_at TEXT NOT NULL,
+              last_seen_at  TEXT NOT NULL,
+              online        INTEGER NOT NULL,
+              ha_device_id  TEXT
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS ix_network_devices_last_seen ON network_devices(last_seen_at)")
+        conn.execute("PRAGMA foreign_keys = ON")
+        fk = conn.execute("PRAGMA foreign_key_check").fetchall()
+        if fk:
+            raise sqlite3.IntegrityError(f"foreign key check failed: {fk}")
+        conn.execute("PRAGMA user_version = 4")
 
 
 def _convert_checks(conn: sqlite3.Connection) -> MigrationReport:

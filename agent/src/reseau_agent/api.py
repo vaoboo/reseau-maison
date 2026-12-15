@@ -1,4 +1,4 @@
-import logging
+﻿import logging
 import secrets
 from datetime import datetime, timezone
 from typing import Annotated, Awaitable, Callable
@@ -15,6 +15,7 @@ log = logging.getLogger("reseau_agent.api")
 
 # VAO-11 : get_devices(entity_ids) -> ({entity_id: (device_id, device_name)}, devices_known)
 GetDevices = Callable[[list[str]], Awaitable[tuple[dict[str, tuple[str | None, str | None]], bool]]]
+GetNetwork = Callable[[], dict]
 
 LABELS = {
     "freebox": "Freebox",
@@ -37,7 +38,7 @@ def _component(cid: str, r: CheckResult) -> dict:
     metrics = {k: v for k, v in r.metrics.items() if k != "offline_ids"}
     out = {
         "id": cid,
-        "label": LABELS[cid],
+        "label": LABELS.get(cid, r.label or cid),
         "ok": r.ok,
         "detail": r.detail,
         "metrics": metrics,
@@ -55,6 +56,7 @@ def create_app(
     stats: StatsService | None = None,
     keep_days: int = 65,
     get_devices: GetDevices | None = None,
+    get_network: GetNetwork | None = None,
 ) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     expected = f"Bearer {token}".encode()
@@ -71,7 +73,10 @@ def create_app(
     @app.get("/status", dependencies=[Depends(require_token)])
     async def status() -> dict:
         latest = get_latest()
-        components = [_component(cid, latest[cid]) for cid in LABELS if cid in latest]
+        # V3.6: static order is preserved for the app; dynamic components follow, sorted and labelled.
+        ids = [cid for cid in LABELS if cid in latest]
+        ids += sorted(cid for cid in latest if cid not in LABELS)
+        components = [_component(cid, latest[cid]) for cid in ids]
         return {"generated_at": _now_iso(), "components": components}
 
     @app.get("/entities", dependencies=[Depends(require_token)])
@@ -127,5 +132,12 @@ def create_app(
         if result is None:
             return JSONResponse({"error": "entity_not_found"}, status_code=404)
         return result
+
+    @app.get("/network", dependencies=[Depends(require_token)])
+    async def network() -> dict:
+        if get_network is None:
+            return {"available": False, "error": "indisponible", "polled_at": None,
+                    "counts": {"total": 0, "wired": 0, "wifi": 0, "new": 0, "unknown": 0, "silent": 0}, "devices": []}
+        return get_network()
 
     return app

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import logging
 from dataclasses import dataclass, field
 from functools import partial
@@ -17,9 +18,13 @@ from reseau_agent.collectors.freebox import FreeboxCollector, speed_from_result
 from reseau_agent.collectors.home_assistant import DEVICES_BACKGROUND_TIMEOUT_SECONDS, HomeAssistantClient
 from reseau_agent.collectors.tapo import tapo_check
 from reseau_agent.config import Config, load_config
+from reseau_agent.device_components import (
+    DeviceOutageTracker, derive_ha_device_components, derive_meross_components,
+)
 from reseau_agent.devices import DeviceCache
 from reseau_agent.entities import parse_states
 from reseau_agent.models import CheckResult
+from reseau_agent.network import find_new_named_devices, list_devices_for_api, record_snapshot
 from reseau_agent.notify import NtfyNotifier
 from reseau_agent.stats import StatsService
 from reseau_agent.store import Store
@@ -27,7 +32,11 @@ from reseau_agent.store import Store
 log = logging.getLogger("reseau_agent")
 
 CYCLE_SECONDS = 60
+NETWORK_SECONDS = 300
+NETWORK_RETRY_AFTER_RIGHTS = 3600
 PURGE_HOUR = 3
+NETWORK_SEEN_KEY = "network_seen_macs"
+NETWORK_ALERTED_KEY = "network_alerted_macs"
 
 
 @dataclass
@@ -39,6 +48,10 @@ class Deps:
     notifier: NtfyNotifier
     tapo_entities: list[str]
     entity_exclude: list[str] = field(default_factory=list)
+    device_details: DeviceCache | None = None  # V3.6: evenements et fabricants du registre HA
+    device_outages: DeviceOutageTracker = field(default_factory=DeviceOutageTracker)
+    network_next_at: float = 0.0
+    network_baseline_loaded: bool = False
 
 
 def format_duration(delta: timedelta) -> str:
@@ -58,7 +71,63 @@ async def _isolated(component: str, coro, now: datetime) -> CheckResult:
         return CheckResult(component, False, "erreur", {}, now)
 
 
-async def run_cycle(deps: Deps, now: datetime) -> None:
+def _load_mac_set(store: Store, key: str) -> set[str]:
+    raw = store.get_kv(key)
+    if not raw:
+        return set()
+    try:
+        data = json.loads(raw)
+    except Exception:
+        return set()
+    if not isinstance(data, list):
+        return set()
+    return {v for v in data if isinstance(v, str)}
+
+
+def _save_mac_set(store: Store, key: str, values: set[str]) -> None:
+    store.set_kv(key, json.dumps(sorted(values)))
+
+
+async def maybe_poll_network(deps: Deps, now: datetime, loop_time: float) -> None:
+    if loop_time < deps.network_next_at:
+        return
+    snapshot = await deps.freebox.fetch_network(now)
+    if not snapshot.ok and snapshot.error == "droits Réseau/DHCP insuffisants":
+        deps.network_next_at = loop_time + NETWORK_RETRY_AFTER_RIGHTS
+        try:
+            record_snapshot(deps.store, snapshot)
+        except Exception:
+            log.exception("échec enregistrement réseau (droits insuffisants)")
+        return
+    deps.network_next_at = loop_time + NETWORK_SECONDS
+    try:
+        seen_before = record_snapshot(deps.store, snapshot)
+    except Exception:
+        log.exception("échec enregistrement réseau")
+        return
+    if not snapshot.ok:
+        return
+    known = _load_mac_set(deps.store, NETWORK_SEEN_KEY)
+    # First successful poll primes baseline silently (plan: "appareil déjà présent au premier passage n'est jamais annoncé").
+    if not known and not deps.network_baseline_loaded:
+        _save_mac_set(deps.store, NETWORK_SEEN_KEY, {d.mac for d in snapshot.devices})
+        deps.network_baseline_loaded = True
+        return
+    deps.network_baseline_loaded = True
+    new_devices = find_new_named_devices(snapshot, seen_before)
+    alerted = _load_mac_set(deps.store, NETWORK_ALERTED_KEY)
+    to_alert = [d for d in new_devices if d.mac not in alerted]
+    if to_alert:
+        names = ", ".join(sorted({d.hostname for d in to_alert if d.hostname}))
+        msg = f"Nouvel appareil détecté sur le réseau : {names}"
+        if await deps.notifier.send("Nouvel appareil réseau", msg):
+            alerted.update(d.mac for d in to_alert)
+            _save_mac_set(deps.store, NETWORK_ALERTED_KEY, alerted)
+    known.update(d.mac for d in snapshot.devices)
+    _save_mac_set(deps.store, NETWORK_SEEN_KEY, known)
+
+
+async def run_cycle(deps: Deps, now: datetime, loop_time: float | None = None) -> None:
     ha_result, freebox_result = await asyncio.gather(
         _isolated("home_assistant", deps.ha.check(now), now),
         _isolated("freebox", deps.freebox.check(now), now),
@@ -71,15 +140,50 @@ async def run_cycle(deps: Deps, now: datetime) -> None:
             "tapo", False, "inconnu (Home Assistant injoignable)",
             {"online": 0, "total": len(deps.tapo_entities)}, now,
         )
+    # V3.6 (VAO-50/52): le registre d'appareils est déjà en cache ; aucun appel réseau supplémentaire
+    # n'est fait ici quand le cache n'est pas fourni (tests et anciens appelants).
+    device_rows: dict[str, tuple] = {}
+    devices_known = False
+    if states is not None and deps.device_details is not None:
+        device_rows, devices_known = await deps.device_details.lookup_details(
+            [s.get("entity_id") for s in states if isinstance(s, dict)]
+        )
+    meross = derive_meross_components(states or [], device_rows, now) if devices_known else []
+    ha_components = []
+    if devices_known:
+        derived = derive_ha_device_components(states or [], device_rows, now)
+        # Anti-clignotement (VAO-52) : la valeur effective (après confirm_cycles cycles
+        # consécutifs d'indisponibilité) prime sur l'état brut de la dérivation.
+        ha_components = [
+            CheckResult(
+                c.component,
+                deps.device_outages.update(c.component, c.ok),
+                c.detail,
+                c.metrics,
+                c.checked_at,
+                c.label,
+            )
+            for c in derived
+        ]
+
     try:
         entities = parse_states(states, deps.entity_exclude) if states is not None else None
         deps.store.record_cycle(
             now, [ha_result, freebox_result, tapo_result, CheckResult("agent", True, None, {}, now)],
             speed_from_result(freebox_result), entities,
         )
+        deps.store.record_components(now, meross, known_prefix="meross:" if devices_known else None)
+        deps.store.record_components(now, ha_components, known_prefix="ha:" if devices_known else None)
     except Exception:
         # Une panne de stockage ne doit jamais empêcher l'évaluation de l'alerte.
         log.exception("échec de l'enregistrement du cycle")
+
+    if loop_time is None:
+        loop_time = asyncio.get_running_loop().time()
+    try:
+        await maybe_poll_network(deps, now, loop_time)
+    except Exception:
+        log.exception("échec du sondage réseau")
 
     alert = deps.tracker.update(now, ha_result.ok)
     if alert is None:
@@ -100,7 +204,7 @@ async def collect_loop(deps: Deps) -> None:
     next_tick = loop.time()
     while True:
         try:
-            await run_cycle(deps, datetime.now(timezone.utc))
+            await run_cycle(deps, datetime.now(timezone.utc), loop.time())
         except Exception:
             log.exception("échec du cycle de collecte")
         next_tick += CYCLE_SECONDS
@@ -139,10 +243,11 @@ async def serve(cfg: Config) -> None:
     store = Store(cfg.db_path)
     async with httpx.AsyncClient(timeout=10.0) as http:
         ha = HomeAssistantClient(cfg.ha_url, cfg.ha_token, http)
+        freebox = FreeboxCollector(cfg.freebox_host, cfg.freebox_app_id, cfg.freebox_app_token, http)
         deps = Deps(
             store=store,
             ha=ha,
-            freebox=FreeboxCollector(cfg.freebox_host, cfg.freebox_app_id, cfg.freebox_app_token, http),
+            freebox=freebox,
             tracker=AlertTracker(store, alert_after=timedelta(minutes=cfg.alert_after_minutes)),
             notifier=NtfyNotifier(cfg.ntfy_server, cfg.ntfy_topic, http),
             tapo_entities=cfg.tapo_entities,
@@ -153,8 +258,14 @@ async def serve(cfg: Config) -> None:
         # VAO-11 : appareils lus seulement par /entities (cache de 10 min), jamais par le cycle de 60 s.
         # VAO-12 : lectures en tâche de fond avec un délai de 20 s, préchargées au démarrage.
         devices = DeviceCache(partial(ha.fetch_devices, timeout=DEVICES_BACKGROUND_TIMEOUT_SECONDS))
+        # V3.6 : même registre, avec fabricant, pour les composants Meross/HA (rempli au premier cycle).
+        device_details = DeviceCache(
+            partial(ha.fetch_device_details, timeout=DEVICES_BACKGROUND_TIMEOUT_SECONDS)
+        )
+        deps.device_details = device_details
         app = create_app(cfg.api_token, store.latest, ha.fetch_states, stats, cfg.keep_days,
-                         get_devices=devices.lookup)
+                         get_devices=devices.lookup,
+                         get_network=lambda: list_devices_for_api(store, stats, datetime.now(timezone.utc), cfg.keep_days))
         server = uvicorn.Server(
             uvicorn.Config(app, host=cfg.bind_host, port=cfg.port, log_level="info")
         )
@@ -170,6 +281,8 @@ async def serve(cfg: Config) -> None:
                 t.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
             await devices.aclose()
+            if device_details._running():  # une lecture V3.6 encore en cours seulement
+                await device_details.aclose()
 
 
 def setup_logging() -> None:

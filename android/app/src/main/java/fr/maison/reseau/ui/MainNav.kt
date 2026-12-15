@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.maison.reseau.AgentApi
+import fr.maison.reseau.ApiResult
 import fr.maison.reseau.EntityDetailViewModel
 import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
@@ -75,7 +76,7 @@ import fr.maison.reseau.displayName
 import fr.maison.reseau.isUnavailable
 import java.time.Clock
 
-enum class Screen { Home, Stats, Entities, Detail, Settings }
+enum class Screen { Home, Stats, Entities, Detail, Settings, Devices, Network }
 
 // V3.4, rule R4 (large fonts): navigation labels stay on one line and shrink by themselves from 12 sp to 10 sp.
 const val NAV_LABEL_MAX_SP = 12
@@ -90,7 +91,7 @@ fun back(screen: Screen, settingsFrom: Screen, detailFrom: Screen = Screen.Entit
     Screen.Home -> null
     Screen.Detail -> detailFrom
     Screen.Settings -> settingsFrom
-    Screen.Stats, Screen.Entities -> Screen.Home
+    Screen.Stats, Screen.Entities, Screen.Devices, Screen.Network -> Screen.Home
 }
 
 // Saved as the enum name only; credentials never go into saved instance state.
@@ -175,6 +176,22 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                 token = newToken
                                 if (newUrl.isNotBlank() && newToken.isNotBlank()) screen = settingsFrom
                             }
+                            Screen.Devices -> {
+                                val vm: MainViewModel = viewModel(
+                                    key = "main:$url:$token",
+                                    factory = MainViewModel.Factory(AgentApi(url, token), Clock.systemUTC()),
+                                )
+                                DevicesScreen(
+                                    vm,
+                                    onBack = { back(Screen.Devices, settingsFrom)?.let { screen = it }; Unit },
+                                    onOpenSettings = ::openSettings,
+                                )
+                            }
+                            Screen.Network -> NetworkScreen(
+                                AgentApi(url, token),
+                                onBack = { back(Screen.Network, settingsFrom)?.let { screen = it }; Unit },
+                                onOpenSettings = ::openSettings,
+                            )
                             Screen.Home -> {
                                 // Key on credentials so saving new settings rebuilds the ViewModel and its AgentApi.
                                 val vm: MainViewModel = viewModel(
@@ -195,9 +212,19 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     (entitiesState as? EntityListState.Data)?.rows
                                         ?.associate { it.entity.entityId to displayName(it.entity) }.orEmpty()
                                 }
+                                var networkCount by remember(url, token) { mutableStateOf<Int?>(null) }
+                                LaunchedEffect(url, token) {
+                                    networkCount = when (val r = AgentApi(url, token).network()) {
+                                        is ApiResult.Ok -> r.value.takeIf { it.available }?.counts?.total
+                                        else -> null
+                                    }
+                                }
                                 HomeScreen(
                                     vm, statsVm, onOpenSettings = ::openSettings, onOpenEntities = { go(Screen.Entities) }, entityNames = names,
                                     onOpenStats = { go(Screen.Stats) },
+                                    onOpenDevices = { go(Screen.Devices) },
+                                    onOpenNetwork = { go(Screen.Network) },
+                                    networkSummary = networkCount?.let { stringResource(R.string.home_network_count, it) },
                                 )
                             }
                             Screen.Stats -> {
@@ -216,7 +243,6 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     onOpenSettings = ::openSettings,
                                     onOpenEntity = { openDetail(it, Screen.Stats) },
                                     offer = offer,
-                                    onSeeAllUnavailable = { go(Screen.Entities) },
                                     scrollState = statsScroll,
                                 )
                             }

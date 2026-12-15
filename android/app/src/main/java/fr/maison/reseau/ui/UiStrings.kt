@@ -1,0 +1,31 @@
+package fr.maison.reseau.ui
+
+/** Texts needed by pure banner/tapo functions. Defaults keep compatibility with existing tests. */
+data class UiStrings(
+    val allOnline: String = "Tout est en ligne",
+    val notConfigured: String = "Aucun agent configur\u00e9",
+    val notConfiguredDetail: String = "Saisis l'adresse et le jeton dans R\u00e9glages",
+    val unreachable: String = "Impossible de joindre l'agent",
+    val unreachableVpn: String = "Le VPN est coup\u00e9 ou l'agent est arr\u00eat\u00e9",
+    val unreachablePc: String = "Le PC ou l'agent est peut-\u00eatre arr\u00eat\u00e9",
+    val unreachableLast: String = "derni\u00e8re r\u00e9ponse \u00e0 %s",
+    val stale: String = "Donn\u00e9es p\u00e9rim\u00e9es",
+    val staleDetail: String = "Dernier contr\u00f4le \u00e0 %s (il y a %s)",
+    val staleUnknown: String = "Dernier contr\u00f4le trop ancien",
+    val componentsOne: String = "%d composant \u00b7 mis \u00e0 jour \u00e0 %s",
+    val componentsMany: String = "%d composants \u00b7 mis \u00e0 jour \u00e0 %s",
+    val downOne: String = "%s indisponible",
+    val downMany: String = "%d composants indisponibles",
+    val tapoDown: String = "Appareils Tapo : %d hors ligne",
+    val openSettings: String = "Ouvrir les r\u00e9glages",
+    val componentFreebox: String = "Freebox",
+    val componentHomeAssistant: String = "Home Assistant",
+    val componentTapo: String = "Appareils Tapo",
+    val componentAgent: String = "Agent sur le PC",
+    val chipOnline: String = "En ligne",
+    val chipOffline: String = "Hors ligne",
+    val chipUnknown: String = "Inconnu",
+    val tapoOthersOne: String = "%d autre en ligne",
+    val tapoOthersMany: String = "%d autres en ligne",
+    val tapoAllOnline: String = "%d en ligne",
+)

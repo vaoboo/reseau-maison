@@ -168,6 +168,7 @@ data class EntityFilter(val availability: Availability = Availability.All, val t
     companion object {
         val All = EntityFilter()
         val Unavailable = EntityFilter(Availability.Unavailable)
+        val WithOutage = Unavailable
     }
 }
 

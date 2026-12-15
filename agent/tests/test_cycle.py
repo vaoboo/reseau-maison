@@ -11,6 +11,7 @@ from reseau_agent.main import (
 )
 from reseau_agent.models import CheckResult
 from reseau_agent.store import Store
+from reseau_agent.timeutil import to_iso
 
 T0 = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
 
@@ -57,6 +58,122 @@ async def test_run_cycle_records_four_components():
     assert set(latest) == {"freebox", "home_assistant", "tapo", "agent"}
     assert latest["agent"].ok and latest["agent"].detail is None
     assert latest["tapo"].metrics == {"online": 1, "total": 1, "offline_ids": []}
+
+
+class FakeDeviceDetails:
+    """VAO-50/52 : registre Home Assistant déjà lu, sans appel réseau pendant le cycle."""
+
+    def __init__(self, rows=None):
+        self.rows = dict(rows or {})
+
+    async def lookup_details(self, entity_ids):
+        return dict(self.rows), True
+
+    def snapshot(self):
+        return dict(self.rows), True
+
+
+async def _ha_with_states(ha, states):
+    async def check(now):
+        ha.last_states = list(states)
+        return CheckResult("home_assistant", True, None, {"entities": len(states)}, now)
+    ha.check = check
+
+
+async def test_run_cycle_records_meross_component_with_label():
+    deps, ha = make_deps()
+    await _ha_with_states(ha, [{"entity_id": "switch.prise", "state": "on"}])
+    deps.device_details = FakeDeviceDetails(
+        {"switch.prise": ("dev1", "Prise bureau", "Meross")}
+    )
+    await run_cycle(deps, T0)
+    latest = deps.store.latest()
+    assert "meross:switch.prise" in latest
+    comp = latest["meross:switch.prise"]
+    assert comp.ok is True
+    assert comp.label == "Prise bureau"
+    assert comp.metrics == {"entities": 1, "unavailable": 0}
+    assert deps.store.conn.execute(
+        "SELECT label FROM components WHERE code = ?", ("meross:switch.prise",)
+    ).fetchone()[0] == "Prise bureau"
+
+
+async def test_run_cycle_closes_meross_outage_when_device_disappears():
+    deps, ha = make_deps()
+    await _ha_with_states(ha, [{"entity_id": "switch.prise", "state": "unavailable"}])
+    deps.device_details = FakeDeviceDetails(
+        {"switch.prise": ("dev1", "Prise bureau", "Meross")}
+    )
+    await run_cycle(deps, T0)
+    code = "meross:switch.prise"
+    row = deps.store.conn.execute(
+        "SELECT ended_at, end_reason FROM component_outages WHERE component = ?", (code,)
+    ).fetchone()
+    assert tuple(row) == (None, None)
+
+    deps.device_details = FakeDeviceDetails()
+    t1 = T0 + timedelta(minutes=1)
+    await run_cycle(deps, t1)
+    row = deps.store.conn.execute(
+        "SELECT ended_at, end_reason FROM component_outages WHERE component = ?", (code,)
+    ).fetchone()
+    assert tuple(row) == (to_iso(t1), "device_removed")
+    assert code not in deps.store.latest()
+
+
+async def test_run_cycle_opens_ha_outage_only_after_second_cycle():
+    deps, ha = make_deps()
+    await _ha_with_states(ha, [{"entity_id": "camera.cam", "state": "unavailable"}])
+    deps.device_details = FakeDeviceDetails({"camera.cam": ("dev1", "Caméra", "X")})
+    code = "ha:dev1"
+
+    await run_cycle(deps, T0)
+    assert deps.store.conn.execute(
+        "SELECT 1 FROM component_outages WHERE component = ?", (code,)
+    ).fetchone() is None
+    assert deps.store.latest()[code].ok is True  # anti-clignotement
+
+    await run_cycle(deps, T0 + timedelta(minutes=1))
+    row = deps.store.conn.execute(
+        "SELECT started_at, ended_at FROM component_outages WHERE component = ?", (code,)
+    ).fetchone()
+    assert tuple(row) == (to_iso(T0 + timedelta(minutes=1)), None)
+    assert deps.store.latest()[code].ok is False
+
+
+async def test_run_cycle_closes_ha_outage_immediately_on_recovery():
+    deps, ha = make_deps()
+    await _ha_with_states(ha, [{"entity_id": "camera.cam", "state": "unavailable"}])
+    deps.device_details = FakeDeviceDetails({"camera.cam": ("dev1", "Caméra", "X")})
+    await run_cycle(deps, T0)
+    await run_cycle(deps, T0 + timedelta(minutes=1))
+    code = "ha:dev1"
+
+    await _ha_with_states(ha, [{"entity_id": "camera.cam", "state": "on"}])
+    t2 = T0 + timedelta(minutes=2)
+    await run_cycle(deps, t2)
+    row = deps.store.conn.execute(
+        "SELECT ended_at, end_reason FROM component_outages WHERE component = ?", (code,)
+    ).fetchone()
+    assert tuple(row) == (to_iso(t2), "recovered")
+
+
+async def test_run_cycle_closes_ha_outage_when_device_is_removed():
+    deps, ha = make_deps()
+    await _ha_with_states(ha, [{"entity_id": "camera.cam", "state": "unavailable"}])
+    deps.device_details = FakeDeviceDetails({"camera.cam": ("dev1", "Caméra", "X")})
+    await run_cycle(deps, T0)
+    await run_cycle(deps, T0 + timedelta(minutes=1))
+    code = "ha:dev1"
+
+    deps.device_details = FakeDeviceDetails()
+    t2 = T0 + timedelta(minutes=2)
+    await run_cycle(deps, t2)
+    row = deps.store.conn.execute(
+        "SELECT ended_at, end_reason FROM component_outages WHERE component = ?", (code,)
+    ).fetchone()
+    assert tuple(row) == (to_iso(t2), "device_removed")
+    assert code not in deps.store.latest()
 
 
 async def test_run_cycle_tapo_unknown_when_ha_down():

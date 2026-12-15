@@ -24,7 +24,7 @@ fun TapoSheet(tapo: ComponentStatus, names: Map<String, String>, onDismiss: () -
     val c = LocalAppColors.current
     val online = tapo.metrics["online"]?.toInt() ?: 0
     val total = tapo.metrics["total"]?.toInt() ?: 0
-    val model = tapoSheet(tapo.offline, online, total, names)
+    val model = tapoSheet(tapo.offline, online, total, names, bannerStrings())
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

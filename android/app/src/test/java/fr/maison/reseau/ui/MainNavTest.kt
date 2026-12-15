@@ -23,4 +23,9 @@ class MainNavTest {
     }
 
     @Test fun homeBackLeavesApp() = assertNull(back(Screen.Home, Screen.Home))
+
+    @Test fun secondaryScreensGoBackToHome() {
+        assertEquals(Screen.Home, back(Screen.Devices, Screen.Home))
+        assertEquals(Screen.Home, back(Screen.Network, Screen.Home))
+    }
 }

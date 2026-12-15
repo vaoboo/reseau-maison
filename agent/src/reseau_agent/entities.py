@@ -1,6 +1,27 @@
+import re
 from fnmatch import fnmatchcase
 
 from reseau_agent.models import EntityState
+
+# VAO-48: /entities never carries a secret. Attribute names, then text values (token in a query string, or a URL
+# holding user:password).
+_SECRET_NAME = re.compile(r"token|password|secret|api_key", re.IGNORECASE)
+# The URL scheme is not matched on purpose: looking for it made the search quadratic on long values.
+_SECRET_TEXT = re.compile(r"token=|authsig=|://[^/\s:@]*:[^/\s]*@", re.IGNORECASE)
+
+
+def _is_secret(value) -> bool:
+    return isinstance(value, str) and _SECRET_TEXT.search(value) is not None
+
+
+def _without_secrets(value):
+    """Copy of a JSON value without its secrets; an offending dict entry or list item is dropped whole."""
+    if isinstance(value, dict):
+        return {k: _without_secrets(v) for k, v in value.items()
+                if not _SECRET_NAME.search(k) and not _is_secret(v)}
+    if isinstance(value, list):
+        return [_without_secrets(v) for v in value if not _is_secret(v)]
+    return value
 
 
 def normalize_entity(raw: dict) -> dict:
@@ -20,7 +41,7 @@ def normalize_entity(raw: dict) -> dict:
         "friendly_name": friendly_name if isinstance(friendly_name, str) else None,
         "unit": unit if isinstance(unit, str) else None,
         "last_changed": last_changed if isinstance(last_changed, str) else "",
-        "attributes": attributes,
+        "attributes": _without_secrets(attributes),
     }
 
 

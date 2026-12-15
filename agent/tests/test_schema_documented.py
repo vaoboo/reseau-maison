@@ -1,4 +1,4 @@
-"""Compares the real schema with the documented data model (32 columns, 8 tables, 3 FKs)."""
+"""Compares the real schema with the documented data model (40 columns, 9 tables, 3 FKs)."""
 from reseau_agent.schema import connect, ensure_schema
 
 # (WITHOUT ROWID makes SQLite report its primary key as NOT NULL.)
@@ -20,6 +20,11 @@ EXPECTED_COLUMNS = {
                       ("rate_up_mbps", "REAL", 1, 0), ("line_down_mbps", "REAL", 0, 0),
                       ("line_up_mbps", "REAL", 0, 0)],
     "kv": [("key", "TEXT", 0, 1), ("value", "TEXT", 1, 0)],
+    "network_devices": [
+        ("mac", "TEXT", 0, 1), ("hostname", "TEXT", 0, 0), ("vendor", "TEXT", 0, 0),
+        ("link", "TEXT", 1, 0), ("first_seen_at", "TEXT", 1, 0), ("last_seen_at", "TEXT", 1, 0),
+        ("online", "INTEGER", 1, 0), ("ha_device_id", "TEXT", 0, 0),
+    ],
 }
 
 # (table, from column, referenced table, referenced column)
@@ -33,7 +38,7 @@ EXPECTED_FKS = {
 def test_schema_matches_documented_model(tmp_path):
     conn = connect(str(tmp_path / "doc.db"))
     ensure_schema(conn)
-    assert sum(len(c) for c in EXPECTED_COLUMNS.values()) == 32
+    assert sum(len(c) for c in EXPECTED_COLUMNS.values()) == 40
     tables = {r[0] for r in conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
     assert tables == set(EXPECTED_COLUMNS)

@@ -27,6 +27,8 @@ class AdaptiveLayoutTest {
         assertEquals(840, contentMaxWidthDp(AppLayout.Medium, Screen.Entities, Screen.Entities))
         assertEquals(840, contentMaxWidthDp(AppLayout.Medium, Screen.Detail, Screen.Entities))
         assertEquals(600, contentMaxWidthDp(AppLayout.Medium, Screen.Settings, Screen.Home))
+        assertEquals(840, contentMaxWidthDp(AppLayout.Medium, Screen.Devices, Screen.Home))
+        assertEquals(840, contentMaxWidthDp(AppLayout.Medium, Screen.Network, Screen.Home))
     }
 
     @Test fun expandedWidths() {
@@ -34,6 +36,8 @@ class AdaptiveLayoutTest {
         assertEquals(1200, contentMaxWidthDp(AppLayout.Expanded, Screen.Stats, Screen.Entities))
         assertEquals(840, contentMaxWidthDp(AppLayout.Expanded, Screen.Detail, Screen.Stats))
         assertEquals(600, contentMaxWidthDp(AppLayout.Expanded, Screen.Settings, Screen.Home))
+        assertEquals(840, contentMaxWidthDp(AppLayout.Expanded, Screen.Devices, Screen.Home))
+        assertEquals(840, contentMaxWidthDp(AppLayout.Expanded, Screen.Network, Screen.Home))
         // List and detail side by side use the whole width.
         assertNull(contentMaxWidthDp(AppLayout.Expanded, Screen.Entities, Screen.Entities))
         assertNull(contentMaxWidthDp(AppLayout.Expanded, Screen.Detail, Screen.Entities))
@@ -52,6 +56,8 @@ class AdaptiveLayoutTest {
             assertEquals(Screen.Entities, navTab(l, Screen.Entities, Screen.Entities))
             assertNull(navTab(l, Screen.Settings, Screen.Entities))
             assertNull(navTab(l, Screen.Detail, Screen.Stats))
+            assertNull(navTab(l, Screen.Devices, Screen.Entities))
+            assertNull(navTab(l, Screen.Network, Screen.Entities))
         }
         // The Detail opened from Entities is the right pane of the Entities tab in Expanded only.
         assertEquals(Screen.Entities, navTab(AppLayout.Expanded, Screen.Detail, Screen.Entities))
