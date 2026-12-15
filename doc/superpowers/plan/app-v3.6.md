@@ -39,6 +39,12 @@ Décision utilisateur du 14/12/2026 : sur l'Accueil, **fusionner « Composants �
 4. « Inconnu » sans nom d'hôte ; absent plus de 7 jours hors décompte, purge à 65 jours ; rapprochement MAC puis nom normalisé.
 5. Alerte sur tout nouvel appareil avec nom ; MAC localement administrées exclues ; une notification par cycle, jamais deux fois la même MAC.
 
+## Déploiement — version 3.6.2 (15/12/2026)
+
+- `versionName = "3.6.2"`, `versionCode = 10` ; « À propos » affiche 3.6.2 (lu dans le paquet).
+- La 3.6.2 regroupe les tickets In Review deployés ensemble sur le Galaxy S25 : VAO-4, VAO-16, VAO-17, VAO-18, VAO-27, VAO-44, VAO-45, VAO-46, VAO-50, VAO-51, VAO-52.
+- `testDebugUnitTest` et `assembleDebug` verts avant installation ; aucun `pm clear`.
+
 ## Critères d'acceptation
 
 - [ ] Accueil : une seule section « Appareils », une seule ligne de synthèse pour les appareils suivis, bannière à trois composants (Freebox, Home Assistant, Agent sur le PC).

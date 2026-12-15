@@ -414,7 +414,7 @@ Option (a) retenue. La carte « À surveiller » et la destination du lien parle
 
 ## Changements de la V3.6 : appareils suivis et inventaire réseau
 
-Version 3.6 (versionCode à fixer dans le premier ticket de la série), plan `doc/superpowers/plan/app-v3.6.md`, tickets Linear **VAO-50 → VAO-52 → VAO-51**, dans cet ordre ; VAO-51 et VAO-52 ne sont jamais développés en parallèle (mêmes fichiers agent, deux migrations). Maquette de travail : `doc/superpowers/maquettes/V3.6_maquette_reseau_et_appareils.html`. Les règles « Grandes polices » R1 à R5 de la V3.4 s'appliquent. L'application reste en lecture seule et sans nouvelle dépendance.
+Version 3.6.2 (versionCode 10), plan `doc/superpowers/plan/app-v3.6.md`, tickets Linear **VAO-50 → VAO-52 → VAO-51**, dans cet ordre ; VAO-51 et VAO-52 ne sont jamais développés en parallèle (mêmes fichiers agent, deux migrations). Maquette de travail : `doc/superpowers/maquettes/V3.6_maquette_reseau_et_appareils.html`. Les règles « Grandes polices » R1 à R5 de la V3.4 s'appliquent. L'application reste en lecture seule et sans nouvelle dépendance. La version 3.6.2 regroupe, pour le déploiement sur le Galaxy S25 du 15/12/2026, les tickets In Review de la V3.5 et de la V3.6 : VAO-4, VAO-16, VAO-17, VAO-18, VAO-27, VAO-44, VAO-45, VAO-46, VAO-50, VAO-51, VAO-52.
 
 ### VAO-50 : composants Meross dérivés de Home Assistant
 - Un composant par appareil Meross déjà connu de Home Assistant, code `meross:<entity_id>`, sans connecteur direct.
