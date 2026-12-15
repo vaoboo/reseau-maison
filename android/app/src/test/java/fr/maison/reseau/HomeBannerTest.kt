@@ -10,10 +10,10 @@ class HomeBannerTest {
     private val now = Instant.parse("2026-12-10T13:02:10Z")
     private fun c(id: String, ok: Boolean = true, at: String = "2026-12-10T13:02:00+00:00", metrics: Map<String, Double> = emptyMap()) =
         ComponentStatus(id, id, ok, null, metrics, at)
-    private val four = listOf("freebox", "home_assistant", "tapo", "agent")
+    private val countedIds = listOf("freebox", "home_assistant", "agent")
     private fun status(l: List<ComponentStatus>) = StatusResponse("2026-12-10T13:02:00+00:00", l)
-    private val allOk = status(four.map { c(it) })
-    private val detail = "4 composants · mis à jour à 14:02"
+    private val allOk = status(countedIds.map { c(it) })
+    private val detail = "3 composants · mis à jour à 14:02"
 
     @Test
     fun allOnline() {
@@ -22,24 +22,75 @@ class HomeBannerTest {
 
     @Test
     fun oneDown_namesTheComponent() {
-        val s = status(listOf(c("freebox"), c("home_assistant", ok = false), c("tapo"), c("agent")))
+        val s = status(listOf(c("freebox"), c("home_assistant", ok = false), c("agent")))
         assertEquals(HomeBannerModel(StatusLevel.Error, "Home Assistant indisponible", detail), homeBanner(s, true, true, now))
-        val f = status(listOf(c("freebox", ok = false), c("home_assistant"), c("tapo"), c("agent")))
+        val f = status(listOf(c("freebox", ok = false), c("home_assistant"), c("agent")))
         assertEquals("Freebox indisponible", homeBanner(f, true, true, now).title)
     }
 
     @Test
-    fun oneTapoDown_countsTheOfflineDevices() {
+    fun oneTapoDown_keepsTheBannerGreen() {
         val s = status(listOf(c("freebox"), c("home_assistant"), c("tapo", ok = false, metrics = mapOf("online" to 3.0, "total" to 4.0)), c("agent")))
-        assertEquals("Appareils Tapo : 1 hors ligne", homeBanner(s, true, true, now).title)
+        assertEquals(HomeBannerModel(StatusLevel.Ok, "Tout est en ligne", detail), homeBanner(s, true, true, now))
     }
 
     @Test
     fun severalDown_namesThemInTheDetail_withoutBreakingANameAcrossLines() {
-        val s = status(listOf(c("freebox", ok = false), c("home_assistant"), c("tapo", ok = false), c("agent")))
+        val s = status(listOf(c("freebox", ok = false), c("home_assistant", ok = false), c("agent")))
         val b = homeBanner(s, true, true, now)
         assertEquals("2 composants indisponibles", b.title)
-        assertEquals("Freebox, Appareils\u00A0Tapo · mis à jour à 14:02", b.detail)
+        assertEquals("Freebox, Home\u00A0Assistant · mis à jour à 14:02", b.detail)
+    }
+
+    @Test
+    fun outsideTheCountedThree_neitherDegradeNorInflateTheBanner() {
+        val s = status(
+            listOf(
+                c("freebox"),
+                c("home_assistant"),
+                c("agent"),
+                c("tapo", ok = false, metrics = mapOf("online" to 3.0, "total" to 4.0)),
+                c("meross:switch_1"),
+                c("ha:media_player_1"),
+                c("net:aa_bb_cc"),
+            ),
+        )
+        val b = homeBanner(s, true, true, now)
+        assertEquals(HomeBannerModel(StatusLevel.Ok, "Tout est en ligne", "3 composants · mis à jour à 14:02"), b)
+    }
+
+    @Test
+    fun bannerComponents_keepsOnlyTheCountedIds() {
+        val s = status(listOf(c("freebox"), c("tapo"), c("agent"), c("meross:switch_1")))
+        assertEquals(listOf(c("freebox"), c("agent")), bannerComponents(s))
+    }
+
+    @Test
+    fun staleOutsideTheCountedThree_isIgnored() {
+        val s = status(
+            listOf(
+                c("freebox"),
+                c("home_assistant"),
+                c("agent"),
+                c("tapo", at = "2026-12-10T12:50:00+00:00"),
+            ),
+        )
+        val b = homeBanner(s, true, true, now)
+        assertEquals(HomeBannerModel(StatusLevel.Ok, "Tout est en ligne", detail), b)
+    }
+
+    @Test
+    fun staleCountedWithAFreshOutside_reportsStale() {
+        val s = status(
+            listOf(
+                c("freebox", at = "2026-12-10T12:51:00+00:00"),
+                c("home_assistant", at = "2026-12-10T12:51:00+00:00"),
+                c("agent", at = "2026-12-10T12:51:00+00:00"),
+                c("tapo", at = "2026-12-10T13:02:00+00:00"),
+            ),
+        )
+        val b = homeBanner(s, true, true, Instant.parse("2026-12-10T13:03:00Z"))
+        assertEquals(HomeBannerModel(StatusLevel.Unknown, "Données périmées", "Dernier contrôle à 13:51 (il y a 12 min)"), b)
     }
 
     @Test
@@ -90,7 +141,7 @@ class HomeBannerTest {
 
     @Test
     fun staleData_givesTheTimeAndAgeOfTheLastCheck() {
-        val old = status(four.map { c(it, at = "2026-12-10T12:51:00+00:00") })
+        val old = status(countedIds.map { c(it, at = "2026-12-10T12:51:00+00:00") })
         val b = homeBanner(old, true, true, Instant.parse("2026-12-10T13:03:00Z"))
         assertEquals(HomeBannerModel(StatusLevel.Unknown, "Données périmées", "Dernier contrôle à 13:51 (il y a 12 min)"), b)
     }
@@ -110,7 +161,7 @@ class HomeBannerTest {
 
     @Test
     fun staleData_isUnknown() {
-        val old = status(four.map { c(it, at = "2026-12-10T12:50:00+00:00") })
+        val old = status(countedIds.map { c(it, at = "2026-12-10T12:50:00+00:00") })
         assertEquals(StatusLevel.Unknown, homeBanner(old, true, true, now).level)
     }
 }
