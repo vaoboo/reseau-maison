@@ -12,8 +12,8 @@ android {
         applicationId = "fr.maison.reseau"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "3.4"
+        versionCode = 9
+        versionName = "3.6"
     }
 
     compileOptions {

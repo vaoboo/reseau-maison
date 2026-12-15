@@ -52,6 +52,7 @@ object AppIcons {
         }
     }
     val ChevronRight: ImageVector by lazy { outline("ChevronRight", "M9.5 6l6 6-6 6") }
+    val ExpandMore: ImageVector by lazy { outline("ExpandMore", "m6 9 6 6 6-6") }
     val Back: ImageVector by lazy { outline("Back", "M19 12H5m0 0 6-6m-6 6 6 6") }
     val Home: ImageVector by lazy { outline("Home", "M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z") }
     val Chart: ImageVector by lazy { outline("Chart", "M5 20v-8M12 20V4M19 20v-5") }
@@ -104,5 +105,11 @@ object AppIcons {
     val Wifi: ImageVector by lazy { outline("Wifi", "M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.7 16a5 5 0 0 1 6.6 0", "M12 19.3h.01") }
     val Computer: ImageVector by lazy {
         outline("Computer", "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M9 20h6M12 16v4")
+    }
+    val Devices: ImageVector by lazy {
+        outline("Devices", "M3 6h12a2 2 0 0 1 2 2v2M3 6v10a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-2", "M17 11h3a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z")
+    }
+    val Router: ImageVector by lazy {
+        outline("Router", "M3 15h18a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z", "M7 18.5h.01M11 18.5h.01M12 15V9M8 11a6 6 0 0 1 8 0M5 8a10 10 0 0 1 14 0")
     }
 }

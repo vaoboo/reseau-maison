@@ -79,8 +79,15 @@ class AgentApi(
 ) : StatsSource {
     private val base = baseUrl.trim().trimEnd('/')
 
+    /** True when an agent address is configured (not blank). */
+    fun isConfigured(): Boolean = base.isNotBlank()
+
     suspend fun status(): ApiResult<StatusResponse> =
         get("/status", StatusResponse.serializer(), client, unavailableOn503 = false)
+
+    /** V3.6 (VAO-51): inventory from the Freebox; the contract contains no address. */
+    suspend fun network(): ApiResult<NetworkResponse> =
+        get("/network", NetworkResponse.serializer(), client, unavailableOn503 = false)
 
     /**
      * One GET /status for "Tester la connexion" (read only): the HTTP code and whether the body reads as a

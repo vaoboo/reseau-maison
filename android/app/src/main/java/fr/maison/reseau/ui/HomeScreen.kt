@@ -22,6 +22,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +58,7 @@ import fr.maison.reseau.StatsUiState
 import fr.maison.reseau.StatsViewModel
 import fr.maison.reseau.StatusResponse
 import fr.maison.reseau.VpnState
+import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.parseInstantOrNull
 import fr.maison.reseau.rowAppearance
 import java.time.Duration
@@ -66,11 +70,6 @@ import kotlinx.coroutines.launch
 private const val REFRESH_MS = 30_000L
 private const val TICK_MS = 10_000L
 
-/** Shown (grey, "Inconnu") when the agent is unreachable and nothing is cached. */
-private val PLACEHOLDERS = listOf("freebox", "home_assistant", "tapo", "agent").map {
-    ComponentStatus(it, it, false, null, emptyMap(), "")
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -80,6 +79,9 @@ fun HomeScreen(
     onOpenEntities: () -> Unit,
     entityNames: Map<String, String> = emptyMap(),
     onOpenStats: () -> Unit = {},
+    onOpenDevices: () -> Unit = {},
+    onOpenNetwork: () -> Unit = {},
+    networkSummary: String? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val statsState by statsViewModel.uiState.collectAsStateWithLifecycle()
@@ -143,12 +145,13 @@ fun HomeScreen(
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 when (val s = state) {
                     MainUiState.Loading -> Box(Modifier.fillMaxWidth().padding(48.dp), Alignment.Center) { CircularProgressIndicator() }
+                    MainUiState.NotConfigured -> HomeContent(null, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary, configured = false)
                     MainUiState.Unauthorized -> Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(stringResource(R.string.main_unauthorized), color = colors.error)
                         Button(onClick = onOpenSettings) { Text(stringResource(R.string.stats_unauthorized_settings)) }
                     }
-                    is MainUiState.Data -> HomeContent(s.status, true, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats)
-                    is MainUiState.Unreachable -> HomeContent(s.lastKnown, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats)
+                    is MainUiState.Data -> HomeContent(s.status, true, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary)
+                    is MainUiState.Unreachable -> HomeContent(s.lastKnown, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary)
                 }
             }
         }
@@ -168,20 +171,27 @@ private fun HomeContent(
     onOpenEntities: () -> Unit,
     entityNames: Map<String, String>,
     onOpenStats: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenDevices: () -> Unit,
+    onOpenNetwork: () -> Unit,
+    networkSummary: String? = null,
+    configured: Boolean = true,
 ) {
     var tapoOpen by remember { mutableStateOf(false) }
     // V3.3: two columns in Expanded (tablet in landscape), summary on the left and components on the right;
     // elsewhere the two parts follow each other in the screen column, as in V3.2.
     if (LocalAppLayout.current == AppLayout.Expanded) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) { HomeSummary(status, reachable, vpnActive, now, statsState, kpis) }
+            Column(Modifier.weight(1f)) { HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenSettings, configured) }
             Column(Modifier.weight(1f)) {
-                HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, { tapoOpen = true }, titleTop = 8.dp)
+                HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, { tapoOpen = true }, titleTop = 8.dp)
+                HomeNetworkCard(onOpenNetwork, networkSummary)
             }
         }
     } else {
-        HomeSummary(status, reachable, vpnActive, now, statsState, kpis)
-        HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, { tapoOpen = true })
+        HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenSettings, configured)
+        HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, { tapoOpen = true })
+        HomeNetworkCard(onOpenNetwork, networkSummary)
     }
     val tapo = status?.components?.firstOrNull { it.id == "tapo" }
     if (tapoOpen && tapo != null) TapoSheet(tapo, entityNames) { tapoOpen = false }
@@ -196,11 +206,18 @@ private fun HomeSummary(
     now: Instant,
     statsState: StatsUiState,
     kpis: fr.maison.reseau.HomeKpis?,
+    onOpenSettings: () -> Unit,
+    configured: Boolean,
 ) {
     val lastResponse = if (reachable) null else status?.generatedAt?.let(::parseInstantOrNull)
-    val banner = homeBanner(status, vpnActive, reachable, now, lastResponse)
+    val banner = homeBanner(status, vpnActive, reachable, now, lastResponse, configured = configured, strings = bannerStrings())
     StatusBanner(banner.level, banner.title, banner.detail, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), liveTitle = true) {
         VpnPill(vpnActive, reachable)
+        if (banner.settingsButton) {
+            TextButton(onClick = onOpenSettings, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.banner_open_settings), color = LocalAppColors.current.onContainer(banner.level))
+            }
+        }
     }
     val unavailable = statsState is StatsUiState.Unavailable
     Row(
@@ -222,7 +239,7 @@ private fun HomeSummary(
     }
 }
 
-/** "Composants" title and card; [onOpenTapo] opens the Tapo panel. [titleTop]: 8 dp beside the banner (Expanded). */
+/** Single "Appareils" section: four infrastructure rows, then one row for followed devices. */
 @Composable
 private fun HomeComponents(
     status: StatusResponse?,
@@ -230,18 +247,19 @@ private fun HomeComponents(
     now: Instant,
     onOpenEntities: () -> Unit,
     onOpenStats: () -> Unit,
+    onOpenDevices: () -> Unit,
     onOpenTapo: () -> Unit,
     titleTop: androidx.compose.ui.unit.Dp = 24.dp,
 ) {
     val colors = LocalAppColors.current
+    val section = homeDevicesSection(status)
     Text(
         stringResource(R.string.home_components),
         Modifier.padding(start = 24.dp, end = 24.dp, top = titleTop, bottom = 8.dp),
         style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant),
     )
     AppCard(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
-        val comps = status?.components ?: PLACEHOLDERS
-        comps.forEachIndexed { i, c ->
+        section.infrastructure.forEachIndexed { i, c ->
             if (i > 0) Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(colors.divider))
             val onClick: (() -> Unit)? = when (c.id) {
                 "freebox" -> onOpenStats
@@ -251,9 +269,144 @@ private fun HomeComponents(
             }
             ComponentRow(c, now, !reachable, onClick = onClick)
         }
+        Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(colors.divider))
+        val offline = section.offline
+        val dot = when {
+            !reachable -> RowDot.Grey
+            offline > 0 -> RowDot.Red
+            else -> RowDot.Green
+        }
+        val chip = when (dot) {
+            RowDot.Green -> StatusLevel.Ok to stringResource(R.string.chip_online)
+            RowDot.Red -> StatusLevel.Error to stringResource(R.string.chip_offline)
+            RowDot.Grey -> StatusLevel.Unknown to stringResource(R.string.chip_unknown)
+        }
+        ListRow(
+            stringResource(R.string.home_devices_followed),
+            subtitle = homeDevicesSummary(section.online, offline, stringResource(R.string.home_devices_summary)),
+            titleMaxLines = 2,
+            subtitleMaxLines = 2,
+            leading = { IconBadge(AppIcons.Devices) },
+            trailing = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    StatusChip(chip.first, chip.second, compact = true)
+                    Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
+                }
+            },
+            onClick = onOpenDevices,
+        )
     }
 }
 
+/** Separate "Réseau" card (VAO-51): opens the inventory, it is not part of the Appareils card. */
+@Composable
+private fun HomeNetworkCard(onOpenNetwork: () -> Unit, summary: String?) {
+    val colors = LocalAppColors.current
+    Text(
+        stringResource(R.string.home_network),
+        Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp),
+        style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant),
+    )
+    AppCard(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+        ListRow(
+            stringResource(R.string.home_network),
+            subtitle = summary ?: stringResource(R.string.home_network_unknown),
+            titleMaxLines = 2,
+            subtitleMaxLines = 2,
+            leading = { IconBadge(AppIcons.Router) },
+            trailing = { Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant) },
+            onClick = onOpenNetwork,
+        )
+    }
+}
+
+
+@Composable
+internal fun bannerStrings() = UiStrings(
+    allOnline = stringResource(R.string.banner_all_online),
+    notConfigured = stringResource(R.string.banner_not_configured),
+    notConfiguredDetail = stringResource(R.string.banner_not_configured_detail),
+    unreachable = stringResource(R.string.banner_unreachable),
+    unreachableVpn = stringResource(R.string.banner_unreachable_vpn),
+    unreachablePc = stringResource(R.string.banner_unreachable_pc),
+    unreachableLast = stringResource(R.string.banner_unreachable_last),
+    stale = stringResource(R.string.banner_stale),
+    staleDetail = stringResource(R.string.banner_stale_detail),
+    staleUnknown = stringResource(R.string.banner_stale_unknown),
+    componentsOne = stringResource(R.string.banner_components_one),
+    componentsMany = stringResource(R.string.banner_components_many),
+    downOne = stringResource(R.string.banner_down_one),
+    downMany = stringResource(R.string.banner_down_many),
+    tapoDown = stringResource(R.string.banner_tapo_down),
+    openSettings = stringResource(R.string.banner_open_settings),
+    componentFreebox = stringResource(R.string.component_freebox),
+    componentHomeAssistant = stringResource(R.string.component_home_assistant),
+    componentTapo = stringResource(R.string.component_tapo),
+    componentAgent = stringResource(R.string.component_agent),
+    chipOnline = stringResource(R.string.chip_online),
+    chipOffline = stringResource(R.string.chip_offline),
+    chipUnknown = stringResource(R.string.chip_unknown),
+    tapoOthersOne = stringResource(R.string.tapo_others_one),
+    tapoOthersMany = stringResource(R.string.tapo_others_many),
+    tapoAllOnline = stringResource(R.string.tapo_all_online),
+)
+
+
+@Preview(name = "Banniere non configuree clair", showBackground = true)
+@Composable
+private fun BannerNotConfiguredPreview() {
+    AppTheme(ThemeMode.Light) {
+        val s = bannerStrings()
+        val b = homeBanner(null, vpn = false, agentReachable = false, now = java.time.Instant.EPOCH, configured = false, strings = s)
+        StatusBanner(b.level, b.title, b.detail) {
+            TextButton(onClick = {}, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(s.openSettings, color = LocalAppColors.current.onContainer(b.level))
+            }
+        }
+    }
+}
+
+@Preview(name = "Banniere non configuree sombre 1.3", showBackground = true, fontScale = 1.3f)
+@Composable
+private fun BannerNotConfiguredDarkPreview() {
+    AppTheme(ThemeMode.Dark) {
+        val s = bannerStrings()
+        val b = homeBanner(null, vpn = false, agentReachable = false, now = java.time.Instant.EPOCH, configured = false, strings = s)
+        StatusBanner(b.level, b.title, b.detail) {
+            TextButton(onClick = {}, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(s.openSettings, color = LocalAppColors.current.onContainer(b.level))
+            }
+        }
+    }
+}
+
+@Preview(name = "Banniere injoignable clair", showBackground = true)
+@Composable
+private fun BannerUnreachablePreview() {
+    AppTheme(ThemeMode.Light) {
+        val s = bannerStrings()
+        val b = homeBanner(null, vpn = true, agentReachable = false, now = java.time.Instant.EPOCH, strings = s)
+        StatusBanner(b.level, b.title, b.detail) {
+            TextButton(onClick = {}, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(s.openSettings, color = LocalAppColors.current.onContainer(b.level))
+            }
+        }
+    }
+}
+
+@Preview(name = "Banniere injoignable sombre 1.3", showBackground = true, fontScale = 1.3f)
+@Composable
+private fun BannerUnreachableDarkPreview() {
+    AppTheme(ThemeMode.Dark) {
+        val s = bannerStrings()
+        val b = homeBanner(null, vpn = false, agentReachable = false, now = java.time.Instant.EPOCH, strings = s)
+        StatusBanner(b.level, b.title, b.detail) {
+            TextButton(onClick = {}, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(s.openSettings, color = LocalAppColors.current.onContainer(b.level))
+            }
+        }
+    }
+}
 @Composable
 private fun VpnPill(active: Boolean, agentReachable: Boolean) {
     val colors = LocalAppColors.current
@@ -336,7 +489,7 @@ private fun ComponentRow(c: ComponentStatus, now: Instant, unreachable: Boolean,
     val chip = when (rowAppearance(c, now, unreachable).dot) {
         RowDot.Green -> StatusLevel.Ok to stringResource(R.string.chip_online)
         RowDot.Red -> StatusLevel.Error to
-            (tapoCounts?.let { (o, t) -> tapoChipText(o, t) } ?: stringResource(R.string.chip_offline))
+            (tapoCounts?.let { (o, t) -> tapoChipText(o, t, bannerStrings()) } ?: stringResource(R.string.chip_offline))
         RowDot.Grey -> StatusLevel.Unknown to stringResource(R.string.chip_unknown)
     }
     // V3.2-17: the name stays whole (2 lines at most) and the subtitle may wrap, next to a compact pill.

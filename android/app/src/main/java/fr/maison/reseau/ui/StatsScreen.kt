@@ -5,11 +5,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -31,10 +35,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -43,6 +47,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.maison.reseau.BoxStats
 import fr.maison.reseau.ComponentStats
+import fr.maison.reseau.ComponentsStats
+import fr.maison.reseau.DayPoint
+import fr.maison.reseau.Range
+import fr.maison.reseau.SpeedDay
+import fr.maison.reseau.SpeedSummary
+import fr.maison.reseau.Speeds
+import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.EntityStats
 import fr.maison.reseau.FreeboxOffer
 import fr.maison.reseau.offerComparison
@@ -66,7 +77,7 @@ fun StatsScreen(
     onRefresh: () -> Job,
     onOpenSettings: () -> Unit,
     onOpenEntity: (String) -> Unit = {},
-    onSeeAllUnavailable: () -> Unit = {},
+    onSeeWatchAll: () -> Unit = {},
     offer: FreeboxOffer = FreeboxOffer.None,
     scrollState: ScrollState = rememberScrollState(),
 ) {
@@ -111,14 +122,13 @@ fun StatsScreen(
                                 Message(stringResource(R.string.stats_load_error))
                                 Button(onClick = { onRefresh() }) { Text(stringResource(R.string.stats_retry)) }
                             } else {
-                                // Agent unreachable: the last data stay readable, dimmed, under a retry strip.
+                                // Agent unreachable: the last data stay readable under a retry strip. V3.5 (VAO-17): no
+                                // dimming of the texts any more; each card says « périmé », only the curve is dimmed.
                                 StaleStrip(last.components.generatedAt) { onRefresh() }
-                                Column(Modifier.alpha(0.6f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    StatsContent(last, onOpenEntity, onSeeAllUnavailable, offer)
-                                }
+                                StatsContent(last, onOpenEntity, onSeeWatchAll, offer, staleCardLook(stale = true))
                             }
                         }
-                        is StatsUiState.Data -> StatsContent(state, onOpenEntity, onSeeAllUnavailable, offer)
+                        is StatsUiState.Data -> StatsContent(state, onOpenEntity, onSeeWatchAll, offer)
                     }
                 }
             }
@@ -152,6 +162,48 @@ private fun CardTitle(text: String) {
     Text(text, style = style(14, 20, FontWeight.Medium, LocalAppColors.current.onSurfaceVariant))
 }
 
+/** Rounded pill of a card header (« 99,8 % disponible », « périmé »): 28 dp high, radius 8, text 12/16 Medium. */
+@Composable
+private fun HeaderPill(text: String, textColor: Color, background: Color) {
+    Box(
+        Modifier.height(28.dp).clip(RoundedCornerShape(8.dp)).background(background).padding(horizontal = 10.dp),
+        Alignment.Center,
+    ) {
+        Text(text, style = style(12, 16, FontWeight.Medium, textColor), maxLines = 1, softWrap = false)
+    }
+}
+
+/**
+ * Header of a Statistics card: the [title], the « périmé » pill when [look] says so (V3.5, VAO-17), then [trailing]
+ * pushed to the right. When the line is too narrow (font scale 1.3), the pills go to the next line instead of
+ * cutting a text (R1, R2). Fresh data: same rendering as the V3.4 row.
+ */
+@Composable
+private fun CardHeader(
+    title: String,
+    look: StaleCardLook,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val c = LocalAppColors.current
+    FlowRow(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        CardTitle(title)
+        if (look.showStalePill) {
+            val (text, background) = stalePillColors(c)
+            HeaderPill(stringResource(R.string.stats_stale_pill), text, background)
+        }
+        if (trailing != null) {
+            Spacer(Modifier.weight(1f))
+            trailing()
+        }
+    }
+}
+
 @Composable
 private fun LoadingCard(title: String) {
     AppCard(Modifier.fillMaxWidth()) {
@@ -166,8 +218,9 @@ private fun LoadingCard(title: String) {
 private fun StatsContent(
     data: StatsUiState.Data,
     onOpenEntity: (String) -> Unit,
-    onSeeAll: () -> Unit,
+    onSeeWatchAll: () -> Unit,
     offer: FreeboxOffer,
+    look: StaleCardLook = staleCardLook(stale = false),
 ) {
     val empty = data.components.components.all { it.availabilityPct == null } && data.box.speeds.daily.isEmpty()
     if (empty) {
@@ -180,32 +233,66 @@ private fun StatsContent(
     val measured = data.components.components.associate { it.id to ChartGeometry.measuredDays(it.daily, data.period, end) }
     val partial = coverageNote(data.components.observedPct, data.period) != null
     val coverage = coverageNote(data.components.observedPct, data.period, measured.values.maxOrNull())
+    val watchTotal = data.watch.size
     // V3.3: in Expanded (tablet in landscape), "Trafic descendant" on the left, availability and "À surveiller"
     // on the right, with a taller chart; elsewhere the cards follow each other as in V3.2.
     if (LocalAppLayout.current == AppLayout.Expanded) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) { SpeedCard(data.box, data.period, end, coverage, offer, chartHeight = 160.dp) }
+            Column(Modifier.weight(1f)) { SpeedCard(data.box, data.period, end, coverage, offer, look, chartHeight = 160.dp) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                AvailabilityCard(data, end, measured, partial)
-                if (data.watch.isNotEmpty()) WatchCard(data.watch, data.period, onOpenEntity, onSeeAll)
+                AvailabilityCard(data, end, measured, partial, look)
+                if (data.watch.isNotEmpty()) WatchCard(data.watch, watchTotal, data.period, onOpenEntity, onSeeWatchAll, look)
             }
         }
         return
     }
-    SpeedCard(data.box, data.period, end, coverage, offer)
-    AvailabilityCard(data, end, measured, partial)
-    if (data.watch.isNotEmpty()) WatchCard(data.watch, data.period, onOpenEntity, onSeeAll)
+    SpeedCard(data.box, data.period, end, coverage, offer, look)
+    AvailabilityCard(data, end, measured, partial, look)
+    if (data.watch.isNotEmpty()) WatchCard(data.watch, watchTotal, data.period, onOpenEntity, onSeeWatchAll, look)
 }
 
 /** "Disponibilité, jour par jour": one strip of days per component, [measured] days per component id. */
 @Composable
-private fun AvailabilityCard(data: StatsUiState.Data, end: LocalDate, measured: Map<String, Int>, partial: Boolean) {
+private fun AvailabilityCard(
+    data: StatsUiState.Data,
+    end: LocalDate,
+    measured: Map<String, Int>,
+    partial: Boolean,
+    look: StaleCardLook,
+) {
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CardTitle(stringResource(R.string.stats_availability_title))
+            CardHeader(stringResource(R.string.stats_availability_title), look)
+            val groups = groupStatsComponents(data.components.components)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                data.components.components.forEach {
+                groups.infrastructure.forEach {
                     ComponentStrip(it, data.period, end, if (partial) measured.getValue(it.id) else data.period)
+                }
+                if (groups.devices.isNotEmpty()) {
+                    var expanded by rememberSaveable { mutableStateOf(false) }
+                    Row(
+                        Modifier.fillMaxWidth().height(48.dp).clickable { expanded = !expanded },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            devicesGroupLabel(groups.devices.size, devicesGroupPct(groups.devices), stringResource(R.string.stats_devices_group)),
+                            Modifier.weight(1f),
+                            style = style(14, 20, FontWeight.Medium, LocalAppColors.current.onSurfaceVariant),
+                            maxLines = 1,
+                        )
+                        Icon(
+                            AppIcons.ExpandMore,
+                            stringResource(R.string.stats_group_toggle),
+                            Modifier.size(20.dp),
+                            tint = LocalAppColors.current.onSurfaceVariant,
+                        )
+                    }
+                    if (expanded) {
+                        groups.devices.forEach {
+                            ComponentStrip(it, data.period, end, if (partial) measured.getValue(it.id) else data.period)
+                        }
+                    }
                 }
             }
             DayStripLegend()
@@ -215,14 +302,21 @@ private fun AvailabilityCard(data: StatsUiState.Data, end: LocalDate, measured: 
 
 /** "À surveiller": the least available entities of the period with at least one outage; a row opens the Detail. */
 @Composable
-private fun WatchCard(watch: List<EntityStats>, days: Int, onOpenEntity: (String) -> Unit, onSeeAll: () -> Unit) {
+private fun WatchCard(
+    watch: List<EntityStats>,
+    total: Int,
+    days: Int,
+    onOpenEntity: (String) -> Unit,
+    onSeeAll: () -> Unit,
+    look: StaleCardLook,
+) {
     val c = LocalAppColors.current
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(top = 16.dp, bottom = 4.dp)) {
-            Text(
+            CardHeader(
                 stringResource(R.string.stats_watch_title, days),
+                look,
                 Modifier.padding(horizontal = 20.dp).padding(bottom = 4.dp),
-                style = style(14, 20, FontWeight.Medium, c.onSurfaceVariant),
             )
             watch.forEach { e ->
                 ListRow(
@@ -247,7 +341,7 @@ private fun WatchCard(watch: List<EntityStats>, days: Int, onOpenEntity: (String
                 Modifier.fillMaxWidth().height(48.dp).clickable(onClick = onSeeAll).padding(horizontal = 20.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Text(stringResource(R.string.stats_watch_all), style = style(14, 20, FontWeight.Medium, c.primary))
+                Text(stringResource(R.string.stats_watch_all, total), style = style(14, 20, FontWeight.Medium, c.primary))
             }
         }
     }
@@ -260,6 +354,7 @@ private fun SpeedCard(
     end: LocalDate,
     coverage: String?,
     offer: FreeboxOffer,
+    look: StaleCardLook,
     chartHeight: Dp = 96.dp,
 ) {
     val c = LocalAppColors.current
@@ -268,20 +363,14 @@ private fun SpeedCard(
     val top = ChartGeometry.axisTop(values.filterNotNull().maxOrNull())
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                CardTitle(stringResource(R.string.stats_speed_title))
-                box.availability?.availabilityPct?.let {
-                    Box(
-                        Modifier.height(28.dp).clip(RoundedCornerShape(8.dp)).background(c.primaryContainer).padding(horizontal = 10.dp),
-                        Alignment.Center,
-                    ) {
-                        Text(
-                            stringResource(R.string.stats_pill_available, formatPct(it)),
-                            style = style(12, 16, FontWeight.Medium, c.onPrimaryContainer),
-                        )
-                    }
-                }
-            }
+            val availablePct = box.availability?.availabilityPct
+            CardHeader(
+                stringResource(R.string.stats_speed_title),
+                look,
+                trailing = availablePct?.let {
+                    { HeaderPill(stringResource(R.string.stats_pill_available, formatPct(it)), c.onPrimaryContainer, c.primaryContainer) }
+                },
+            )
             coverage?.let {
                 Text(it, Modifier.fillMaxWidth(), style = style(12, 16, color = c.onSurfaceVariant), textAlign = TextAlign.End)
             }
@@ -297,6 +386,7 @@ private fun SpeedCard(
                     ChartGeometry.axisDates(end, days).map(::formatShortDate),
                     stringResource(R.string.stats_chart_description, days),
                     height = chartHeight,
+                    curveAlpha = look.curveAlpha,
                 )
             } else {
                 Box(Modifier.fillMaxWidth().height(chartHeight).clip(RoundedCornerShape(12.dp)).background(c.neutralChip).padding(16.dp), Alignment.Center) {
@@ -365,3 +455,54 @@ private fun ComponentStrip(comp: ComponentStats, days: Int, end: LocalDate, meas
     }
     if (sheet) DaySheet(name, comp.daily, onDismiss = { sheet = false })
 }
+
+// V3.5 (VAO-17, R5): stale statistics (agent unreachable) at font scale 1.0 and 1.3, light and dark, on 360 dp.
+private fun previewStaleData(): StatsUiState.Data {
+    val end = LocalDate.of(2026, 12, 10)
+    val days = 30
+    val dates = List(days) { end.minusDays((days - 1 - it).toLong()).toString() }
+    fun comp(id: String, pct: Double, outages: Int) = ComponentStats(
+        id, availabilityPct = pct, outageCount = outages, totalDowntimeS = outages * 1800L, longestOutageS = 1800L,
+        daily = dates.mapIndexed { i, d -> DayPoint(d, if (i == 12 && outages > 0) 97.9 else 100.0) },
+    )
+    return StatsUiState.Data(
+        period = days,
+        components = ComponentsStats(
+            "2026-12-10T13:02:00Z", days,
+            components = listOf(comp("freebox", 99.8, 1), comp("home_assistant", 100.0, 0), comp("tapo", 96.5, 3)),
+        ),
+        box = BoxStats(
+            days,
+            availability = ComponentStats("freebox", availabilityPct = 99.8),
+            speeds = Speeds(
+                SpeedSummary(rateDown = Range(41.0, 2.0, 612.0), lineDown = Range(940.0, 940.0, 1000.0)),
+                dates.mapIndexed { i, d -> SpeedDay(d, rateDown = Range(avg = 30.0 + (i % 7) * 4.0)) },
+            ),
+        ),
+        watch = listOf(EntityStats("light.salon", "Lampe du salon", "light", 92.4, 6, 7200L, currentlyDown = true)),
+    )
+}
+
+@Composable
+private fun StaleStatsPreviewContent() {
+    listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
+        AppTheme(mode) {
+            Column(
+                Modifier.background(LocalAppColors.current.background).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val data = previewStaleData()
+                StaleStrip(data.components.generatedAt) {}
+                StatsContent(data, {}, {}, FreeboxOffer.None, staleCardLook(stale = true))
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 2200)
+@Composable
+private fun StaleStatsPreview() = StaleStatsPreviewContent()
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 2400, fontScale = 1.3f)
+@Composable
+private fun StaleStatsLargeFontPreview() = StaleStatsPreviewContent()

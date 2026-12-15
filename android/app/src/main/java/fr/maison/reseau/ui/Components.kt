@@ -59,7 +59,7 @@ private fun AppColors.container(level: StatusLevel) = when (level) {
     StatusLevel.Unknown -> neutralChip
 }
 
-private fun AppColors.onContainer(level: StatusLevel) = when (level) {
+internal fun AppColors.onContainer(level: StatusLevel) = when (level) {
     StatusLevel.Ok -> onOkContainer
     StatusLevel.Error -> onErrorContainer
     StatusLevel.Unknown -> onSurfaceVariant

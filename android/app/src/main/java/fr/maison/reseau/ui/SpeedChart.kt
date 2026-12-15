@@ -42,8 +42,11 @@ fun SpeedChart(
     description: String,
     modifier: Modifier = Modifier,
     height: Dp = 96.dp,
+    curveAlpha: Float = 1f,
 ) {
     val c = LocalAppColors.current
+    val lineColor = c.primary.copy(alpha = curveAlpha)
+    val areaColor = c.primaryContainer.copy(alpha = curveAlpha)
     val small = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, color = c.onSurfaceVariant)
     Column(modifier) {
         Box(Modifier.fillMaxWidth().height(height)) {
@@ -57,7 +60,7 @@ fun SpeedChart(
                 ChartGeometry.points(values, top, size.width, bottomPx - topPx).forEach { seg ->
                     val pts = seg.map { (x, y) -> Offset(x, topPx + y) }
                     if (pts.size == 1) {
-                        drawCircle(c.primary, 3.dp.toPx(), pts[0])
+                        drawCircle(lineColor, 3.dp.toPx(), pts[0])
                         return@forEach
                     }
                     val line = Path().apply {
@@ -70,8 +73,8 @@ fun SpeedChart(
                         lineTo(pts[0].x, bottomPx)
                         close()
                     }
-                    drawPath(area, c.primaryContainer)
-                    drawPath(line, c.primary, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(area, areaColor)
+                    drawPath(line, lineColor, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
             }
             Text(axisLabel, Modifier.padding(top = 4.dp), style = small)

@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 
 sealed interface MainUiState {
     data object Loading : MainUiState
+    data object NotConfigured : MainUiState
     data class Data(val status: StatusResponse) : MainUiState
     data class Unreachable(val lastKnown: StatusResponse?) : MainUiState
     data object Unauthorized : MainUiState
