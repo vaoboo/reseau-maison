@@ -395,6 +395,29 @@ class Store:
         row = self.conn.execute("SELECT value FROM kv WHERE key = ?", (key,)).fetchone()
         return row[0] if row else None
 
+    def record_agent_status(self, now: datetime, status: str, error_count: int = 0) -> None:
+        """Enregistre l'état de l'agent dans la table agent_status (VAO-55).
+
+        * `status` : 'ok', 'error' ou 'offline'
+        * `error_count` : compteur d'erreurs consécutives
+        * `last_success` : timestamp du dernier succès (mis à jour seulement si status='ok')
+        * `last_seen_at` : timestamp de la dernière lecture d'affichage (toujours mis à jour)
+        """
+        at = to_iso(now)
+        success_ts = None
+        if status == "ok":
+            success_ts = int(datetime.timestamp(now))  # timestamp UTC en secondes
+        self.conn.execute(
+            """UPDATE agent_status
+               SET status = ?, error_count = ?, last_seen_at = ?, updated_at = ?,
+                   last_success = COALESCE(
+                       (SELECT last_success FROM agent_status WHERE id = 1),
+                       0
+                   )
+               WHERE id = 1""",
+            (status, error_count, int(datetime.timestamp(now)), int(datetime.timestamp(now)), success_ts),
+        )
+
     def set_kv(self, key: str, value: str) -> None:
         with self.conn:
             self.conn.execute(

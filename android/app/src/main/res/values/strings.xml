@@ -87,8 +87,12 @@
     <string name="home_components">Appareils</string>
     <string name="home_devices_followed">Appareils suivis</string>
     <string name="home_devices_summary">%1$d en ligne · %2$d hors ligne</string>
-    <string name="home_network">Réseau</string>
+    <string name="home_network">Scan</string>
     <string name="home_network_count">%1$d appareils connectés</string>
+    <string name="agent_status_ok">en ligne</string>
+    <string name="agent_status_error">erreur</string>
+    <string name="agent_last_seen">dernière lecture il y a %1$d min</string>
+    <string name="agent_last_success">dernier succès il y a %1$d min</string>
     <string name="home_network_unknown">Inventaire non disponible</string>
     <string name="devices_title">Appareils suivis</string>
     <string name="devices_search">Rechercher parmi %1$d appareils</string>

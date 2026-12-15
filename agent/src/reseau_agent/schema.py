@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 
 from reseau_agent.timeutil import from_iso, to_iso
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 GAP = timedelta(minutes=3)  # a longer silence of the agent means it was stopped
 OUTAGE_COMPONENTS = ("freebox", "home_assistant", "tapo")
 STATIC_COMPONENTS = ("freebox", "home_assistant", "tapo", "agent")
@@ -174,6 +174,8 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         version = _user_version(conn)
     if version < 4:
         migrate_v3_to_v4(conn)
+    if version < 5:
+        migrate_v4_to_v5(conn)
 
 
 def migrate_v1_to_v2(conn: sqlite3.Connection) -> MigrationReport:
@@ -276,6 +278,34 @@ def migrate_v3_to_v4(conn: sqlite3.Connection) -> None:
         if fk:
             raise sqlite3.IntegrityError(f"foreign key check failed: {fk}")
         conn.execute("PRAGMA user_version = 4")
+
+
+def migrate_v4_to_v5(conn: sqlite3.Connection) -> None:
+    """VAO-55 (v5): add agent_status table for dedicated agent state tracking.
+
+    Tables created:
+      - agent_status: single-row table tracking agent online/offline state,
+        last success, error count, and last display timestamp.
+    Idempotent: no-op when already >= v5.
+    """
+    if _user_version(conn) >= 5:
+        return
+    with _transaction(conn):
+        conn.execute("""
+            CREATE TABLE agent_status (
+              id          INTEGER PRIMARY KEY CHECK(id = 1),
+              last_success INTEGER NOT NULL DEFAULT 0,
+              status        TEXT NOT NULL DEFAULT 'offline',
+              last_seen_at  INTEGER NOT NULL DEFAULT 0,
+              error_count   INTEGER NOT NULL DEFAULT 0,
+              updated_at    INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+        conn.execute("""
+            INSERT INTO agent_status (id, last_success, status, last_seen_at, error_count, updated_at)
+            VALUES (1, 0, 'offline', 0, 0, 0)
+        """)
+        conn.execute("PRAGMA user_version = 5")
 
 
 def _convert_checks(conn: sqlite3.Connection) -> MigrationReport:
