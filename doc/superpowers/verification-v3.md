@@ -1,5 +1,19 @@
 # Vérifications V3 sur le téléphone
 
+## V3.7 — Galaxy S25 et Galaxy Tab S6 Lite (15/12/2026, version 3.7 / code 12)
+
+APK debug 3.7 (branche `feat/v3.7`) installé en `install -r` sur les deux appareils (données conservées). Tests unitaires Android verts, build debug vert, suite agent Python 340 passed. Captures dans `ui-captures/` (non committées) ; aucune capture de l'écran Réglages n'est conservée ni jointe.
+
+| Écran | Appareil | Constat |
+| --- | --- | --- |
+| Accueil | S25 (thème sombre du système) | OK : titre « VaoHome_IA », bannière « Tout est en ligne », section unique « Appareils » — Freebox, Home Assistant, Appareils Tapo, Agent sur le PC, rangée « Scan » intégrée (« N appareils connectés »), puis « Appareils suivis ». Aucune carte « Scan » séparée (`v37-s25-accueil`, `v37-s25-accueil-bas`). |
+| Réseau (depuis Scan) | S25 | OK : la rangée Scan ouvre l'écran Réseau, retour normal (`v37-s25-reseau`). |
+| Statistiques | S25 | OK pour les cartes existantes. La rangée « Agent sur le PC » (VAO-56) n'apparaît pas encore : l'agent qui tourne sur le PC n'a pas encore reçu le code V3.7 (redémarrage du service requis après merge) — dégradation propre, aucun plantage (`v37-s25-stats`, `v37-s25-stats-bas`). |
+| État agent (rangée Scan) | S25 | Non visible pour la même raison (VAO-55) : la synthèse réseau seule s'affiche, comme prévu chez un agent plus ancien. |
+| Installation / version | S25 et tablette | OK : `versionName 3.7`, `versionCode 12` sur les deux appareils ; « À propos » affiche 3.7 sur la tablette. |
+| Tablette, Accueil paysage | Tab S6 Lite | En attente : l'application y ouvre les Réglages non configurés (adresse de l'agent et jeton à saisir par l'utilisateur sur la tablette) ; la vérification Expanded (deux colonnes, rangée Scan à droite) sera refaite après configuration. Note pour les prochains devs : prioriser les tests sur la tablette associée. |
+| Logcat | S25 | Aucune erreur `AndroidRuntime:E` pendant le parcours. |
+
 ## V3.6 — Galaxy S25 (déploiement du 14/12/2026, version 3.6 / code 9)
 
 Parcours ciblé sur les changements, clair puis sombre. Captures dans `ui-captures/` (non commitées).
