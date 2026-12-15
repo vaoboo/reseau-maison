@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Réseau maison</string>
+    <string name="app_name">VaoHome_IA</string>
     <string name="settings_title">Réglages</string>
     <string name="settings_url_label">Adresse de l\'agent</string>
     <string name="settings_url_hint">http://192.0.2.10:8765</string>
@@ -28,7 +28,7 @@
     <string name="settings_test">Tester la connexion</string>
     <string name="settings_testing">Test en cours…</string>
     <string name="settings_saved">Réglages enregistrés</string>
-    <string name="main_title">Réseau maison</string>
+    <string name="main_title">VaoHome_IA</string>
     <string name="main_refresh">Actualiser</string>
     <string name="main_settings">Réglages</string>
     <string name="main_back">Retour</string>
@@ -67,7 +67,7 @@
     <string name="entity_last_changed">Dernier changement</string>
     <string name="entity_attributes">Attributs</string>
     <string name="entity_attributes_others">Autres attributs</string>
-    <string name="home_title">VaoHome</string>
+    <string name="home_title">VaoHome_IA</string>
     <string name="tab_home">Accueil</string>
     <string name="tab_stats">Statistiques</string>
     <string name="tab_entities">Entités</string>
