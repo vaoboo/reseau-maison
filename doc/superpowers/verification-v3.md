@@ -6,14 +6,14 @@ Parcours ciblé sur les changements, clair puis sombre. Captures dans `ui-captur
 
 | Écran | Clair | Sombre |
 | --- | --- | --- |
-| Accueil | OK : bannière « Tout est en ligne » et « 3 composants · mis à jour à HH:MM » malgré 2 appareils Tapo hors ligne ; section unique « Appareils » avec 4 lignes d'infrastructure puis « Appareils suivis » et ligne « Réseau » séparée (`v36-clair-accueil`, `v36-clair-accueil-bas`) | OK : mêmes libellés et ordre, thème sombre (`v36-sombre-accueil`) |
+| Accueil | À vérifier avec VAO-53 : bannière « Tout est en ligne » et « 3 composants · mis à jour à HH:MM » malgré 2 appareils Tapo hors ligne ; section unique « Appareils » avec 4 lignes d'infrastructure puis « Appareils suivis » et ligne « Réseau » séparée (`v36-clair-accueil`, `v36-clair-accueil-bas`) | À vérifier avec VAO-53 : mêmes libellés et ordre, thème sombre (`v36-sombre-accueil`) |
 | Appareils suivis | OK : titre, recherche, puces « Toutes » / « Indisponibles · 0 », état vide « Aucun appareil suivi » ; la liste est vide car l'agent en place n'envoie pas encore de composants `ha:` / `meross:` (`v36-clair-appareils`) | non refait |
 | Réseau | OK : écran dédié, pas d'onglet supplémentaire ; état d'erreur explicite « Inventaire réseau indisponible » + « Réessayer » car l'agent en place n'expose pas encore `/network` (`v36-clair-reseau`) | non refait |
 | Statistiques | OK : bandes des 4 composants d'infrastructure ; le groupe replié « Appareils » n'apparaît pas tant que l'agent n'envoie pas de composants suivis (`v36-clair-statistiques`) | OK (`v36-sombre-statistiques`) |
 | Retour système | OK : Appareils puis Accueil, Réseau puis Accueil, sans plantage | OK |
 | Logcat | Aucune erreur `AndroidRuntime` | Aucune erreur `AndroidRuntime` |
 
-Limite connue : le niveau global et le décompte de la bannière ignorent volontairement Tapo, Meross, les appareils HA suivis et l'inventaire réseau. Les écrans « Appareils suivis » et « Réseau » sont fonctionnels mais vides ou en erreur tant que l'agent Python V3.6 n'est pas installé sur le PC.
+Limite connue (implémentée par VAO-53) : le niveau global et le décompte de la bannière ignorent volontairement Tapo, Meross, les appareils HA suivis et l'inventaire réseau ; le calcul ne lit que les 3 composants (Freebox, Home Assistant, Agent sur le PC). Les écrans « Appareils suivis » et « Réseau » sont fonctionnels mais vides ou en erreur tant que l'agent Python V3.6 n'est pas installé sur le PC.
 
 Pas d'émulateur sur le PC de développement : les contrôles visuels sont à faire par l'utilisateur, par rapport aux planches de la maquette.
 

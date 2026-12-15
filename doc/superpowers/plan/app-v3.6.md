@@ -39,6 +39,14 @@ Décision utilisateur du 14/12/2026 : sur l'Accueil, **fusionner « Composants �
 4. « Inconnu » sans nom d'hôte ; absent plus de 7 jours hors décompte, purge à 65 jours ; rapprochement MAC puis nom normalisé.
 5. Alerte sur tout nouvel appareil avec nom ; MAC localement administrées exclues ; une notification par cycle, jamais deux fois la même MAC.
 
+## VAO-53 — statut global limité aux 3 composants
+
+1. Filtrage sur `BANNER_COMPONENT_IDS` (`freebox`, `home_assistant`, `agent`) dans `ui/HomeBanner.kt` : le décompte, le niveau, le titre, le détail et la fraîcheur de la bannière d'Accueil ne portent que sur ces 3 composants. Tapo, Meross, `ha:` et `net:` ne modifient ni le titre, ni le niveau, ni le décompte.
+2. « Données périmées » calculée sur les 3 composants comptés uniquement (avant `newestCheckedAt`).
+3. Retirer la branche Tapo de `singleDownTitle` (elle ne sert plus à la bannière) ; `tapoChipText` et `strings.tapoDown` restent utilisés par la ligne Appareils Tapo.
+4. Aperçu « 4 composants » de `ui/Components.kt` aligné (« 3 composants »).
+5. Tests : nouveau test du filtrage (échec d'abord), adaptation validée des assertions de `android/app/src/test/java/fr/maison/reseau/HomeBannerTest.kt`.
+
 ## Déploiement — version 3.6.2 (15/12/2026)
 
 - `versionName = "3.6.2"`, `versionCode = 10` ; « À propos » affiche 3.6.2 (lu dans le paquet).
@@ -47,7 +55,7 @@ Décision utilisateur du 14/12/2026 : sur l'Accueil, **fusionner « Composants �
 
 ## Critères d'acceptation
 
-- [ ] Accueil : une seule section « Appareils », une seule ligne de synthèse pour les appareils suivis, bannière à trois composants (Freebox, Home Assistant, Agent sur le PC).
+- [x] Accueil : une seule section « Appareils », une seule ligne de synthèse pour les appareils suivis, bannière à trois composants (Freebox, Home Assistant, Agent sur le PC).
 - [ ] VAO-50 avant VAO-52 avant VAO-51 ; aucun développement en parallèle de VAO-51 et VAO-52.
 - [ ] Aucun domaine exclu ne devient un composant ; une Sonos qui perd un capteur reste en ligne.
 - [ ] Deux cycles `unavailable` ouvrent une coupure ; le retour la ferme immédiatement ; un appareil retiré ne reste pas en panne.
