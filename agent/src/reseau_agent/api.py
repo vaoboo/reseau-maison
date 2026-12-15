@@ -16,6 +16,8 @@ log = logging.getLogger("reseau_agent.api")
 # VAO-11 : get_devices(entity_ids) -> ({entity_id: (device_id, device_name)}, devices_known)
 GetDevices = Callable[[list[str]], Awaitable[tuple[dict[str, tuple[str | None, str | None]], bool]]]
 GetNetwork = Callable[[], dict]
+# VAO-55 (V3.7) : ligne agent_status relue pour /status (epoch secondes), None chez un agent plus ancien.
+GetAgentStatus = Callable[[], dict | None]
 
 LABELS = {
     "freebox": "Freebox",
@@ -57,6 +59,7 @@ def create_app(
     keep_days: int = 65,
     get_devices: GetDevices | None = None,
     get_network: GetNetwork | None = None,
+    get_agent_status: GetAgentStatus | None = None,
 ) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     expected = f"Bearer {token}".encode()
@@ -77,6 +80,20 @@ def create_app(
         ids = [cid for cid in LABELS if cid in latest]
         ids += sorted(cid for cid in latest if cid not in LABELS)
         components = [_component(cid, latest[cid]) for cid in ids]
+        # VAO-55 (V3.7) : état dédié de l'agent sur son composant, seulement quand il est lu.
+        if get_agent_status is not None:
+            try:
+                agent_row = get_agent_status()
+            except Exception:
+                log.warning("état de l'agent illisible pour /status", exc_info=True)
+                agent_row = None
+            if agent_row:
+                for comp in components:
+                    if comp["id"] == "agent":
+                        comp["agent_status"] = agent_row["status"]
+                        comp["agent_last_success"] = agent_row["last_success"]
+                        comp["agent_last_seen"] = agent_row["last_seen_at"]
+                        break
         return {"generated_at": _now_iso(), "components": components}
 
     @app.get("/entities", dependencies=[Depends(require_token)])

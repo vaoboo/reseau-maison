@@ -278,7 +278,13 @@ private fun HomeComponents(
                 }
                 HomeCardRow.Scan -> ListRow(
                     stringResource(R.string.home_network),
-                    subtitle = networkSummary ?: stringResource(R.string.home_network_unknown),
+                    // VAO-55 : l'état de l'agent complète la synthèse réseau quand /status le fournit.
+                    subtitle = listOfNotNull(
+                        networkSummary ?: stringResource(R.string.home_network_unknown),
+                        status?.components?.firstOrNull { it.id == "agent" }?.let {
+                            agentStatusText(it.agentStatus, it.agentLastSuccess, it.agentLastSeen, now, bannerStrings())
+                        },
+                    ).joinToString(" · "),
                     titleMaxLines = 2,
                     subtitleMaxLines = 2,
                     leading = { IconBadge(AppIcons.Router) },
@@ -346,6 +352,11 @@ internal fun bannerStrings() = UiStrings(
     tapoOthersOne = stringResource(R.string.tapo_others_one),
     tapoOthersMany = stringResource(R.string.tapo_others_many),
     tapoAllOnline = stringResource(R.string.tapo_all_online),
+    agentLabel = stringResource(R.string.agent_label),
+    agentStatusOk = stringResource(R.string.agent_status_ok),
+    agentStatusError = stringResource(R.string.agent_status_error),
+    agentStatusOffline = stringResource(R.string.agent_status_offline),
+    agentLastSuccess = stringResource(R.string.agent_last_success),
 )
 
 
