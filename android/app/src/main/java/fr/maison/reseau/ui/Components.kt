@@ -374,7 +374,7 @@ private fun AppCardPreview() = PreviewBoth { AppCard { ListRow("Freebox", subtit
 @Preview(showBackground = true)
 @Composable
 private fun StatusBannerPreview() = PreviewBoth {
-    StatusBanner(StatusLevel.Ok, "Tout est en ligne", "4 composants")
+    StatusBanner(StatusLevel.Ok, "Tout est en ligne", "3 composants")
     StatusBanner(StatusLevel.Error, "Indisponible", "depuis 11:04")
 }
 

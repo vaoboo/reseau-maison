@@ -298,3 +298,7 @@ Ordre imposé : **VAO-50 → VAO-52 → VAO-51**. VAO-51 et VAO-52 ne sont jamai
 - Route `/network` en lecture seule, sans adresse IP ; carte « Réseau » sur l'Accueil à part de la section « Appareils ».
 - « Inconnu » quand aucun nom d'hôte n'est disponible ; un appareil absent depuis plus de 7 jours est hors décompte ; purge à 65 jours comme les autres historiques.
 - Alertes : tout nouvel appareil avec nom donne lieu à une notification ; les MAC localement administrées sont exclues ; une notification par cycle au plus, jamais deux fois la même MAC.
+
+### VAO-53 — aucune changement de modèle
+
+- Aucun modèle de données (ni agent, ni API, ni base SQLite, ni modèle de l'application) ; la règle « la bannière d'Accueil ne compte que Freebox, Home Assistant et Agent sur le PC (3 composants) » est mise en œuvre côté application (`bannerComponents` dans `ui/HomeBanner.kt`).
