@@ -1,4 +1,4 @@
-"""Availability statistics computed from observation periods, outages and speed samples (semantics: ruling S13).
+﻿"""Availability statistics computed from observation periods, outages and speed samples (semantics: ruling S13).
 
 All intervals are half-open-agnostic (start, end) pairs of aware UTC datetimes.
 """
@@ -238,15 +238,24 @@ class StatsService:
         obs = intersect(_load_observed(self._store, now), [(window.start, window.end)])
         return _pct(100.0 * _length(obs) / wlen)
 
+    def component_availability(self, component: str, days: int = 60) -> float | None:
+        """VAO-51: availability for one component (used by /network), same logic as stats."""
+        days, now, window = self._window(days)
+        return component_stats(self._store, component, window, now, self._tz).availability_pct
+
     def components(self, days: int) -> dict:
         days, now, window = self._window(days)
         labels = self._labels()
+        # include dynamic device/network components (v3.6) after the 3 infra components
+        extra = [r[0] for r in self._store.conn.execute(
+            "SELECT code FROM components WHERE code NOT IN ('freebox','home_assistant','tapo','agent') ORDER BY code")]
+        codes = list(STATS_COMPONENTS) + extra
         return {
             "generated_at": to_iso(now), "days": days,
             "observed_pct": self._observed_pct(window, now),
             "components": [
                 _component_dict(c, labels.get(c, c), component_stats(self._store, c, window, now, self._tz))
-                for c in STATS_COMPONENTS],
+                for c in codes],
         }
 
     def box(self, days: int) -> dict:

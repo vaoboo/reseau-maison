@@ -1,4 +1,4 @@
-"""VAO-11 : cache mémoire des appareils Home Assistant, lu seulement par /entities.
+﻿"""VAO-11 : cache mémoire des appareils Home Assistant, lu seulement par /entities.
 
 VAO-12 : la lecture se fait toujours dans une tâche de fond ; /entities n'attend jamais plus de
 LOOKUP_WAIT_SECONDS ; le démarrage de l'agent précharge les appareils (preload)."""
@@ -13,7 +13,9 @@ from reseau_agent.collectors.home_assistant import HaUnreachable
 
 log = logging.getLogger("reseau_agent.devices")
 
-Devices = dict[str, tuple[str | None, str | None]]
+# VAO-11: 2-tuples (device_id, device_name) for /entities.
+# V3.6: 3-tuples add manufacturer, 4-tuples also add normalized MACs (VAO-50/51/52).
+Devices = dict[str, tuple]
 
 MAX_AGE_SECONDS = 600.0  # relu au plus toutes les 10 minutes
 MIN_GAP_SECONDS = 60.0  # jamais deux lectures à moins d'une minute (entité inconnue, échec)
@@ -29,7 +31,7 @@ class DeviceCache:
     mapping while the read goes on. A failed read keeps the last known mapping. Logs carry neither the token nor
     the Home Assistant address."""
 
-    def __init__(self, fetch: Callable[[], Awaitable[Devices]], now: Callable[[], float] = time.monotonic,
+    def __init__(self, fetch: Callable[[], Awaitable[dict]], now: Callable[[], float] = time.monotonic,
                  max_age: float = MAX_AGE_SECONDS, min_gap: float = MIN_GAP_SECONDS,
                  wait: float = LOOKUP_WAIT_SECONDS,
                  sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:
@@ -39,7 +41,7 @@ class DeviceCache:
         self._min_gap = min_gap
         self._wait = wait
         self._sleep = sleep
-        self._devices: Devices | None = None
+        self._devices: dict | None = None
         self._read_at: float | None = None
         self._attempt_at: float | None = None
         self._task: asyncio.Task | None = None
@@ -92,12 +94,26 @@ class DeviceCache:
             self._task.cancel()
             await asyncio.gather(self._task, return_exceptions=True)
 
-    async def lookup(self, entity_ids: Iterable[str]) -> tuple[Devices, bool]:
-        """(mapping, devices_known): devices_known is True once a read has succeeded."""
+    async def _lookup_rows(self, entity_ids: Iterable[str]) -> tuple[dict, bool]:
         self._start_if_wanted(list(entity_ids))
         if self._running():
             # asyncio.wait n'annule pas la lecture : passé le délai, elle continue en fond.
             await asyncio.wait({self._task}, timeout=self._wait)
+        if self._devices is None:
+            return {}, False
+        return dict(self._devices), True
+
+    async def lookup(self, entity_ids: Iterable[str]) -> tuple[dict, bool]:
+        """(mapping, devices_known): VAO-11/12 contract, only (device_id, device_name)."""
+        rows, known = await self._lookup_rows(entity_ids)
+        return ({eid: (row[0], row[1]) for eid, row in rows.items()}, known)
+
+    async def lookup_details(self, entity_ids: Iterable[str]) -> tuple[dict, bool]:
+        """V3.6 : même lecture bornée, mais conserve fabricant et MAC de l'appareil."""
+        return await self._lookup_rows(entity_ids)
+
+    def snapshot(self) -> tuple[dict, bool]:
+        """Return last known mapping without triggering a read (used by the collector cycle)."""
         if self._devices is None:
             return {}, False
         return dict(self._devices), True

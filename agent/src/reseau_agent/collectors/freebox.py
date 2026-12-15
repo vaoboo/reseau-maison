@@ -1,10 +1,16 @@
+import asyncio
 import hashlib
 import hmac
 from datetime import datetime
+from typing import Any
 
 import httpx
 
-from reseau_agent.models import CheckResult, SpeedSample
+from reseau_agent.collectors.mac import normalize_mac, vendor_prefix
+from reseau_agent.models import CheckResult, NetworkDevice, NetworkSnapshot, SpeedSample
+
+LAN_PATH = "lan/browser/pub/"
+DHCP_PATH = "dhcp/dynamic_lease/"
 
 
 def _is_number(value: object) -> bool:
@@ -33,6 +39,73 @@ class _FreeboxError(Exception):
 
 class _AuthRequired(_FreeboxError):
     pass
+
+
+class _RightsDenied(_FreeboxError):
+    pass
+
+
+class _UnreadableNetwork(_FreeboxError):
+    pass
+
+
+class _UnreachableNetwork(_FreeboxError):
+    pass
+
+
+def _text(value: Any) -> str | None:
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    return None
+
+
+def _link(value: Any) -> str:
+    raw = _text(value)
+    if raw is None:
+        return "wired"
+    lowered = raw.lower()
+    return "wifi" if "wifi" in lowered or "wireless" in lowered or "wlan" in lowered else "wired"
+
+
+def _merge_network_rows(lan: list[dict], leases: list[dict], now: datetime) -> list[NetworkDevice]:
+    """Fusion par MAC normalisée ; le nom LAN est prioritaire, le bail DHCP le complète."""
+    found: dict[str, NetworkDevice] = {}
+    for row in lan:
+        mac = normalize_mac(row.get("mac"))
+        if mac is None:
+            continue
+        active = row.get("active")
+        online = active if isinstance(active, bool) else True
+        found[mac] = NetworkDevice(
+            mac=mac,
+            hostname=_text(row.get("hostname")),
+            vendor=_text(row.get("vendor_name")) or _text(row.get("vendor")) or vendor_prefix(mac),
+            link=_link(row.get("link") or row.get("media") or row.get("type")),
+            online=online,
+            seen_at=now,
+        )
+    for row in leases:
+        mac = normalize_mac(row.get("mac"))
+        if mac is None:
+            continue
+        previous = found.get(mac)
+        hostname = _text(row.get("hostname")) or _text(row.get("comment"))
+        vendor = _text(row.get("vendor_name")) or _text(row.get("vendor"))
+        if previous is None:
+            found[mac] = NetworkDevice(
+                mac=mac, hostname=hostname, vendor=vendor or vendor_prefix(mac),
+                link="wired", online=True, seen_at=now,
+            )
+        else:
+            found[mac] = NetworkDevice(
+                mac=mac,
+                hostname=previous.hostname or hostname,
+                vendor=previous.vendor or vendor or vendor_prefix(mac),
+                link=previous.link,
+                online=previous.online or True,
+                seen_at=now,
+            )
+    return [found[mac] for mac in sorted(found)]
 
 
 class FreeboxCollector:
@@ -83,6 +156,59 @@ class FreeboxCollector:
                 raise _AuthRequired()
             raise _FreeboxError(str(body.get("error_code")))
         return body["result"]
+
+    async def _read_network_list(self, path: str) -> list[dict]:
+        """Une lecture authentifiée ; distingue droits insuffisants et session expirée."""
+        base = await self._discover()
+        try:
+            r = await self._http.get(
+                f"{base}{path}", headers={"X-Fbx-App-Auth": self._session_token or ""}
+            )
+        except httpx.HTTPError as exc:
+            raise _UnreachableNetwork() from exc
+        try:
+            body = r.json()
+        except ValueError as exc:
+            raise _UnreadableNetwork() from exc
+        error_code = body.get("error_code") if isinstance(body, dict) else None
+        if error_code == "auth_required":
+            raise _AuthRequired()
+        if r.status_code == 403:
+            raise _RightsDenied()
+        try:
+            r.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise _UnreachableNetwork() from exc
+        if not isinstance(body, dict) or not body.get("success"):
+            raise _UnreadableNetwork()
+        result = body.get("result")
+        if not isinstance(result, list):
+            raise _UnreadableNetwork()
+        return [row for row in result if isinstance(row, dict)]
+
+    async def fetch_network(self, now: datetime) -> NetworkSnapshot:
+        """VAO-51 : LAN + baux DHCP, jamais d'adresse IP, clean state sur 403."""
+        try:
+            if self._session_token is None:
+                await self._login()
+            try:
+                lan, leases = await asyncio.gather(
+                    self._read_network_list(LAN_PATH), self._read_network_list(DHCP_PATH)
+                )
+            except _AuthRequired:
+                await self._login()
+                lan, leases = await asyncio.gather(
+                    self._read_network_list(LAN_PATH), self._read_network_list(DHCP_PATH)
+                )
+            return NetworkSnapshot(_merge_network_rows(lan, leases, now), now, True, None)
+        except _RightsDenied:
+            # Le jeton est valide : on garde la session, mais on ne retentera pas à chaque cycle.
+            return NetworkSnapshot([], now, False, "droits Réseau/DHCP insuffisants")
+        except _UnreadableNetwork:
+            return NetworkSnapshot([], now, False, "réponse réseau illisible")
+        except (httpx.HTTPError, _FreeboxError, ValueError, KeyError, TypeError):
+            self._session_token = None
+            return NetworkSnapshot([], now, False, "box injoignable")
 
     async def check(self, now: datetime) -> CheckResult:
         try:

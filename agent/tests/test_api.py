@@ -60,6 +60,26 @@ def test_status_shape_lists_components_with_labels():
     assert body["components"][2]["label"] == "Agent (PC)"
 
 
+def test_status_includes_dynamic_components_with_their_label():
+    latest = {
+        "freebox": CheckResult("freebox", True, None, {}, NOW),
+        "meross:switch.prise": CheckResult(
+            "meross:switch.prise", True, None, {"entities": 1, "unavailable": 0}, NOW,
+            label="Prise bureau",
+        ),
+    }
+    comps = make_client(latest).get("/status", headers=AUTH).json()["components"]
+    assert [c["id"] for c in comps] == ["freebox", "meross:switch.prise"]
+    assert comps[1] == {
+        "id": "meross:switch.prise",
+        "label": "Prise bureau",
+        "ok": True,
+        "detail": None,
+        "metrics": {"entities": 1, "unavailable": 0},
+        "checked_at": NOW.isoformat(),
+    }
+
+
 def test_status_returns_tapo_offline_list_apart_from_metrics():
     latest = {
         "freebox": CheckResult("freebox", True, None, {"down_mbps": 4.0}, NOW),

@@ -1,12 +1,14 @@
-import json
+﻿import json
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from reseau_agent.models import CheckResult, EntityState, SpeedSample
-from reseau_agent.schema import OUTAGE_COMPONENTS, connect, ensure_schema
+from reseau_agent.models import CheckResult, EntityState, NetworkSnapshot, SpeedSample
+from reseau_agent.schema import OUTAGE_COMPONENTS, STATIC_COMPONENTS, connect, ensure_schema
 from reseau_agent.timeutil import from_iso, to_iso
 
 RESTART_GAP = timedelta(minutes=3)  # a longer silence means the agent was stopped (or the PC asleep)
+NETWORK_ABSENT_AFTER = timedelta(days=7)
+NETWORK_STATE_KEY = "network_state"
 
 
 def _since(last_changed: str | None, now: datetime) -> str | None:
@@ -27,6 +29,7 @@ class PurgeReport:
     speed_samples: int
     observation_periods: int
     entities: int
+    network_devices: int = 0
 
 
 class Store:
@@ -140,6 +143,13 @@ class Store:
             (r.component, int(r.ok), r.detail, json.dumps(r.metrics), to_iso(r.checked_at)),
         )
 
+    def _ensure_component(self, code: str, label: str) -> None:
+        self.conn.execute(
+            "INSERT INTO components (code, label) VALUES (?, ?) "
+            "ON CONFLICT(code) DO UPDATE SET label = excluded.label",
+            (code, label),
+        )
+
     def _update_component_outage(self, r: CheckResult) -> None:
         at = to_iso(r.checked_at)
         is_open = self.conn.execute(
@@ -155,13 +165,199 @@ class Store:
                 (at, r.component),
             )
 
+    def record_components(self, now: datetime, results: list[CheckResult], known_prefix: str | None = None,
+                          removed_reason: str = "device_removed") -> None:
+        """Upsert dynamic components (Meross/HA/network) and manage their outages.
+
+        When known_prefix is given, any existing current_status with that prefix not present in
+        results is considered removed: its open outage is closed with removed_reason and its
+        current_status row is deleted.
+        """
+        with self.conn:
+            self._record_components_rows(now, results, known_prefix, removed_reason)
+
+    def _record_components_rows(self, now: datetime, results: list[CheckResult],
+                                known_prefix: str | None = None,
+                                removed_reason: str = "device_removed",
+                                observe: bool = True) -> None:
+        """Same work inside the caller's transaction (network polling skips the agent-gap logic)."""
+        if observe:
+            self._observe(now)
+        seen: set[str] = set()
+        for r in results:
+            seen.add(r.component)
+            metrics = dict(r.metrics) if isinstance(r.metrics, dict) else {}
+            # V3.6: labels and internal selection keys live on CheckResult, not in metrics_json.
+            label = r.label or metrics.pop("label", None)
+            for internal in ("label", "primary", "device_id"):
+                metrics.pop(internal, None)
+            if not isinstance(label, str) or not label:
+                label = r.component
+            stored = CheckResult(r.component, r.ok, r.detail, metrics, r.checked_at, label)
+            self._ensure_component(r.component, label)
+            self._upsert_status(stored)
+            self._update_component_outage(stored)
+        if known_prefix is not None:
+            rows = self.conn.execute(
+                "SELECT component FROM current_status WHERE component LIKE ?",
+                (known_prefix + '%',),
+            ).fetchall()
+            at = to_iso(now)
+            for row in rows:
+                code = row[0]
+                if code in seen:
+                    continue
+                self.conn.execute(
+                    "UPDATE component_outages SET ended_at = MAX(started_at, ?), end_reason = ? "
+                    "WHERE component = ? AND ended_at IS NULL",
+                    (at, removed_reason, code),
+                )
+                self.conn.execute("DELETE FROM current_status WHERE component = ?", (code,))
+
+    def record_network(self, now: datetime, snapshot: NetworkSnapshot,
+                       matches: dict[str, str] | None = None) -> None:
+        """VAO-51 : enregistre un sondage réseau ; clean state si les droits manquent."""
+        state = {
+            "polled_at": to_iso(snapshot.polled_at),
+            "available": snapshot.ok,
+            "error": snapshot.error,
+        }
+        with self.conn:
+            self._set_kv_unlocked(NETWORK_STATE_KEY, json.dumps(state))
+        self._record_components_rows(now, [CheckResult(
+            "network", snapshot.ok, snapshot.error, {}, snapshot.polled_at, "Recensement réseau",
+        )], observe=False)
+        if not snapshot.ok:
+            return
+
+        self.mark_network_absent(now)
+        self.upsert_network_devices(snapshot.devices, now, matches)
+        seen = {d.mac for d in snapshot.devices}
+        with self.conn:
+            if seen:
+                self.conn.execute(
+                    "UPDATE network_devices SET online = 0 WHERE mac NOT IN (%s)" %
+                    ",".join("?" * len(seen)), tuple(seen),
+                )
+            else:
+                self.conn.execute("UPDATE network_devices SET online = 0")
+
+        cutoff = to_iso(now - NETWORK_ABSENT_AFTER)
+        recent = [r for r in self.list_network_devices() if r["last_seen_at"] >= cutoff]
+        results = []
+        for row in recent:
+            online = bool(row["online"])
+            label = row["hostname"] or row["vendor"] or "Appareil inconnu"
+            results.append(CheckResult(
+                f"net:{row['mac']}", online, None if online else "absent",
+                {"online": int(online)}, now, label,
+            ))
+        self._record_components_rows(
+            now, results, known_prefix="net:", removed_reason="device_absent", observe=False,
+        )
+
+    def network_state(self) -> dict:
+        """Dernier résultat de sondage, sans aucune adresse IP."""
+        raw = self.get_kv(NETWORK_STATE_KEY)
+        if raw is None:
+            return {"polled_at": None, "available": False, "error": "inventaire non encore réalisé"}
+        return json.loads(raw)
+
+    def network_device_rows(self) -> list[dict]:
+        """Appareils vus depuis le dernier sondage moins 7 jours : les absents ne comptent pas."""
+        rows = self.list_network_devices()
+        if not rows:
+            return []
+        polled_at = self.network_state().get("polled_at")
+        ref = from_iso(polled_at) if polled_at else max(from_iso(r["last_seen_at"]) for r in rows)
+        cutoff = to_iso(ref - NETWORK_ABSENT_AFTER)
+        return [r for r in rows if r["last_seen_at"] >= cutoff]
+
+    def _set_kv_unlocked(self, key: str, value: str) -> None:
+        self.conn.execute(
+            "INSERT INTO kv (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, value),
+        )
+
+    def mark_network_absent(self, now: datetime, absent_after: timedelta = NETWORK_ABSENT_AFTER) -> int:
+        """VAO-51: devices silent > 7 days leave the count and have their outage closed as device_absent."""
+        limit = to_iso(now - absent_after)
+        rows = self.conn.execute(
+            "SELECT mac FROM network_devices WHERE last_seen_at < ?", (limit,),
+        ).fetchall()
+        at = to_iso(now)
+        changed = 0
+        with self.conn:
+            for row in rows:
+                mac = row[0]
+                self.conn.execute("UPDATE network_devices SET online = 0 WHERE mac = ?", (mac,))
+                self.conn.execute(
+                    "UPDATE component_outages SET ended_at = MAX(started_at, ?), end_reason = 'device_absent' "
+                    "WHERE component = ? AND ended_at IS NULL",
+                    (at, f"net:{mac}"),
+                )
+                changed += 1
+        return changed
+
+    def purge_network_devices(self, limit: datetime) -> int:
+        """VAO-51: purge network devices not seen since limit, with their component rows/outages."""
+        lim = to_iso(limit)
+        with self.conn:
+            rows = self.conn.execute("SELECT mac FROM network_devices WHERE last_seen_at < ?", (lim,)).fetchall()
+            macs = [r[0] for r in rows]
+            for mac in macs:
+                code = f"net:{mac}"
+                self.conn.execute("DELETE FROM component_outages WHERE component = ?", (code,))
+                self.conn.execute("DELETE FROM current_status WHERE component = ?", (code,))
+                self.conn.execute("DELETE FROM components WHERE code = ?", (code,))
+                self.conn.execute("DELETE FROM network_devices WHERE mac = ?", (mac,))
+        return len(macs)
+
+    def upsert_network_devices(self, devices, now: datetime,
+                               ha_matches: dict[str, str] | None = None) -> dict[str, bool]:
+        """VAO-51: upsert LAN devices (no IP stored). Returns {mac: seen_before}."""
+        seen_before: dict[str, bool] = {}
+        with self.conn:
+            for d in devices:
+                row = self.conn.execute("SELECT mac FROM network_devices WHERE mac = ?", (d.mac,)).fetchone()
+                seen_before[d.mac] = row is not None
+                ha_id = (ha_matches or {}).get(d.mac)
+                first_seen = to_iso(d.seen_at) if row is None else None
+                if row is None:
+                    self.conn.execute(
+                        "INSERT INTO network_devices (mac, hostname, vendor, link, first_seen_at, last_seen_at, online, ha_device_id) "
+                        "VALUES (?,?,?,?,?,?,?,?)",
+                        (d.mac, d.hostname, d.vendor, d.link, first_seen, to_iso(d.seen_at),
+                         int(d.online), ha_id),
+                    )
+                else:
+                    self.conn.execute(
+                        "UPDATE network_devices SET hostname=COALESCE(?,hostname), vendor=COALESCE(?,vendor), "
+                        "link=?, last_seen_at=?, online=?, "
+                        "ha_device_id=COALESCE(?,ha_device_id) WHERE mac=?",
+                        (d.hostname, d.vendor, d.link, to_iso(d.seen_at), int(d.online), ha_id, d.mac),
+                    )
+        return seen_before
+
+    def list_network_devices(self) -> list[dict]:
+        rows = self.conn.execute(
+            "SELECT mac, hostname, vendor, link, first_seen_at, last_seen_at, online, ha_device_id FROM network_devices "
+            "ORDER BY last_seen_at DESC"
+        ).fetchall()
+        return [dict(r) for r in rows]
+
     def latest(self) -> dict[str, CheckResult]:
         rows = self.conn.execute(
-            "SELECT component, ok, detail, metrics_json, checked_at FROM current_status ORDER BY rowid"
+            "SELECT s.component, s.ok, s.detail, s.metrics_json, s.checked_at, c.label "
+            "FROM current_status s JOIN components c ON c.code = s.component ORDER BY s.rowid"
         ).fetchall()
         return {
-            comp: CheckResult(comp, bool(ok), detail, json.loads(mj), from_iso(at))
-            for comp, ok, detail, mj, at in rows
+            comp: CheckResult(
+                comp, bool(ok), detail, json.loads(mj), from_iso(at),
+                None if comp in STATIC_COMPONENTS else label,
+            )
+            for comp, ok, detail, mj, at, label in rows
         }
 
     def purge(self, limit: datetime) -> PurgeReport:
@@ -184,7 +380,16 @@ class Store:
                     "AND NOT EXISTS (SELECT 1 FROM entity_outages o WHERE o.entity_id = entities.entity_id)",
                     (lim,)).rowcount,
             ]
-        return PurgeReport(*counts)
+            network_count = 0
+            rows = self.conn.execute("SELECT mac FROM network_devices WHERE last_seen_at < ?", (lim,)).fetchall()
+            for row in rows:
+                code = f"net:{row[0]}"
+                self.conn.execute("DELETE FROM component_outages WHERE component = ?", (code,))
+                self.conn.execute("DELETE FROM current_status WHERE component = ?", (code,))
+                self.conn.execute("DELETE FROM components WHERE code = ?", (code,))
+                self.conn.execute("DELETE FROM network_devices WHERE mac = ?", (row[0],))
+                network_count += 1
+        return PurgeReport(*counts, network_devices=network_count)
 
     def get_kv(self, key: str) -> str | None:
         row = self.conn.execute("SELECT value FROM kv WHERE key = ?", (key,)).fetchone()

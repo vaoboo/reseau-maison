@@ -50,14 +50,14 @@ def rows(conn, sql):
     return [tuple(r) for r in conn.execute(sql).fetchall()]
 
 
-def test_ensure_schema_creates_all_tables_and_sets_user_version_2(tmp_path):
+def test_ensure_schema_creates_all_tables_and_sets_user_version_4(tmp_path):
     conn = connect(str(tmp_path / "a.db"))
     ensure_schema(conn)
     names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"components", "current_status", "component_outages", "entities", "entity_outages",
-            "observation_periods", "speed_samples", "kv"} <= names
+            "observation_periods", "speed_samples", "kv", "network_devices"} <= names
     assert "checks" not in names
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 4
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
     assert [r[0] for r in conn.execute("SELECT code FROM components ORDER BY code")] == [
         "agent", "freebox", "home_assistant", "tapo"]
@@ -106,7 +106,7 @@ def test_migration_converts_v1_checks(tmp_path):
     assert rows(conn, "SELECT started_at, last_seen_at FROM observation_periods") == [(z(0), z(9))]
     assert rows(conn, "SELECT rate_down_mbps, rate_up_mbps, line_down_mbps, line_up_mbps "
                       "FROM speed_samples WHERE sampled_at = '%s'" % z(0)) == [(1.0, 0.5, None, None)]
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 2  # direct v1→v2 migration stays v2
     # current_status: last check of each component, date in v2 format
     assert rows(conn, "SELECT component, ok, checked_at FROM current_status ORDER BY component") == [
         ("agent", 1, z(9)), ("freebox", 1, z(9))]
@@ -130,7 +130,7 @@ def test_migration_is_idempotent(tmp_path):
 def test_migration_on_empty_v1_database(tmp_path):
     conn = make_v1_db(tmp_path)
     ensure_schema(conn)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 4
     for t in ("component_outages", "observation_periods", "speed_samples", "current_status"):
         assert conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] == 0
     assert conn.execute("SELECT COUNT(*) FROM components").fetchone()[0] == 4
