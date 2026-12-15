@@ -5,6 +5,10 @@
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/tests-appareils/
+!.claude/skills/kpi-agent.md
+!.claude/skills/kpi_agent.py
+!.claude/skills/kpi_state.json
+!.claude/skills/kpi-comment-template.md
 __pycache__/
 *.pyc
 .venv/
