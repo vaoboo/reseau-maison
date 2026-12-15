@@ -2,7 +2,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 
 from reseau_agent.models import NetworkDevice, NetworkSnapshot
-from reseau_agent.schema import SCHEMA_V2_SQL, _transaction, connect, ensure_schema
+from reseau_agent.schema import SCHEMA_VERSION, SCHEMA_V2_SQL, _transaction, connect, ensure_schema
 from reseau_agent.store import Store
 from reseau_agent.timeutil import to_iso
 
@@ -22,7 +22,7 @@ def _snapshot(devices, now=T0, ok=True, error=None):
 def test_ensure_schema_reaches_v4_with_network_devices(tmp_path):
     conn = connect(str(tmp_path / "new.db"))
     ensure_schema(conn)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 4
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     cols = {r[1] for r in conn.execute("PRAGMA table_info(network_devices)")}
     assert cols == {"mac", "hostname", "vendor", "link", "first_seen_at", "last_seen_at",
                     "online", "ha_device_id"}
@@ -46,7 +46,7 @@ def test_migrate_v3_to_v4_preserves_data(tmp_path):
             ("freebox", to_iso(T0), to_iso(T0), "device_removed"),
         )
     ensure_schema(conn)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 4
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     assert conn.execute("SELECT end_reason FROM component_outages").fetchone()[0] == "device_removed"
 
 

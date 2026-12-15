@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from reseau_agent.schema import connect, ensure_schema, migrate_v1_to_v2
+from reseau_agent.schema import SCHEMA_VERSION, connect, ensure_schema, migrate_v1_to_v2
 from reseau_agent.timeutil import from_iso, to_iso
 
 V1_SCHEMA = """
@@ -50,14 +50,14 @@ def rows(conn, sql):
     return [tuple(r) for r in conn.execute(sql).fetchall()]
 
 
-def test_ensure_schema_creates_all_tables_and_sets_user_version_4(tmp_path):
+def test_ensure_schema_creates_all_tables_and_sets_current_user_version(tmp_path):
     conn = connect(str(tmp_path / "a.db"))
     ensure_schema(conn)
     names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"components", "current_status", "component_outages", "entities", "entity_outages",
             "observation_periods", "speed_samples", "kv", "network_devices"} <= names
     assert "checks" not in names
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 4
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
     assert [r[0] for r in conn.execute("SELECT code FROM components ORDER BY code")] == [
         "agent", "freebox", "home_assistant", "tapo"]
@@ -130,7 +130,7 @@ def test_migration_is_idempotent(tmp_path):
 def test_migration_on_empty_v1_database(tmp_path):
     conn = make_v1_db(tmp_path)
     ensure_schema(conn)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 4
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     for t in ("component_outages", "observation_periods", "speed_samples", "current_status"):
         assert conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] == 0
     assert conn.execute("SELECT COUNT(*) FROM components").fetchone()[0] == 4

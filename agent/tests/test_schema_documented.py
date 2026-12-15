@@ -1,4 +1,5 @@
-"""Compares the real schema with the documented data model (40 columns, 9 tables, 3 FKs)."""
+"""Compares the real schema with the documented data model (46 columns, 10 tables, 3 FKs).
+VAO-55 (V3.7) : la table agent_status (v5) fait partie du modèle documenté."""
 from reseau_agent.schema import connect, ensure_schema
 
 # (WITHOUT ROWID makes SQLite report its primary key as NOT NULL.)
@@ -25,6 +26,11 @@ EXPECTED_COLUMNS = {
         ("link", "TEXT", 1, 0), ("first_seen_at", "TEXT", 1, 0), ("last_seen_at", "TEXT", 1, 0),
         ("online", "INTEGER", 1, 0), ("ha_device_id", "TEXT", 0, 0),
     ],
+    # VAO-55 (v5) : ligne unique de l'état de l'agent.
+    "agent_status": [
+        ("id", "INTEGER", 0, 1), ("last_success", "INTEGER", 1, 0), ("status", "TEXT", 1, 0),
+        ("last_seen_at", "INTEGER", 1, 0), ("error_count", "INTEGER", 1, 0), ("updated_at", "INTEGER", 1, 0),
+    ],
 }
 
 # (table, from column, referenced table, referenced column)
@@ -38,7 +44,7 @@ EXPECTED_FKS = {
 def test_schema_matches_documented_model(tmp_path):
     conn = connect(str(tmp_path / "doc.db"))
     ensure_schema(conn)
-    assert sum(len(c) for c in EXPECTED_COLUMNS.values()) == 40
+    assert sum(len(c) for c in EXPECTED_COLUMNS.values()) == 46
     tables = {r[0] for r in conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
     assert tables == set(EXPECTED_COLUMNS)

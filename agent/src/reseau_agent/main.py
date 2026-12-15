@@ -190,13 +190,18 @@ async def run_cycle(deps: Deps, now: datetime, loop_time: float | None = None) -
     if ha_result.ok:
         agent_status = "ok"
         agent_error_count = 0
-    elif ha_result.error:
+    elif ha_result.detail == "erreur":
+        # Échec inattendu du collecteur (_isolated) ; « injoignable »/jeton refusé = offline ci-dessous.
         agent_status = "error"
-        agent_error_count = deps.tracker._fails + 1
+        agent_error_count = deps.tracker.fail_count + 1
     else:
         agent_status = "offline"
-        agent_error_count = deps.tracker._fails
-    deps.store.record_agent_status(now, agent_status, agent_error_count)
+        agent_error_count = deps.tracker.fail_count
+    try:
+        deps.store.record_agent_status(now, agent_status, agent_error_count)
+    except Exception:
+        # VAO-55 (V3.7) : une panne de stockage ne doit jamais interrompre le cycle.
+        log.exception("échec de l'enregistrement de l'état de l'agent")
 
     alert = deps.tracker.update(now, ha_result.ok)
     if alert is None:
@@ -278,7 +283,8 @@ async def serve(cfg: Config) -> None:
         deps.device_details = device_details
         app = create_app(cfg.api_token, store.latest, ha.fetch_states, stats, cfg.keep_days,
                          get_devices=devices.lookup,
-                         get_network=lambda: list_devices_for_api(store, stats, datetime.now(timezone.utc), cfg.keep_days))
+                         get_network=lambda: list_devices_for_api(store, stats, datetime.now(timezone.utc), cfg.keep_days),
+                         get_agent_status=store.get_agent_status)
         server = uvicorn.Server(
             uvicorn.Config(app, host=cfg.bind_host, port=cfg.port, log_level="info")
         )

@@ -180,27 +180,16 @@ private fun HomeContent(
     var tapoOpen by remember { mutableStateOf(false) }
     // V3.3: two columns in Expanded (tablet in landscape), summary on the left and components on the right;
     // elsewhere the two parts follow each other in the screen column, as in V3.2.
-    // VAO-55 : état agent pour la cellule "Scan"
-    val agentComponent = status?.components?.firstOrNull { it.id == "agent" }
-    val agentOk = agentComponent?.ok == true
-    val agentError = agentComponent?.ok == false
-    val agentStatus: String? = when {
-        agentOk -> stringResource(R.string.agent_status_ok)
-        agentError -> stringResource(R.string.agent_status_error)
-        else -> null
-    }
     if (LocalAppLayout.current == AppLayout.Expanded) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) { HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenSettings, configured) }
             Column(Modifier.weight(1f)) {
-                HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, { tapoOpen = true }, titleTop = 8.dp)
-                HomeNetworkCard(onOpenNetwork, networkSummary, agentStatus)
+                HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, onOpenNetwork, networkSummary, { tapoOpen = true }, titleTop = 8.dp)
             }
         }
     } else {
         HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenSettings, configured)
-        HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, { tapoOpen = true })
-        HomeNetworkCard(onOpenNetwork, networkSummary, agentStatus)
+        HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, onOpenNetwork, networkSummary, { tapoOpen = true })
     }
     val tapo = status?.components?.firstOrNull { it.id == "tapo" }
     if (tapoOpen && tapo != null) TapoSheet(tapo, entityNames) { tapoOpen = false }
@@ -248,7 +237,11 @@ private fun HomeSummary(
     }
 }
 
-/** Single "Appareils" section: four infrastructure rows, then one row for followed devices. */
+/**
+ * Single "Appareils" section (VAO-57, périmètre VAO-59) : four infrastructure rows, then the
+ * Scan row (network inventory, VAO-51), then one row for followed devices. The Scan row used
+ * to be a separate card under its own "Scan" title; it now lives inside this card.
+ */
 @Composable
 private fun HomeComponents(
     status: StatusResponse?,
@@ -257,6 +250,8 @@ private fun HomeComponents(
     onOpenEntities: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenDevices: () -> Unit,
+    onOpenNetwork: () -> Unit,
+    networkSummary: String?,
     onOpenTapo: () -> Unit,
     titleTop: androidx.compose.ui.unit.Dp = 24.dp,
 ) {
@@ -268,71 +263,61 @@ private fun HomeComponents(
         style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant),
     )
     AppCard(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
-        section.infrastructure.forEachIndexed { i, c ->
+        homeCardRows(section).forEachIndexed { i, row ->
             if (i > 0) Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(colors.divider))
-            val onClick: (() -> Unit)? = when (c.id) {
-                "freebox" -> onOpenStats
-                "home_assistant" -> onOpenEntities
-                "tapo" -> if (status != null) onOpenTapo else null
-                else -> null
-            }
-            ComponentRow(c, now, !reachable, onClick = onClick)
-        }
-        Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(colors.divider))
-        val offline = section.offline
-        val dot = when {
-            !reachable -> RowDot.Grey
-            offline > 0 -> RowDot.Red
-            else -> RowDot.Green
-        }
-        val chip = when (dot) {
-            RowDot.Green -> StatusLevel.Ok to stringResource(R.string.chip_online)
-            RowDot.Red -> StatusLevel.Error to stringResource(R.string.chip_offline)
-            RowDot.Grey -> StatusLevel.Unknown to stringResource(R.string.chip_unknown)
-        }
-        ListRow(
-            stringResource(R.string.home_devices_followed),
-            subtitle = homeDevicesSummary(section.online, offline, stringResource(R.string.home_devices_summary)),
-            titleMaxLines = 2,
-            subtitleMaxLines = 2,
-            leading = { IconBadge(AppIcons.Devices) },
-            trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    StatusChip(chip.first, chip.second, compact = true)
-                    Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
+            when (row) {
+                is HomeCardRow.Infra -> {
+                    val c = row.component
+                    val onClick: (() -> Unit)? = when (c.id) {
+                        "freebox" -> onOpenStats
+                        "home_assistant" -> onOpenEntities
+                        "tapo" -> if (status != null) onOpenTapo else null
+                        else -> null
+                    }
+                    ComponentRow(c, now, !reachable, onClick = onClick)
                 }
-            },
-            onClick = onOpenDevices,
-        )
-    }
-}
-
-/** Separate "Réseau" card (VAO-51): opens the inventory, it is not part of the Appareils card. */
-@Composable
-private fun HomeNetworkCard(onOpenNetwork: () -> Unit, summary: String? = null, agentStatus: String? = null) {
-    val colors = LocalAppColors.current
-    Text(
-        stringResource(R.string.home_network),
-        Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp),
-        style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant),
-    )
-    AppCard(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
-        ListRow(
-            stringResource(R.string.home_network),
-            subtitle = summary ?: stringResource(R.string.home_network_unknown),
-            titleMaxLines = 2,
-            subtitleMaxLines = 2,
-            leading = { IconBadge(AppIcons.Router) },
-            trailing = { Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant) },
-            onClick = onOpenNetwork,
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
-        ) {
-            agentStatus?.let { label ->
-                val agentColor = if (label == stringResource(R.string.agent_status_ok)) colors.onSurface else colors.error
-                Text(label, style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = agentColor))
+                HomeCardRow.Scan -> ListRow(
+                    stringResource(R.string.home_network),
+                    // VAO-55 : l'état de l'agent complète la synthèse réseau quand /status le fournit.
+                    subtitle = listOfNotNull(
+                        networkSummary ?: stringResource(R.string.home_network_unknown),
+                        status?.components?.firstOrNull { it.id == "agent" }?.let {
+                            agentStatusText(it.agentStatus, it.agentLastSuccess, it.agentLastSeen, now, bannerStrings())
+                        },
+                    ).joinToString(" · "),
+                    titleMaxLines = 2,
+                    subtitleMaxLines = 2,
+                    leading = { IconBadge(AppIcons.Router) },
+                    trailing = { Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant) },
+                    onClick = onOpenNetwork,
+                )
+                HomeCardRow.Followed -> {
+                    val offline = section.offline
+                    val dot = when {
+                        !reachable -> RowDot.Grey
+                        offline > 0 -> RowDot.Red
+                        else -> RowDot.Green
+                    }
+                    val chip = when (dot) {
+                        RowDot.Green -> StatusLevel.Ok to stringResource(R.string.chip_online)
+                        RowDot.Red -> StatusLevel.Error to stringResource(R.string.chip_offline)
+                        RowDot.Grey -> StatusLevel.Unknown to stringResource(R.string.chip_unknown)
+                    }
+                    ListRow(
+                        stringResource(R.string.home_devices_followed),
+                        subtitle = homeDevicesSummary(section.online, offline, stringResource(R.string.home_devices_summary)),
+                        titleMaxLines = 2,
+                        subtitleMaxLines = 2,
+                        leading = { IconBadge(AppIcons.Devices) },
+                        trailing = {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                StatusChip(chip.first, chip.second, compact = true)
+                                Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
+                            }
+                        },
+                        onClick = onOpenDevices,
+                    )
+                }
             }
         }
     }
@@ -367,6 +352,11 @@ internal fun bannerStrings() = UiStrings(
     tapoOthersOne = stringResource(R.string.tapo_others_one),
     tapoOthersMany = stringResource(R.string.tapo_others_many),
     tapoAllOnline = stringResource(R.string.tapo_all_online),
+    agentLabel = stringResource(R.string.agent_label),
+    agentStatusOk = stringResource(R.string.agent_status_ok),
+    agentStatusError = stringResource(R.string.agent_status_error),
+    agentStatusOffline = stringResource(R.string.agent_status_offline),
+    agentLastSuccess = stringResource(R.string.agent_last_success),
 )
 
 
