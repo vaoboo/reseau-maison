@@ -6,7 +6,7 @@ Documents liés, dans le dépôt : la conception du stockage (`doc/superpowers/s
 
 ## Conventions
 
-- Base : SQLite, avec `PRAGMA foreign_keys = ON` à chaque connexion et `PRAGMA user_version = 2` pour le schéma de base décrit ici (la v1 ne la fixait jamais : une base v1 porte `user_version` 0). La V3.6 passe à `user_version = 3` avec VAO-50 puis à `user_version = 4` avec VAO-51 ; voir « Changements de la V3.6 ».
+- Base : SQLite, avec `PRAGMA foreign_keys = ON` à chaque connexion et `PRAGMA user_version = 2` pour le schéma de base décrit ici (la v1 ne la fixait jamais : une base v1 porte `user_version` 0). La V3.6 passe à `user_version = 3` avec VAO-50 puis à `user_version = 4` avec VAO-51 ; la V3.7 (VAO-55) ajoute `agent_status` en `user_version = 5` ; voir « Changements de la V3.6 » et « Changements de la V3.7 ».
 - Dates et heures : texte en UTC au format fixe `AAAA-MM-JJThh:mm:ssZ`, par exemple `2026-12-10T14:02:11Z`. Tout ce qu'écrit le code v2 passe par `timeutil.to_iso` : les microsecondes sont tronquées. L'ordre alphabétique est l'ordre chronologique. Les jours des statistiques sont découpés à l'heure de Paris au moment du calcul, jamais au stockage.
 - Booléens : entier 0 ou 1.
 - Vitesses : mégabits par seconde (1 Mb/s = 1 000 000 bits/s), nombres décimaux.

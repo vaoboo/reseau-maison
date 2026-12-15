@@ -110,7 +110,8 @@ def test_service_components_entities_and_clamp(tmp_path):
         entity_outages=[("light.b", "2026-12-10T00:00:00Z", None)])
     svc = StatsService(store, "Europe/Paris", 1, lambda: now)
     comps = svc.components(30)
-    assert comps["days"] == 1 and [c["id"] for c in comps["components"]] == ["freebox", "home_assistant", "tapo"]
+    # VAO-56 (V3.7): l'agent est la 4e rangée d'infrastructure.
+    assert comps["days"] == 1 and [c["id"] for c in comps["components"]] == ["freebox", "home_assistant", "tapo", "agent"]
     assert comps["components"][2]["label"] == "Appareils Tapo" and comps["observed_pct"] == 100.0
     ents = svc.entities(1, 10, 0)
     assert [e["entity_id"] for e in ents["entities"]] == ["light.b", "light.a", "light.c"]  # None last
