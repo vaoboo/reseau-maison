@@ -21,7 +21,7 @@ data class UiStrings(
     val componentFreebox: String = "Freebox",
     val componentHomeAssistant: String = "Home Assistant",
     val componentTapo: String = "Appareils Tapo",
-    val componentAgent: String = "Agent sur le PC",
+    val componentAgent: String = "Agent (PC)",
     val chipOnline: String = "En ligne",
     val chipOffline: String = "Hors ligne",
     val chipUnknown: String = "Inconnu",
