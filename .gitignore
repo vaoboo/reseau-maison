@@ -2,6 +2,9 @@
 .worktrees/
 .claude/*
 !.claude/agents/
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/tests-appareils/
 __pycache__/
 *.pyc
 .venv/
