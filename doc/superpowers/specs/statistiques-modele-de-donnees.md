@@ -263,7 +263,7 @@ Au premier démarrage de la nouvelle version, si la table `checks` existe et que
 
 ## Formes de l'API de statistiques
 
-Lecture seule, jeton Bearer. `days` : entier >= 1 (sinon 422), 60 par défaut, plafonné à `keep_days` ; la réponse porte la valeur effective. `/stats/entities` : `limit` 500 par défaut et 1000 au plus (au-delà : 422), `offset` >= 0. `/stats/components` liste `freebox`, `home_assistant` et `tapo`, jamais `agent` (libellés lus dans `components`) ; `/stats/box` reprend la disponibilité de la Freebox et ajoute les vitesses. Sans service de statistiques : 503 `{"error": "stats_unavailable"}`. Entité inconnue : 404 `{"error": "entity_not_found"}`. Les horodatages de ces réponses sont au format `…Z` ; `/status` garde l'ISO 8601 avec décalage de la v1. Entités triées par disponibilité croissante (`null` en dernier, puis `entity_id`).
+Lecture seule, jeton Bearer. `days` : entier >= 1 (sinon 422), 60 par défaut, plafonné à `keep_days` ; la réponse porte la valeur effective. `/stats/entities` : `limit` 500 par défaut et 1000 au plus (au-delà : 422), `offset` >= 0. `/stats/components` liste `freebox`, `home_assistant`, `tapo` et, depuis la V3.7 (VAO-56), `agent` (libellés lus dans `components`) ; `/stats/box` reprend la disponibilité de la Freebox et ajoute les vitesses. Sans service de statistiques : 503 `{"error": "stats_unavailable"}`. Entité inconnue : 404 `{"error": "entity_not_found"}`. Les horodatages de ces réponses sont au format `…Z` ; `/status` garde l'ISO 8601 avec décalage de la v1. Entités triées par disponibilité croissante (`null` en dernier, puis `entity_id`).
 
 
 ## Changements de la V3.5
@@ -298,3 +298,18 @@ Ordre imposé : **VAO-50 → VAO-52 → VAO-51**. VAO-51 et VAO-52 ne sont jamai
 - Route `/network` en lecture seule, sans adresse IP ; carte « Réseau » sur l'Accueil à part de la section « Appareils ».
 - « Inconnu » quand aucun nom d'hôte n'est disponible ; un appareil absent depuis plus de 7 jours est hors décompte ; purge à 65 jours comme les autres historiques.
 - Alertes : tout nouvel appareil avec nom donne lieu à une notification ; les MAC localement administrées sont exclues ; une notification par cycle au plus, jamais deux fois la même MAC.
+
+## Changements de la V3.7
+
+### VAO-56 — `agent` dans `/stats/components`
+
+- `STATS_COMPONENTS` inclut `agent` : la réponse liste les quatre composants d'infrastructure dans l'ordre `freebox`, `home_assistant`, `tapo`, `agent`, puis les composants dynamiques. Disponibilité calculée sur le temps observé comme les autres (l'agent n'a jamais de ligne dans `component_outages`) ; sans mesure, `availability_pct` vaut `null`. Aucun changement de schéma (`user_version` reste à 5).
+
+### VAO-57 / VAO-60 — aucun changement de modèle
+
+- VAO-57 déplace la rangée Scan dans la carte « Appareils » ; VAO-60 renomme l'application affichée (« VaoHome_IA », `applicationId` inchangé). Ni l'agent, ni son API, ni le schéma ne changent.
+
+### VAO-55 — état de l'agent dans `/status`
+
+- Schéma v5 (déjà migré en 3.6.3) : table `agent_status` (ligne unique, `status` ok/error/offline, `last_success`, `last_seen_at`, `error_count`, `updated_at` en secondes epoch UTC). `record_agent_status` corrigée par la V3.7 (mise à jour de `last_success` seulement sur succès).
+- `/status` : le composant `agent` porte en plus, quand la table est lue, `agent_status`, `agent_last_success` et `agent_last_seen` (epoch s ; absents chez un agent plus ancien). Aucune route nouvelle ; l'application lit ces champs en optionnels.
