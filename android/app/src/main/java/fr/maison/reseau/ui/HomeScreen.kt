@@ -180,18 +180,27 @@ private fun HomeContent(
     var tapoOpen by remember { mutableStateOf(false) }
     // V3.3: two columns in Expanded (tablet in landscape), summary on the left and components on the right;
     // elsewhere the two parts follow each other in the screen column, as in V3.2.
+    // VAO-55 : état agent pour la cellule "Scan"
+    val agentComponent = status?.components?.firstOrNull { it.id == "agent" }
+    val agentOk = agentComponent?.ok == true
+    val agentError = agentComponent?.ok == false
+    val agentStatus: String? = when {
+        agentOk -> stringResource(R.string.agent_status_ok)
+        agentError -> stringResource(R.string.agent_status_error)
+        else -> null
+    }
     if (LocalAppLayout.current == AppLayout.Expanded) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) { HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenSettings, configured) }
             Column(Modifier.weight(1f)) {
                 HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, { tapoOpen = true }, titleTop = 8.dp)
-                HomeNetworkCard(onOpenNetwork, networkSummary)
+                HomeNetworkCard(onOpenNetwork, networkSummary, agentStatus)
             }
         }
     } else {
         HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenSettings, configured)
         HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, { tapoOpen = true })
-        HomeNetworkCard(onOpenNetwork, networkSummary)
+        HomeNetworkCard(onOpenNetwork, networkSummary, agentStatus)
     }
     val tapo = status?.components?.firstOrNull { it.id == "tapo" }
     if (tapoOpen && tapo != null) TapoSheet(tapo, entityNames) { tapoOpen = false }
@@ -300,7 +309,7 @@ private fun HomeComponents(
 
 /** Separate "Réseau" card (VAO-51): opens the inventory, it is not part of the Appareils card. */
 @Composable
-private fun HomeNetworkCard(onOpenNetwork: () -> Unit, summary: String?) {
+private fun HomeNetworkCard(onOpenNetwork: () -> Unit, summary: String? = null, agentStatus: String? = null) {
     val colors = LocalAppColors.current
     Text(
         stringResource(R.string.home_network),
@@ -317,6 +326,15 @@ private fun HomeNetworkCard(onOpenNetwork: () -> Unit, summary: String?) {
             trailing = { Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant) },
             onClick = onOpenNetwork,
         )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+        ) {
+            agentStatus?.let { label ->
+                val agentColor = if (label == stringResource(R.string.agent_status_ok)) colors.onSurface else colors.error
+                Text(label, style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = agentColor))
+            }
+        }
     }
 }
 
