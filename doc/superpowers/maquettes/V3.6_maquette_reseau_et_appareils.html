@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>VaoHome — maquette VAO-51 (Réseau) et VAO-52 (Appareils)</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root{
+    --bg:#F8FAFD; --surface:#FFFFFF; --outline-card:#E3E8EF; --divider:#EEF1F5;
+    --on:#1F1F1F; --on-variant:#444746; --outline:#747775;
+    --primary:#0B57D0; --on-primary:#FFFFFF; --pc:#D3E3FD; --on-pc:#041E49;
+    --nav:#F0F4F9; --chip:#E9EEF6;
+    --ok-c:#C4EED0; --on-ok:#0D3A1C; --ok-b:#3C7A53; --ok-bar:#188038;
+    --err-c:#F9DEDC; --on-err:#8C1D18; --err:#B3261C; --warn:#8A5A00;
+    --font:"Roboto","Segoe UI",system-ui,sans-serif;
+  }
+  .dark{
+    --bg:#131314; --surface:#1E1F20; --outline-card:#333537; --divider:#2B2D30;
+    --on:#E3E3E3; --on-variant:#C4C7C5; --outline:#8E918F;
+    --primary:#A8C7FA; --on-primary:#062E6F; --pc:#0842A0; --on-pc:#D3E3FD;
+    --nav:#1E1F20; --chip:#2B2D30;
+    --ok-c:#0F5223; --on-ok:#C4EED0; --ok-b:#6DD58C; --ok-bar:#6DD58C;
+    --err-c:#8C1D18; --on-err:#F9DEDC; --err:#F2B8B5; --warn:#FDD663;
+  }
+  body{
+    background:#E7EAEF; color:#1F1F1F; font-family:var(--font);
+    padding:40px 32px 72px; -webkit-font-smoothing:antialiased;
+  }
+  .page-head{max-width:1720px;margin:0 auto 32px;}
+  .page-head h1{font-size:32px;font-weight:500;letter-spacing:-.2px;}
+  .page-head p{margin-top:8px;font-size:15px;line-height:22px;color:#4A4C4F;max-width:980px;}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;}
+  .legend span{font-size:12px;background:#fff;border:1px solid #D7DBE2;border-radius:999px;padding:5px 12px;color:#3C4043;}
+  .legend b{font-weight:600;}
+
+  .wall{max-width:1720px;margin:0 auto;display:flex;flex-wrap:wrap;gap:36px 40px;align-items:flex-start;}
+  .item{display:flex;flex-direction:column;gap:10px;}
+  .cap{font-size:13px;line-height:18px;color:#3C4043;max-width:412px;}
+  .cap b{display:block;font-size:14px;font-weight:600;color:#1F1F1F;}
+  .cap i{font-style:normal;color:#5F6368;}
+
+  /* ---------- phone ---------- */
+  .phone{
+    width:412px;height:892px;border-radius:44px;background:var(--bg);color:var(--on);
+    border:1px solid rgba(0,0,0,.18);box-shadow:0 24px 48px rgba(16,24,40,.18),0 2px 6px rgba(16,24,40,.10);
+    display:flex;flex-direction:column;overflow:hidden;position:relative;
+  }
+  .statusbar{height:30px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 26px;font-size:12px;font-weight:500;color:var(--on);flex:none;}
+  .statusbar .right{display:flex;align-items:center;gap:6px;opacity:.9;}
+  .appbar{height:64px;display:flex;align-items:center;gap:6px;padding:0 8px 0 20px;flex:none;}
+  .appbar h1{font-size:28px;line-height:36px;font-weight:500;letter-spacing:-.2px;flex:1;}
+  .appbar h1.small{font-size:22px;line-height:28px;}
+  .iconbtn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--on-variant);flex:none;}
+  .content{flex:1;overflow:hidden;}
+  .content.pad{padding:0 0 12px;}
+
+  .banner{margin:8px 16px 0;border-radius:28px;padding:14px 20px;background:var(--ok-c);color:var(--on-ok);}
+  .banner.err{background:var(--err-c);color:var(--on-err);}
+  .banner .top{display:flex;gap:14px;align-items:flex-start;}
+  .banner h2{font-size:22px;line-height:28px;font-weight:500;}
+  .banner .sub{font-size:13px;line-height:18px;margin-top:4px;opacity:.92;}
+  .pill{display:inline-flex;align-items:center;gap:6px;margin-top:12px;height:32px;padding:0 12px;
+    border-radius:8px;background:rgba(255,255,255,.55);font-size:12px;font-weight:500;}
+  .dark .pill{background:rgba(255,255,255,.12);}
+
+  .kpis{display:flex;gap:12px;margin:14px 16px 0;}
+  .kpi{flex:1;background:var(--surface);border:1px solid var(--outline-card);border-radius:24px;padding:16px 18px;}
+  .kpi .label{font-size:12px;line-height:16px;color:var(--on-variant);}
+  .kpi .value{font-size:26px;line-height:32px;font-weight:500;margin-top:6px;}
+  .kpi .note{font-size:12px;line-height:16px;color:var(--on-variant);margin-top:2px;}
+
+  .section{font-size:14px;line-height:20px;font-weight:500;color:var(--on-variant);padding:12px 24px 6px;}
+  .section.v2{padding-top:14px;}
+  .card{margin:0 16px;background:var(--surface);border:1px solid var(--outline-card);border-radius:24px;overflow:hidden;}
+  .row{height:68px;display:flex;align-items:center;gap:14px;padding:0 16px;}
+  .row.compact{height:56px;}
+  .row .txt{flex:1;min-width:0;}
+  .row .name{font-size:16px;line-height:22px;font-weight:500;}
+  .row .sub{font-size:13px;line-height:18px;color:var(--on-variant);margin-top:1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .row .meta{font-size:12px;line-height:16px;color:var(--on-variant);text-align:right;flex:none;}
+  .row .meta b{display:block;font-size:14px;line-height:18px;font-weight:500;color:var(--on);}
+  .divider{height:1px;background:var(--divider);margin:0 16px;}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--ok-bar);flex:none;}
+  .dot.bad{background:var(--err);}
+  .dot.warn{background:var(--warn);}
+  .chev{width:9px;height:9px;border-right:1.8px solid var(--outline);border-top:1.8px solid var(--outline);
+    transform:rotate(45deg);flex:none;margin-right:6px;}
+  .avatar{width:40px;height:40px;border-radius:50%;background:var(--chip);display:grid;place-items:center;
+    color:var(--on-variant);flex:none;}
+  .avatar.ok{background:var(--ok-c);color:var(--on-ok);}
+  .avatar.bad{background:var(--err-c);color:var(--on-err);}
+  .badge{font-size:11px;font-weight:600;height:22px;padding:0 8px;border-radius:999px;display:inline-flex;
+    align-items:center;background:var(--pc);color:var(--on-pc);}
+  .badge.err{background:var(--err-c);color:var(--on-err);}
+
+  /* summary card (VAO-52 / VAO-51 on Home) */
+  .summary{margin:0 16px;background:var(--surface);border:1px solid var(--outline-card);border-radius:24px;overflow:hidden;}
+  .summary .head{display:flex;align-items:center;gap:14px;height:64px;padding:0 16px;}
+  .metrics{display:flex;border-top:1px solid var(--divider);}
+  .metric{flex:1;padding:8px 14px 10px;border-right:1px solid var(--divider);}
+  .metric:last-child{border-right:none;}
+  .metric .v{font-size:20px;line-height:26px;font-weight:500;}
+  .metric .l{font-size:11px;line-height:15px;color:var(--on-variant);margin-top:2px;}
+  .footline{display:flex;align-items:center;gap:8px;padding:0 16px 14px;font-size:12px;color:var(--on-variant);}
+  .footline .grow{flex:1;}
+
+  /* chips */
+  .chips{display:flex;gap:8px;padding:4px 16px 12px;overflow:hidden;}
+  .chip{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--outline);
+    font-size:13px;display:flex;align-items:center;gap:6px;color:var(--on);white-space:nowrap;flex:none;}
+  .chip.on{background:var(--pc);border-color:transparent;color:var(--on-pc);font-weight:500;}
+
+  .search{margin:0 16px 12px;height:48px;border-radius:16px;background:var(--chip);
+    display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--on-variant);font-size:14px;}
+
+  .grouphead{display:flex;align-items:center;gap:8px;padding:14px 24px 8px;
+    font-size:13px;line-height:18px;font-weight:500;color:var(--on-variant);}
+  .grouphead .n{color:var(--on-variant);opacity:.8;font-weight:400;}
+  .grouphead .right{margin-left:auto;font-weight:500;color:var(--on);}
+
+  /* bars */
+  .bars{display:flex;gap:3px;align-items:flex-end;height:34px;padding:0 20px;}
+  .bar{flex:1;border-radius:3px;background:var(--ok-bar);height:100%;}
+  .bar.off{background:var(--err);height:52%;}
+  .dates{display:flex;justify-content:space-between;padding:6px 20px 0;font-size:10px;color:var(--on-variant);}
+
+  /* bottom nav */
+  .navbar{height:80px;display:flex;align-items:center;justify-content:space-around;
+    background:var(--nav);border-top:1px solid var(--divider);flex:none;padding:0 12px;}
+  .navitem{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:80px;color:var(--on-variant);}
+  .navitem .lbl{font-size:12px;line-height:16px;}
+  .navitem .icwrap{width:64px;height:32px;border-radius:16px;display:grid;place-items:center;}
+  .navitem.on{color:var(--on-pc);font-weight:500;}
+  .navitem.on .icwrap{background:var(--pc);}
+
+  /* sheet */
+  .scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);}
+  .sheet{position:absolute;left:0;right:0;bottom:0;top:auto;max-height:calc(100% - 64px);background:var(--bg);
+    border-radius:28px 28px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;}
+  .handle{width:36px;height:4px;border-radius:2px;background:var(--outline);opacity:.4;margin:10px auto 2px;flex:none;}
+  .sheet .appbar{height:56px;padding:0 8px 0 12px;}
+
+  .tablet-scroll{overflow-x:auto;padding-bottom:6px;}
+  @media (max-width:1240px){ .tablet{zoom:.56} }
+  @media (max-width:820px){ .tablet{zoom:.4} }
+  @media (max-width:760px){ body{padding:24px 16px 56px} }
+
+  /* tablet */
+  .tablet{width:1333px;height:800px;border-radius:28px;background:var(--bg);color:var(--on);
+    border:1px solid rgba(0,0,0,.18);box-shadow:0 24px 48px rgba(16,24,40,.18);
+    display:flex;overflow:hidden;}
+  .rail{width:80px;flex:none;background:var(--nav);border-right:1px solid var(--divider);
+    display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0;}
+  .rail .logo{width:40px;height:40px;border-radius:12px;background:var(--pc);color:var(--on-pc);
+    display:grid;place-items:center;margin-bottom:8px;font-weight:700;font-size:15px;}
+  .rail .item{width:64px;padding:6px 0 4px;border-radius:16px;display:flex;flex-direction:column;
+    align-items:center;gap:3px;font-size:10px;color:var(--on-variant);}
+  .rail .item.on{background:var(--pc);color:var(--on-pc);font-weight:500;}
+  .panes{flex:1;display:flex;min-width:0;}
+  .pane-list{width:392px;flex:none;border-right:1px solid var(--divider);display:flex;flex-direction:column;min-height:0;}
+  .pane-list .scroll{overflow:hidden;flex:1;}
+  .pane-detail{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 8px;}
+
+  /* icons */
+  svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;
+    stroke-linecap:round;stroke-linejoin:round;}
+  svg.i.s20{width:20px;height:20px;}
+  svg.i.s18{width:18px;height:18px;}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6V20h-5.5v-5.5h-5V20H4z"/></symbol>
+  <symbol id="i-stats" viewBox="0 0 24 24"><path d="M4 20V10M9.3 20V4M14.7 20v-7M20 20V7"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.2 2.6 2.6L16 9.4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 20h18z"/><path d="M12 10v4.2M12 17.4v.2"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 9.2a13 13 0 0 1 17 0M6.5 12.6a8.6 8.6 0 0 1 11 0M9.5 16a4 4 0 0 1 5 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-cable" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="8" rx="3"/><path d="M7 9v3M11 9v3M15 9v3M19 9v3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="m16 16 4.2 4.2"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="4"/><circle cx="12" cy="14" r="3.2"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="3"/><path d="m16 12 5-3v6z"/></symbol>
+  <symbol id="i-shutter" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M4 13h16M4 17h16"/></symbol>
+  <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 9V4h10v5"/><rect x="3" y="9" width="18" height="7" rx="2"/><path d="M7 16h10v4H7z"/></symbol>
+  <symbol id="i-gamepad" viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="9" rx="4.5"/><path d="M7 12.5h2.5M8.2 11.2v2.6M15.5 12h.2M17.6 13.4h.2"/></symbol>
+  <symbol id="i-router" viewBox="0 0 24 24"><rect x="3" y="12" width="18" height="7" rx="2.5"/><path d="M7.5 12V9M16.5 12V9M12 12V7"/><circle cx="7.5" cy="15.5" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-net" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3.4 3 13.6 0 17-3-3.4-3-13.6 0-17z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10" rx="3"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+</svg>
+
+<div class="page-head">
+  <h1>VaoHome — deux nouveaux écrans</h1>
+  <p>Maquette de travail pour <b>VAO-51</b> (inventaire réseau, lu chez la Freebox) et <b>VAO-52</b> (statut par appareil, dérivé de Home&nbsp;Assistant). Mêmes jetons que l'application : cartes 24, bannières 28, lignes 68, Roboto, police et couleurs du thème. Aucune donnée réelle de la maison : les noms et les chiffres sont fictifs.</p>
+  <div class="legend">
+    <span><b>Accueil</b> : deux blocs ajoutés, la bannière ne compte que trois composants : Freebox, Home Assistant et Agent sur le PC</span>
+    <span><b>Appareils</b> : VAO-52, une ligne par appareil suivi</span>
+    <span><b>Réseau</b> : VAO-51, les clients de la Freebox</span>
+    <span><b>Tablette</b> : liste à gauche, détail à droite</span>
+  </div>
+</div>
+
+<div class="wall">
+
+  <!-- ============ 1. ACCUEIL CLAIR ============ -->
+  <div class="item">
+    <div class="phone">
+      <div class="statusbar"><span>23:41</span><span class="right">
+        <svg class="i s18" viewBox="0 0 24 24"><path d="M3.5 9.2a13 13 0 0 1 17 0" /></svg>
+        <svg class="i s18" viewBox="0 0 24 24"><rect x="2.5" y="8" width="17" height="8" rx="2.5"/><rect x="20" y="10.5" width="1.6" height="3" rx="1" fill="currentColor" stroke="none"/></svg>
+      </span></div>
+      <div class="appbar">
+        <h1>VaoHome</h1>
+        <div class="iconbtn"><svg class="i"><use href="#i-refresh"/></svg></div>
+        <div class="iconbtn"><svg class="i"><use href="#i-more"/></svg></div>
+      </div>
+
+      <div class="content">
+        <div class="banner">
+          <div class="top">
+            <svg class="i" style="width:44px;height:44px"><use href="#i-check"/></svg>
+            <div>
+              <h2>Tout est en ligne</h2>
+              <div class="sub">3 composants · mis à jour à 23:41</div>
+            </div>
+          </div>
+          <div class="pill"><svg class="i s18"><use href="#i-lock"/></svg> VPN actif</div>
+        </div>
+
+        <div class="section">Appareils</div>
+        <div class="card">
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-router"/></svg></div>
+            <div class="txt"><div class="name">Freebox</div><div class="sub">fibre · 1 Gb/s</div></div><div class="dot"></div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-home"/></svg></div>
+            <div class="txt"><div class="name">Home Assistant</div><div class="sub">Raspberry Pi · 535 entités</div></div><div class="dot"></div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-camera"/></svg></div>
+            <div class="txt"><div class="name">Appareils Tapo</div><div class="sub">12 en ligne</div></div><div class="dot"></div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-list"/></svg></div>
+            <div class="txt"><div class="name">Agent sur le PC</div><div class="sub">service actif</div></div><div class="dot"></div></div>
+          <div class="divider"></div>
+          <div class="row">
+            <div class="avatar ok"><svg class="i s20"><use href="#i-gamepad"/></svg></div>
+            <div class="txt">
+              <div class="name">Appareils suivis</div>
+              <div class="sub">29 en ligne · 3 hors ligne</div>
+            </div>
+            <span class="badge err">3</span>
+            <div class="chev"></div>
+          </div>
+        </div>
+
+        <div class="section">Réseau</div>
+        <div class="summary">
+          <div class="head">
+            <div class="avatar"><svg class="i s20"><use href="#i-net"/></svg></div>
+            <div class="txt" style="flex:1">
+              <div class="name">28 appareils connectés</div>
+              <div class="sub">recensé à 23:40 · Freebox</div>
+            </div>
+            <div class="chev"></div>
+          </div>
+          <div class="metrics">
+            <div class="metric"><div class="v">19</div><div class="l">en Wi‑Fi</div></div>
+            <div class="metric"><div class="v">9</div><div class="l">filaires</div></div>
+            <div class="metric"><div class="v">2</div><div class="l">nouveaux</div></div>
+            <div class="metric"><div class="v">3</div><div class="l">inconnus</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="navbar">
+        <div class="navitem on"><div class="icwrap"><svg class="i"><use href="#i-home"/></svg></div><span class="lbl">Accueil</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-stats"/></svg></div><span class="lbl">Statistiques</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-list"/></svg></div><span class="lbl">Entités</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>1 · Accueil — thème clair</b>
+      Une seule section « Appareils » : les quatre composants d'infrastructure, puis la ligne « Appareils suivis » (VAO-52) qui ouvre la liste groupée. Le bloc « Réseau » (VAO-51) reste à part. La bannière ne compte que 3 composants : Freebox, Home Assistant et Agent sur le PC ; Appareils Tapo reste dans la carte, hors décompte.</div>
+  </div>
+
+  <!-- ============ 2. APPAREILS CLAIR ============ -->
+  <div class="item">
+    <div class="phone">
+      <div class="statusbar"><span>23:41</span><span class="right"><svg class="i s18" viewBox="0 0 24 24"><path d="M3.5 9.2a13 13 0 0 1 17 0"/></svg></span></div>
+      <div class="appbar">
+        <div class="iconbtn"><svg class="i"><use href="#i-back"/></svg></div>
+        <h1 class="small">Appareils</h1>
+        <div class="iconbtn"><svg class="i"><use href="#i-more"/></svg></div>
+      </div>
+
+      <div class="content">
+        <div style="padding:0 24px 10px;font-size:13px;line-height:18px;color:var(--on-variant)">
+          29 en ligne sur 32 · <span style="color:var(--err);font-weight:500">3 hors ligne</span>
+        </div>
+        <div class="chips">
+          <div class="chip on">Tous · 32</div>
+          <div class="chip">Hors ligne · 3</div>
+          <div class="chip">Sonos · 7</div>
+          <div class="chip">Caméras · 6</div>
+        </div>
+
+        <div class="grouphead">Sonos <span class="n">· 7</span><span class="right">100 %</span></div>
+        <div class="card">
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-speaker"/></svg></div>
+            <div class="txt"><div class="name">Sonos Salon</div><div class="sub">en ligne · 18 jours</div></div>
+            <div class="meta"><b>100 %</b>60 jours</div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar bad"><svg class="i s20"><use href="#i-speaker"/></svg></div>
+            <div class="txt"><div class="name">Sonos Cuisine</div><div class="sub" style="color:var(--err)">hors ligne depuis 2 h 14</div></div>
+            <div class="meta"><b>92 %</b>60 jours</div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-speaker"/></svg></div>
+            <div class="txt"><div class="name">Sonos Chambre</div><div class="sub">en ligne · 4 jours</div></div>
+            <div class="meta"><b>99 %</b>60 jours</div></div>
+        </div>
+
+        <div class="grouphead">Caméras <span class="n">· 6</span><span class="right">83 %</span></div>
+        <div class="card">
+          <div class="row"><div class="avatar bad"><svg class="i s20"><use href="#i-camera"/></svg></div>
+            <div class="txt"><div class="name">Caméra Jardin</div><div class="sub" style="color:var(--err)">hors ligne depuis 3 jours</div></div>
+            <div class="meta"><b>71 %</b>60 jours</div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-camera"/></svg></div>
+            <div class="txt"><div class="name">Caméra Entrée</div><div class="sub">en ligne · 60 jours</div></div>
+            <div class="meta"><b>100 %</b>60 jours</div></div>
+        </div>
+
+        <div class="grouphead">Volets <span class="n">· 4</span><span class="right">100 %</span></div>
+        <div class="card">
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-shutter"/></svg></div>
+            <div class="txt"><div class="name">Volet Chambre</div><div class="sub">en ligne · 60 jours</div></div>
+            <div class="meta"><b>100 %</b>60 jours</div></div>
+        </div>
+      </div>
+
+      <div class="navbar">
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-home"/></svg></div><span class="lbl">Accueil</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-stats"/></svg></div><span class="lbl">Statistiques</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-list"/></svg></div><span class="lbl">Entités</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>2 · Appareils — thème clair</b>
+      <i>VAO-52</i> : groupes par catégorie (« Sonos · 7 · 100 % »), une ligne de 68 par appareil, état en clair et pourcentage de disponibilité sur 60 jours. Un appareil hors ligne prend la pastille rouge et dit depuis quand.</div>
+  </div>
+
+  <!-- ============ 3. RESEAU CLAIR ============ -->
+  <div class="item">
+    <div class="phone">
+      <div class="statusbar"><span>23:41</span><span class="right"><svg class="i s18" viewBox="0 0 24 24"><path d="M3.5 9.2a13 13 0 0 1 17 0"/></svg></span></div>
+      <div class="appbar">
+        <div class="iconbtn"><svg class="i"><use href="#i-back"/></svg></div>
+        <h1 class="small">Réseau</h1>
+        <div class="iconbtn"><svg class="i"><use href="#i-refresh"/></svg></div>
+      </div>
+
+      <div class="content">
+        <div style="padding:0 24px 12px;font-size:13px;line-height:18px;color:var(--on-variant)">
+          28 appareils · recensé à 23:40 par la Freebox
+        </div>
+        <div class="search"><svg class="i s20"><use href="#i-search"/></svg> Rechercher un appareil</div>
+        <div class="chips">
+          <div class="chip on">Tous · 28</div>
+          <div class="chip">Filaire · 9</div>
+          <div class="chip">Wi‑Fi · 19</div>
+          <div class="chip">Nouveaux · 2</div>
+        </div>
+
+        <div class="grouphead">Nouveaux venus <span class="right">2</span></div>
+        <div class="card">
+          <div class="row"><div class="avatar"><svg class="i s20"><use href="#i-wifi"/></svg></div>
+            <div class="txt"><div class="name">Appareil inconnu</div><div class="sub">Espressif · Wi‑Fi · vu il y a 3 min</div></div>
+            <span class="badge">Nouveau</span></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar"><svg class="i s20"><use href="#i-camera"/></svg></div>
+            <div class="txt"><div class="name">Caméra Jardin</div><div class="sub">TP‑Link · Wi‑Fi · vue hier 19:02</div></div>
+            <span class="badge">Nouveau</span></div>
+        </div>
+
+        <div class="grouphead">Tous les appareils <span class="n">· 28</span></div>
+        <div class="card">
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-router"/></svg></div>
+            <div class="txt"><div class="name">Freebox</div><div class="sub">filaire · actif maintenant</div></div>
+            <div class="chev"></div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-home"/></svg></div>
+            <div class="txt"><div class="name">homeassistant</div><div class="sub">Raspberry Pi · filaire · il y a 30 s</div></div>
+            <div class="chev"></div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-speaker"/></svg></div>
+            <div class="txt"><div class="name">Sonos Salon</div><div class="sub">Sonos · Wi‑Fi · il y a 2 min</div></div>
+            <div class="chev"></div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar warn" style="background:var(--err-c);color:var(--on-err)"><svg class="i s20"><use href="#i-wifi"/></svg></div>
+            <div class="txt"><div class="name">Appareil inconnu</div><div class="sub">Espressif · Wi‑Fi · il y a 3 min</div></div>
+            <div class="chev"></div></div>
+        </div>
+        <div style="padding:14px 24px;font-size:12px;line-height:17px;color:var(--on-variant)">
+          11 appareils sans réponse récente : ils restent listés 7 jours, puis sortent du décompte.
+        </div>
+      </div>
+
+      <div class="navbar">
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-home"/></svg></div><span class="lbl">Accueil</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-stats"/></svg></div><span class="lbl">Statistiques</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-list"/></svg></div><span class="lbl">Entités</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>3 · Réseau — thème clair</b>
+      <i>VAO-51</i> : recherche, puces (filaire, Wi‑Fi, nouveaux), bloc « Nouveaux venus » puis la liste. Chaque ligne dit le constructeur, le type de lien et la dernière fois qu'il a parlé ; un appareil muet depuis 7 jours sort du décompte.</div>
+  </div>
+
+  <!-- ============ 4. DETAIL APPAREIL (SHEET) ============ -->
+  <div class="item">
+    <div class="phone">
+      <div class="statusbar"><span>23:41</span><span class="right"><svg class="i s18" viewBox="0 0 24 24"><path d="M3.5 9.2a13 13 0 0 1 17 0"/></svg></span></div>
+
+      <div class="appbar">
+        <div class="iconbtn"><svg class="i"><use href="#i-back"/></svg></div>
+        <h1 class="small">Réseau</h1>
+      </div>
+      <div class="content" style="opacity:.5">
+        <div class="search"><svg class="i s20"><use href="#i-search"/></svg> Rechercher un appareil</div>
+        <div class="grouphead">Tous les appareils <span class="n">· 28</span></div>
+        <div class="card">
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-router"/></svg></div>
+            <div class="txt"><div class="name">Freebox</div><div class="sub">filaire · actif maintenant</div></div><div class="chev"></div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-speaker"/></svg></div>
+            <div class="txt"><div class="name">Sonos Cuisine</div><div class="sub">Sonos · Wi‑Fi · il y a 2 h</div></div><div class="chev"></div></div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+
+      <div class="sheet">
+        <div class="handle"></div>
+        <div class="appbar">
+          <div class="iconbtn"><svg class="i"><use href="#i-back"/></svg></div>
+          <div style="flex:1">
+            <div style="font-size:18px;line-height:24px;font-weight:500">Sonos Cuisine</div>
+            <div style="font-size:12px;line-height:16px;color:var(--on-variant)">Sonos · Wi‑Fi · 2 h 14 hors ligne</div>
+          </div>
+          <div class="iconbtn"><svg class="i"><use href="#i-more"/></svg></div>
+        </div>
+
+        <div style="flex:1;overflow:hidden;padding-bottom:16px">
+          <div class="banner err" style="margin:6px 16px 0;border-radius:24px;padding:14px 18px">
+            <div class="top">
+              <svg class="i" style="width:32px;height:32px"><use href="#i-alert"/></svg>
+              <div><h2 style="font-size:17px;line-height:22px">Hors ligne depuis 2 h 14</h2>
+                <div class="sub">Dernière réponse reçue à 21:27</div></div>
+            </div>
+          </div>
+
+          <div class="section">Informations</div>
+          <div class="card">
+            <div class="row compact"><div class="txt"><div class="name" style="font-size:14px">Constructeur</div></div><div class="meta" style="color:var(--on)">Sonos</div></div>
+            <div class="divider"></div>
+            <div class="row compact"><div class="txt"><div class="name" style="font-size:14px">Adresse</div></div><div class="meta" style="color:var(--on)">masquée</div></div>
+            <div class="divider"></div>
+            <div class="row compact"><div class="txt"><div class="name" style="font-size:14px">Lien</div></div><div class="meta" style="color:var(--on)">Wi‑Fi 5 GHz</div></div>
+            <div class="divider"></div>
+            <div class="row compact"><div class="txt"><div class="name" style="font-size:14px">Première vue</div></div><div class="meta" style="color:var(--on)">12/11/2026</div></div>
+          </div>
+
+          <div class="section">Présence sur 30 jours</div>
+          <div class="card" style="padding:14px 0 12px">
+            <div class="bars">
+              <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+              <div class="bar"></div><div class="bar"></div><div class="bar off"></div><div class="bar"></div><div class="bar"></div>
+              <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+              <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+              <div class="bar"></div><div class="bar off"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+              <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar off"></div>
+            </div>
+            <div class="dates"><span>15 nov.</span><span>29 nov.</span><span>13 déc.</span></div>
+            <div style="display:flex;gap:16px;padding:12px 20px 0;font-size:13px">
+              <span><b style="font-size:15px">96 %</b></span>
+              <span style="color:var(--on-variant)">3 coupures · 2 h 31 au total</span>
+            </div>
+          </div>
+
+          <div class="section">Dernières coupures</div>
+          <div class="card">
+            <div class="row compact"><div class="txt"><div class="name" style="font-size:14px">Aujourd'hui · 21:27</div>
+              <div class="sub">2 h 14, en cours</div></div><span class="badge err">En cours</span></div>
+            <div class="divider"></div>
+            <div class="row compact"><div class="txt"><div class="name" style="font-size:14px">08/12 · 07:12</div>
+              <div class="sub">18 min</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cap"><b>4 · Détail d'un appareil réseau</b>
+      <i>VAO-51</i> : panneau qui reprend le langage des feuilles existantes (jours, Tapo). Informations, présence sur 30 jours, coupures. L'adresse est masquée par choix : elle n'apparaît jamais dans une capture.</div>
+  </div>
+
+  <!-- ============ 5. ACCUEIL SOMBRE ============ -->
+  <div class="item">
+    <div class="phone dark">
+      <div class="statusbar"><span>23:41</span><span class="right"><svg class="i s18" viewBox="0 0 24 24"><path d="M3.5 9.2a13 13 0 0 1 17 0"/></svg></span></div>
+      <div class="appbar">
+        <h1>VaoHome</h1>
+        <div class="iconbtn"><svg class="i"><use href="#i-refresh"/></svg></div>
+        <div class="iconbtn"><svg class="i"><use href="#i-more"/></svg></div>
+      </div>
+      <div class="content">
+        <div class="banner">
+          <div class="top">
+            <svg class="i" style="width:44px;height:44px"><use href="#i-check"/></svg>
+            <div><h2>Tout est en ligne</h2><div class="sub">3 composants · mis à jour à 23:41</div></div>
+          </div>
+          <div class="pill"><svg class="i s18"><use href="#i-lock"/></svg> VPN actif</div>
+        </div>
+
+        <div class="section">Appareils</div>
+        <div class="card">
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-router"/></svg></div>
+            <div class="txt"><div class="name">Freebox</div><div class="sub">fibre · 1 Gb/s</div></div><div class="dot"></div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-home"/></svg></div>
+            <div class="txt"><div class="name">Home Assistant</div><div class="sub">Raspberry Pi · 535 entités</div></div><div class="dot"></div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-camera"/></svg></div>
+            <div class="txt"><div class="name">Appareils Tapo</div><div class="sub">12 en ligne</div></div><div class="dot"></div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-list"/></svg></div>
+            <div class="txt"><div class="name">Agent sur le PC</div><div class="sub">service actif</div></div><div class="dot"></div></div>
+          <div class="divider"></div>
+          <div class="row">
+            <div class="avatar ok"><svg class="i s20"><use href="#i-gamepad"/></svg></div>
+            <div class="txt"><div class="name">Appareils suivis</div><div class="sub">29 en ligne · 3 hors ligne</div></div>
+            <span class="badge err">3</span><div class="chev"></div>
+          </div>
+        </div>
+
+        <div class="section">Réseau</div>
+        <div class="summary">
+          <div class="head">
+            <div class="avatar"><svg class="i s20"><use href="#i-net"/></svg></div>
+            <div class="txt" style="flex:1"><div class="name">28 appareils connectés</div><div class="sub">recensé à 23:40 · Freebox</div></div>
+            <div class="chev"></div>
+          </div>
+          <div class="metrics">
+            <div class="metric"><div class="v">19</div><div class="l">en Wi‑Fi</div></div>
+            <div class="metric"><div class="v">9</div><div class="l">filaires</div></div>
+            <div class="metric"><div class="v">2</div><div class="l">nouveaux</div></div>
+            <div class="metric"><div class="v">3</div><div class="l">inconnus</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="navbar">
+        <div class="navitem on"><div class="icwrap"><svg class="i"><use href="#i-home"/></svg></div><span class="lbl">Accueil</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-stats"/></svg></div><span class="lbl">Statistiques</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-list"/></svg></div><span class="lbl">Entités</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>5 · Accueil — thème sombre</b>
+      Même fusion : une section « Appareils » qui regroupe l'infrastructure et la ligne « Appareils suivis ». Jetons sombres, aucune couleur écrite en dur.</div>
+  </div>
+
+  <!-- ============ 6. APPAREILS SOMBRE ============ -->
+  <div class="item">
+    <div class="phone dark">
+      <div class="statusbar"><span>23:41</span><span class="right"><svg class="i s18" viewBox="0 0 24 24"><path d="M3.5 9.2a13 13 0 0 1 17 0"/></svg></span></div>
+      <div class="appbar">
+        <div class="iconbtn"><svg class="i"><use href="#i-back"/></svg></div>
+        <h1 class="small">Appareils</h1>
+        <div class="iconbtn"><svg class="i"><use href="#i-more"/></svg></div>
+      </div>
+      <div class="content">
+        <div style="padding:0 24px 10px;font-size:13px;line-height:18px;color:var(--on-variant)">
+          29 en ligne sur 32 · <span style="color:var(--err);font-weight:500">3 hors ligne</span>
+        </div>
+        <div class="chips">
+          <div class="chip on">Tous · 32</div>
+          <div class="chip">Hors ligne · 3</div>
+          <div class="chip">Sonos · 7</div>
+        </div>
+        <div class="grouphead">Sonos <span class="n">· 7</span><span class="right">100 %</span></div>
+        <div class="card">
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-speaker"/></svg></div>
+            <div class="txt"><div class="name">Sonos Salon</div><div class="sub">en ligne · 18 jours</div></div>
+            <div class="meta"><b>100 %</b>60 jours</div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar bad"><svg class="i s20"><use href="#i-speaker"/></svg></div>
+            <div class="txt"><div class="name">Sonos Cuisine</div><div class="sub" style="color:var(--err)">hors ligne depuis 2 h 14</div></div>
+            <div class="meta"><b>92 %</b>60 jours</div></div>
+        </div>
+        <div class="grouphead">Caméras <span class="n">· 6</span><span class="right">83 %</span></div>
+        <div class="card">
+          <div class="row"><div class="avatar bad"><svg class="i s20"><use href="#i-camera"/></svg></div>
+            <div class="txt"><div class="name">Caméra Jardin</div><div class="sub" style="color:var(--err)">hors ligne depuis 3 jours</div></div>
+            <div class="meta"><b>71 %</b>60 jours</div></div>
+          <div class="divider"></div>
+          <div class="row"><div class="avatar ok"><svg class="i s20"><use href="#i-camera"/></svg></div>
+            <div class="txt"><div class="name">Caméra Entrée</div><div class="sub">en ligne · 60 jours</div></div>
+            <div class="meta"><b>100 %</b>60 jours</div></div>
+        </div>
+      </div>
+      <div class="navbar">
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-home"/></svg></div><span class="lbl">Accueil</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-stats"/></svg></div><span class="lbl">Statistiques</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-list"/></svg></div><span class="lbl">Entités</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>6 · Appareils — thème sombre</b>
+      Les pastilles d'état passent en #6DD58C / #F2B8B5 ; le pourcentage reste lisible sur la ligne choisie. C'est la contrainte de contraste qui a fait rejeter un simple voile d'alpha.</div>
+  </div>
+
+  <!-- ============ 7. TABLETTE RESEAU ============ -->
+  <div class="item" style="width:100%">
+    <div class="tablet-scroll">
+      <div style="transform-origin:top left">
+      <div class="tablet" style="zoom:.72">
+        <div class="rail">
+          <div class="logo">V</div>
+          <div class="item on"><svg class="i"><use href="#i-home"/></svg><span>Accueil</span></div>
+          <div class="item"><svg class="i"><use href="#i-stats"/></svg><span>Statistiques</span></div>
+          <div class="item"><svg class="i"><use href="#i-list"/></svg><span>Entités</span></div>
+        </div>
+        <div class="panes">
+          <div class="pane-list">
+            <div style="padding:20px 24px 6px">
+              <div style="font-size:22px;line-height:28px;font-weight:500">Réseau</div>
+              <div style="font-size:12px;line-height:16px;color:var(--on-variant);margin-top:2px">28 appareils · recensé à 23:40</div>
+            </div>
+            <div class="search"><svg class="i s20"><use href="#i-search"/></svg> Rechercher</div>
+            <div class="chips">
+              <div class="chip on">Tous · 28</div>
+              <div class="chip">Filaire · 9</div>
+              <div class="chip">Wi‑Fi · 19</div>
+            </div>
+            <div class="scroll">
+              <div class="grouphead" style="padding-left:20px">Nouveaux venus <span class="right">2</span></div>
+              <div class="card" style="margin:0 12px">
+                <div class="row compact" style="background:var(--pc);border-radius:20px">
+                  <div class="avatar" style="background:rgba(0,0,0,.06)"><svg class="i s20"><use href="#i-wifi"/></svg></div>
+                  <div class="txt"><div class="name" style="font-size:15px">Appareil inconnu</div><div class="sub">Espressif · Wi‑Fi</div></div>
+                  <span class="badge">Nouveau</span>
+                </div>
+                <div class="divider"></div>
+                <div class="row compact">
+                  <div class="avatar"><svg class="i s20"><use href="#i-camera"/></svg></div>
+                  <div class="txt"><div class="name" style="font-size:15px">Caméra Jardin</div><div class="sub">TP‑Link · Wi‑Fi</div></div>
+                  <span class="badge">Nouveau</span>
+                </div>
+              </div>
+              <div class="grouphead" style="padding-left:20px">Tous les appareils <span class="n">· 28</span></div>
+              <div class="card" style="margin:0 12px 12px">
+                <div class="row compact"><div class="avatar ok"><svg class="i s20"><use href="#i-router"/></svg></div>
+                  <div class="txt"><div class="name" style="font-size:15px">Freebox</div><div class="sub">filaire · actif</div></div></div>
+                <div class="divider"></div>
+                <div class="row compact"><div class="avatar ok"><svg class="i s20"><use href="#i-home"/></svg></div>
+                  <div class="txt"><div class="name" style="font-size:15px">homeassistant</div><div class="sub">Raspberry Pi · filaire</div></div></div>
+                <div class="divider"></div>
+                <div class="row compact"><div class="avatar ok"><svg class="i s20"><use href="#i-speaker"/></svg></div>
+                  <div class="txt"><div class="name" style="font-size:15px">Sonos Salon</div><div class="sub">Sonos · Wi‑Fi</div></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pane-detail">
+            <div style="padding:24px 24px 8px">
+              <div style="font-size:24px;line-height:30px;font-weight:500">Sonos Cuisine</div>
+              <div style="font-size:12px;line-height:16px;color:var(--on-variant);margin-top:2px">Sonos · Wi‑Fi · 2 h 14 hors ligne</div>
+            </div>
+            <div class="banner err" style="margin:8px 16px 0;border-radius:24px;padding:14px 18px">
+              <div class="top">
+                <svg class="i" style="width:32px;height:32px"><use href="#i-alert"/></svg>
+                <div><h2 style="font-size:17px;line-height:22px">Hors ligne depuis 2 h 14</h2>
+                  <div class="sub">Dernière réponse reçue à 21:27</div></div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:16px;align-items:flex-start;margin-top:12px">
+              <div style="flex:1">
+                <div class="section" style="padding:12px 24px 8px">Informations</div>
+                <div class="card" style="margin:0 16px">
+                  <div class="row compact"><div class="txt"><div class="name" style="font-size:14px">Constructeur</div></div><div class="meta" style="color:var(--on)">Sonos</div></div>
+                  <div class="divider"></div>
+                  <div class="row compact"><div class="txt"><div class="name" style="font-size:14px">Adresse</div></div><div class="meta" style="color:var(--on)">masquée</div></div>
+                  <div class="divider"></div>
+                  <div class="row compact"><div class="txt"><div class="name" style="font-size:14px">Première vue</div></div><div class="meta" style="color:var(--on)">12/11/2026</div></div>
+                </div>
+              </div>
+              <div style="flex:1">
+                <div class="section" style="padding:12px 24px 8px">Dernières coupures</div>
+                <div class="card" style="margin:0 16px">
+                  <div class="row compact"><div class="txt"><div class="name" style="font-size:14px">Aujourd'hui · 21:27</div><div class="sub">2 h 14, en cours</div></div><span class="badge err">En cours</span></div>
+                  <div class="divider"></div>
+                  <div class="row compact"><div class="txt"><div class="name" style="font-size:14px">08/12 · 07:12</div><div class="sub">18 min</div></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="section" style="padding:14px 24px 8px">Présence sur 30 jours</div>
+            <div class="card" style="margin:0 16px;padding:14px 0 12px">
+              <div class="bars">
+                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                <div class="bar"></div><div class="bar"></div><div class="bar off"></div><div class="bar"></div><div class="bar"></div>
+                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                <div class="bar"></div><div class="bar off"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar off"></div>
+              </div>
+              <div class="dates"><span>15 nov.</span><span>29 nov.</span><span>13 déc.</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+    <div class="cap" style="max-width:1100px"><b>7 · Tablette en paysage — Réseau</b>
+      Rail de 80 à gauche, liste de 392, détail à droite : la ligne choisie passe en surbrillance et le panneau affiche l'appareil. Le retour système ferme d'abord le détail. Même règle que pour les entités.</div>
+  </div>
+
+</div>
+</body>
+</html>

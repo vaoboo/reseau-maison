@@ -1,9 +1,9 @@
-"""Contrôle du sous-agent de revue UI/UX (.claude/agents/revue-ui.md)."""
+"""Contrôle du sous-agent de revue UI/UX (.claude/agents/arc-ui.md)."""
 
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-AGENT = ROOT / ".claude" / "agents" / "revue-ui.md"
+AGENT = ROOT / ".claude" / "agents" / "arc-ui.md"
 
 
 def _split() -> tuple[dict[str, str], str]:
@@ -18,7 +18,7 @@ def _split() -> tuple[dict[str, str], str]:
 
 def test_frontmatter():
     fields, _ = _split()
-    assert fields["name"] == "revue-ui"
+    assert fields["name"] == "arc-ui"
     assert fields["model"] == "opus"
     assert fields["description"]
     tools = {t.strip() for t in fields["tools"].split(",")}

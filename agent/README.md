@@ -100,7 +100,7 @@ coupures ouvertes sont closes avec le motif `agent_stopped`.
 
 ### API de statistiques
 
-Lecture seule, même jeton Bearer. `days` : entier >= 1 (sinon 422), 60 par
+Lecture seule, même jeton Bearer. `days` : entier >= 1 (sinon 422), 65 par
 défaut, plafonné à `keep_days`.
 
 - `GET /stats/components` : `freebox`, `home_assistant` et `tapo` (pas `agent`).
@@ -138,7 +138,7 @@ table `checks`.
 Installer [NSSM](https://nssm.cc), puis dans un PowerShell administrateur :
 
 ```powershell
-.\scripts\install_service.ps1 -AgentDir D:\chemin\vers\agent -Nssm C:\Tools\nssm\nssm.exe
+.\scripts\install_service.ps1 -AgentDir D:\Outils\Dev\Projet_Monitor\reseau-maison\agent -Nssm C:\Tools\nssm\nssm.exe
 nssm start ReseauAgent
 ```
 
