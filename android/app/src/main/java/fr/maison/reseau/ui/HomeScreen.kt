@@ -268,11 +268,12 @@ private fun HomeComponents(
             when (row) {
                 is HomeCardRow.Infra -> {
                     val c = row.component
-                    val onClick: (() -> Unit)? = when (c.id) {
-                        "freebox" -> onOpenStats
-                        "home_assistant" -> onOpenEntities
-                        "tapo" -> if (status != null) onOpenTapo else null
-                        else -> null
+                    // VAO-63 : « agent » ouvre Statistiques comme Freebox (voir homeInfraAction).
+                    val onClick: (() -> Unit)? = when (homeInfraAction(c.id, hasStatus = status != null)) {
+                        HomeInfraAction.Stats -> onOpenStats
+                        HomeInfraAction.Entities -> onOpenEntities
+                        HomeInfraAction.TapoPanel -> onOpenTapo
+                        HomeInfraAction.None -> null
                     }
                     ComponentRow(c, now, !reachable, onClick = onClick)
                 }
@@ -543,7 +544,7 @@ private fun ComponentRow(c: ComponentStatus, now: Instant, unreachable: Boolean,
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 StatusChip(chip.first, chip.second, compact = true)
-                // A chevron marks the rows that open something (Freebox, Home Assistant, Tapo).
+                // A chevron marks the rows that open something (Freebox, Home Assistant, Tapo, Agent (PC)).
                 if (onClick != null) Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = LocalAppColors.current.onSurfaceVariant)
             }
         },
