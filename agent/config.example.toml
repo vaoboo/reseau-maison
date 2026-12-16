@@ -12,6 +12,10 @@ freebox_host = "mafreebox.freebox.fr"
 freebox_app_id = "reseau.maison.agent"
 freebox_app_token = "REMPLACER_PAR_LE_APP_TOKEN_FREEBOX"
 
+# Optionnel : source TP-Link Deco (mesh). Les deux valeurs vides = source éteinte.
+deco_host = "http://192.168.1.1"                 # unité principale du mesh
+deco_password = "REMPLACER_PAR_LE_MOT_DE_PASSE"  # jamais commité
+
 ntfy_server = "https://ntfy.sh"  # optionnel, valeur par défaut
 ntfy_topic = "REMPLACER_PAR_UN_CANAL_SECRET"
 
