@@ -58,7 +58,7 @@ DEVICES_TEMPLATE = (
     " device_attr(d, 'name_by_user') if d else none,"
     " device_attr(d, 'name') if d else none,"
     " device_attr(d, 'manufacturer') if d else none,"
-    " device_attr(d, 'connections') if d else none] | to_json }}"
+    " (device_attr(d, 'connections') | list) if d else none] | to_json }}"
     "{{ ',' if not loop.last else '' }}"
     "{%- endfor -%}"
     "]"

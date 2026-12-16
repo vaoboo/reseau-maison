@@ -19,7 +19,9 @@ def _device(mac, name):
 
 def test_template_exposes_device_connections():
     assert "connections" in DEVICES_TEMPLATE
-    assert "device_attr(d, 'connections') if d else none" in DEVICES_TEMPLATE
+    # VAO-6 : connections est un set côté Home Assistant, le to_json du
+    # rendu échoue ("Type is not JSON serializable: set", HTTP 400) sans |list.
+    assert "(device_attr(d, 'connections') | list) if d else none" in DEVICES_TEMPLATE
 
 
 def test_parse_device_rows_keeps_normalized_macs():
