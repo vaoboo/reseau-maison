@@ -316,15 +316,20 @@ class Store:
         return len(macs)
 
     def upsert_network_devices(self, devices, now: datetime,
-                               ha_matches: dict[str, str] | None = None) -> dict[str, bool]:
-        """VAO-51: upsert LAN devices (no IP stored). Returns {mac: seen_before}."""
+                               ha_matches: dict[str, str] | None = None,
+                               first_seen_at: datetime | None = None) -> dict[str, bool]:
+        """VAO-51: upsert LAN devices (no IP stored). Returns {mac: seen_before}.
+
+        `first_seen_at` recule le premier visa (référence silencieuse du Deco) ; par défaut,
+        c'est l'instant du premier sondage qui le fixe.
+        """
         seen_before: dict[str, bool] = {}
         with self.conn:
             for d in devices:
                 row = self.conn.execute("SELECT mac FROM network_devices WHERE mac = ?", (d.mac,)).fetchone()
                 seen_before[d.mac] = row is not None
                 ha_id = (ha_matches or {}).get(d.mac)
-                first_seen = to_iso(d.seen_at) if row is None else None
+                first_seen = to_iso(first_seen_at or d.seen_at) if row is None else None
                 if row is None:
                     self.conn.execute(
                         "INSERT INTO network_devices (mac, hostname, vendor, link, first_seen_at, last_seen_at, online, ha_device_id) "

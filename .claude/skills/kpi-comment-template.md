@@ -7,7 +7,7 @@
 ## Version sprint (défaut)
 
 ```markdown
-## [KPI Agent] Sprint {{sprint}} — métriques d'équipe
+## [Claire] Sprint {{sprint}} — métriques d'équipe
 
 ### ✅ Terminé / couverture des données
 - Tickets mesurés : {{ticket_count}}
@@ -35,12 +35,12 @@
 - Source : `--tokens`, annotation `tok:N`, ou export Linear (pas de capture automatique prétendue)
 
 ---
-*Généré par l'agent KPI (kpi_agent.py) — commentaire ajouté après celui de Pierre, ne modifie ni statut ni merge.*
+*Généré par Claire, l'agent KPI (kpi_agent.py) — commentaire ajouté après celui de Pierre, ne modifie ni statut ni merge.*
 ```
 
 ## Version ticket (`--ticket VAO-xx`)
 
-Même structure, titre `## [KPI Agent] Métriques — {{ticket}}`, et la section
+Même structure, titre `## [Claire] Métriques — {{ticket}}`, et la section
 Tokens devient :
 
 ```markdown
@@ -52,6 +52,6 @@ Tokens devient :
 ## Règles de publication (session OpenCode)
 
 1. Lancer Pierre d'abord (`/pierre-review VAO-xx`), poster son commentaire.
-2. Lancer `python .claude/skills/kpi_agent.py --ticket VAO-xx --tokens N`, poster le Markdown produit **en second commentaire signé `[KPI Agent]`**.
+2. Lancer `python .claude/skills/kpi_agent.py --ticket VAO-xx --tokens N`, poster le Markdown produit **en second commentaire signé `[Claire]`**.
 3. Ne jamais modifier statut/assignee/merge à partir de l'agent KPI.
 4. Réutiliser le même Markdown pour l'email hebdomadaire et le résumé de PR GitHub (`--output fichier.md`).

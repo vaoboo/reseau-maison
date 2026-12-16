@@ -9,6 +9,8 @@
 !.claude/skills/kpi_agent.py
 !.claude/skills/kpi_state.json
 !.claude/skills/kpi-comment-template.md
+!.claude/commands/
+!.claude/commands/equipe.md
 __pycache__/
 *.pyc
 .venv/
