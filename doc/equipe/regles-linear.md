@@ -32,11 +32,11 @@ Projet : https://linear.app/vaohome/project/reseau-maison-bea17903c08e/issues
 6. Plus d'autorisation manuelle : le leader fait déployer aussitôt le ticket In Review testé.
 7. Dave déploie sur le Galaxy S25 (adb). Testeur : parcours UI sur téléphone avec captures. Revue UX/UI : analyse des captures, une proposition = un nouveau ticket (Backlog, étiquette `revue-ux`).
 7bis. Support : si un test détecte que l'agent Python ne répond pas ou que le service Windows ReseauAgent est arrêté, le leader lance le support (diagnostic, relance, vérification) puis relance le testeur. Le support trace tout dans le ticket.
-8. Tout va bien : Done, commentaire de clôture. Sinon : nouveau ticket Bug (Backlog) lié au premier, et le ticket initial revient en In Progress.
+8. La PR est approuvée (revue Pierre incluse) puis fusionnée : Done, commentaire de clôture. Tant que la PR n'est pas approuvée, le ticket reste In Review. Sinon : nouveau ticket Bug (Backlog) lié au premier, et le ticket initial revient en In Progress.
 9. Merge et push : jamais automatiques. Dave le propose en commentaire et attend la réponse explicite de l'utilisateur.
 
 ## Traçabilité
-- Chaque action d'agent laisse un commentaire signé : « [BA] », « [Dev] », « [Test] », « [Revue UX] », « [Support] », « [Leader] », avec ce qui a été fait et le résultat.
+- Chaque action d'agent laisse un commentaire signé : « [BA] », « [Dev] », « [Test] », « [Revue UX] », « [Support] », « [Pierre] », « [Leader] », avec ce qui a été fait et le résultat.
 - Chaque commit mentionne l'identifiant du ticket (par exemple « VAO-12 : ajoute … »). Le nom de branche est celui fourni par Linear.
 - Un agent qui crée un ticket y met : contexte, critère d'acceptation, type, priorité proposée, lien vers le ticket d'origine.
 - Vérifier d'abord avec list_issues qu'un ticket équivalent n'existe pas.
