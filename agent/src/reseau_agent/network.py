@@ -21,6 +21,31 @@ def display_name(hostname: str | None, vendor: str | None) -> str:
     return hostname or vendor or "Appareil inconnu"
 
 
+def merge_snapshots(snapshots: list[NetworkSnapshot], now: datetime) -> NetworkSnapshot:
+    """Fusionne les sources par MAC ; l'ordre reçu est l'ordre de priorité des noms."""
+    merged: dict[str, NetworkDevice] = {}
+    for snapshot in snapshots:
+        for device in snapshot.devices:
+            previous = merged.get(device.mac)
+            if previous is None:
+                merged[device.mac] = device
+                continue
+            merged[device.mac] = NetworkDevice(
+                mac=device.mac,
+                hostname=previous.hostname or device.hostname,
+                vendor=previous.vendor or device.vendor,
+                link="wifi" if "wifi" in (previous.link, device.link) else previous.link,
+                online=previous.online or device.online,
+                seen_at=max(previous.seen_at, device.seen_at),
+            )
+    ok = any(snapshot.ok for snapshot in snapshots)
+    error = None
+    if not ok:
+        errors = [s.error for s in snapshots if s.error]
+        error = " · ".join(errors) if errors else "aucune source réseau"
+    return NetworkSnapshot(list(merged.values()), now, ok, error)
+
+
 def _component_for_device(device: NetworkDevice, seen_before: bool, last_seen_at: datetime) -> CheckResult:
     label = display_name(device.hostname, device.vendor)
     return CheckResult(
