@@ -205,8 +205,9 @@ private fun DataContent(
 }
 
 /**
- * V3.4 (VAO-6): one scrolling row, two families. Availability: "Toutes", "Indisponibles · N", "Disponibles · M";
- * a 1 × 24 dp divider (outlineCard, Material outlineVariant); then the type chips. Tapping a checked chip unchecks it.
+ * V3.4 (VAO-6): one scrolling row, two families. Availability: "Toutes", "Indisponibles · N", "Disponibles · M",
+ * "Avec coupures · K" (V3.5, VAO-19); a 1 × 24 dp divider (outlineCard, Material outlineVariant); then the type
+ * chips. Tapping a checked chip unchecks it.
  */
 @Composable
 private fun ChipsRow(filter: EntityFilter, chips: List<TypeChip>, counts: AvailabilityCounts, onFilter: (EntityFilter) -> Unit) {
@@ -228,6 +229,12 @@ private fun ChipsRow(filter: EntityFilter, chips: List<TypeChip>, counts: Availa
             stringResource(R.string.entities_chip_available, counts.available),
             filter.availability == Availability.Available,
             { onFilter(filter.toggleAvailability(Availability.Available)) },
+        )
+        // V3.5 (VAO-19): destination of "Voir tout" in the À surveiller card.
+        FilterChip(
+            stringResource(R.string.entities_chip_with_outage, counts.withOutage),
+            filter.availability == Availability.WithOutage,
+            { onFilter(filter.toggleAvailability(Availability.WithOutage)) },
         )
         if (chips.isNotEmpty()) {
             Box(Modifier.width(1.dp).height(24.dp).background(c.outlineCard))
@@ -331,7 +338,7 @@ private fun EntitiesChipsAndGroupSample() {
     listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
         AppTheme(mode) {
             Column(Modifier.background(LocalAppColors.current.background)) {
-                ChipsRow(EntityFilter(Availability.Unavailable, "cover"), chips, AvailabilityCounts(12, 174)) {}
+                ChipsRow(EntityFilter(Availability.Unavailable, "cover"), chips, AvailabilityCounts(12, 174, 9)) {}
                 GroupHeader("Caméra garage du fond du jardin, côté portail", 2)
                 Column(Modifier.padding(horizontal = 16.dp).background(LocalAppColors.current.surface)) {
                     EntityRowItem(row("binary_sensor.cam_motion", "Caméra garage Mouvement", "unavailable", 94.2, true), now, {}, title = "Mouvement")

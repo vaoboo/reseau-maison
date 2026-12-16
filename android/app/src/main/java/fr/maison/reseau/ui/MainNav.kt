@@ -69,6 +69,7 @@ import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
 import fr.maison.reseau.MainViewModel
 import fr.maison.reseau.OfferPrefs
+import fr.maison.reseau.OPENING_FILTER
 import fr.maison.reseau.PickSummary
 import fr.maison.reseau.R
 import fr.maison.reseau.SettingsStore
@@ -101,6 +102,13 @@ fun back(screen: Screen, settingsFrom: Screen, detailFrom: Screen = Screen.Entit
     Screen.Stats, Screen.Entities, Screen.Devices, Screen.Network -> Screen.Home
 }
 
+/**
+ * V3.5 (VAO-19): opening filter of Entities when it is entered from [from], null when the current list is kept
+ * (same screen, or back from Detail): the chips, the search and the position then stay as they were.
+ */
+internal fun nextOpeningFilter(from: Screen, target: Screen, requested: EntityFilter): EntityFilter? =
+    if (target == Screen.Entities && from != Screen.Entities && from != Screen.Detail) requested else null
+
 // Saved as the enum name only; credentials never go into saved instance state.
 private val ScreenSaver = Saver<Screen, String>(save = { it.name }, restore = { Screen.valueOf(it) })
 
@@ -117,6 +125,8 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
     var detailFrom by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf(Screen.Entities) }
     // Bumped each time the list is opened: it reloads once per opening and survives rotation.
     var entitiesOpening by rememberSaveable { mutableIntStateOf(0) }
+    // V3.5 (VAO-19): chip set at the next opening of Entities ("Avec coupures" from the À surveiller link).
+    var entitiesOpeningFilter by remember { mutableStateOf(OPENING_FILTER) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailOpening by rememberSaveable { mutableIntStateOf(0) }
     // V3.2-20 (G8): the Statistics scroll position lives here so that it survives a Detail round trip;
@@ -130,10 +140,12 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
     // V3.3: the width class of the window decides the layout; Compact (the phone) keeps the V3.2 rendering.
     val layout = layoutFor(LocalConfiguration.current.screenWidthDp)
 
-    // V3.4 (VAO-6): every opening of Entities (tab, rail, Home row, "Voir tout") starts on OPENING_FILTER.
-    fun go(target: Screen) {
+    // V3.4 (VAO-6): every opening of Entities (tab, rail, Home row, "Voir tout") starts on OPENING_FILTER,
+    // except "Voir tout" of À surveiller which asks for "Avec coupures" (V3.5, VAO-19).
+    fun go(target: Screen, openingFilter: EntityFilter = OPENING_FILTER) {
         if (target == Screen.Stats && screen != Screen.Stats) statsOpening++
-        if (target == Screen.Entities && screen != Screen.Entities && screen != Screen.Detail) {
+        nextOpeningFilter(screen, target, openingFilter)?.let {
+            entitiesOpeningFilter = it
             entitiesOpening++
         }
         screen = target
@@ -261,6 +273,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     onRefresh = { statsVm.refresh() },
                                     onOpenSettings = ::openSettings,
                                     onOpenEntity = { openDetail(it, Screen.Stats) },
+                                    onSeeWatchAll = { go(Screen.Entities, EntityFilter.WithOutage) },
                                     offer = offer,
                                     scrollState = statsScroll,
                                 )
@@ -311,6 +324,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                         listState,
                                         onOpenSettings = ::openSettings,
                                         onOpenEntity = { openDetail(it.entityId, Screen.Entities) },
+                                        filterOnOpening = entitiesOpeningFilter,
                                         selectedId = paneSelection(layout, screen, detailFrom, selectedId),
                                     )
                                 }
