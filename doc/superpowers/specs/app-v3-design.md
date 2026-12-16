@@ -477,3 +477,8 @@ Version 3.8 (versionCode 13), plan `doc/superpowers/plan/app-v3.8.md`, ticket Li
 - Sous-titre (synthèse réseau et état agent de VAO-55), pastille, chevron, ordre des rangées et destination sont inchangés. Les noms internes (`HomeCardRow.Scan`, commentaires, tests existants qui nomment la rangée) ne changent pas : seul le libellé visible change.
 - Historique : VAO-54 avait renommé la cellule « Réseau » en « Scan » ; VAO-57 l'avait intégrée comme rangée « Scan » dans la carte « Appareils » ; VAO-71 revient à « Réseau » sur décision de l'utilisateur du 16/12/2026, pour la version 3.8.
 - Version : versionName 3.8, versionCode 13 ; « À propos » affiche 3.8. La vérification sur le Galaxy S25 et la tablette est faite par le testeur.
+
+### V3.8.1 : correctifs de version
+- Version 3.8.1 (versionCode 14) : réintègre dans la branche de version les correctifs déjà livrés sur `main`, absents de la 3.8 - VAO-69 (les appareils hors ligne ne sont ni affichés ni comptés sur l'écran Réseau ni sur la carte de l'Accueil) et VAO-63 (la rangée « Agent (PC) » de l'Accueil ouvre Statistiques comme Freebox).
+- La recherche de l'écran Réseau compte les seuls appareils en ligne, comme la liste et le résumé.
+- Aucun modèle de données ne change ; l'application reste en lecture seule.
