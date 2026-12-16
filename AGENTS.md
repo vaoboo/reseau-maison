@@ -58,7 +58,7 @@ These rules are enforced by `.claude/hooks/tdd_guard.py`. Bypassing is blocked a
 | **String `home_network` dual usage** | Single string `home_network` used twice: cell title + section label above the card (L90 in `strings.xml`). Changing it affects both places. |
 | **SQLite migration v4→v5** | `ensure_schema()` in `schema.py` runs `migrate_v4_to_v5()` automatically. New `agent_status` table: `id, last_success, status, last_seen_at, error_count, updated_at`. Migration is idempotent. |
 | **Pierre the agent** | Technical lead agent (`/pierre-review <ticket-id>` or `/pierre`). Can auto-merge PRs when `PIERRE_AUTONOMOUS_MERGE=true` and all criteria pass (25/25 tests green, no new deps, no IP/tokens, TDD respected). User retains final approval per `CLAUDE.md`. |
-| **Galaxy S25 / Tab S6 Lite testing** | `adb devices` must show `device`. Tab S6 Lite: landscape only. Before first test, run `adb -s $S shell wm size` and `adb -s $S shell wm density`: landscape width must be ≥840 dp (One UI zoom). |
+| **Device testing: tablet only** | Build/UI test runs happen **only on the Galaxy Tab A9 (SM-X110)** tablet, never on the Galaxy S25 (user rule, 2026-12-16). `adb devices` must show it as `device`; run it in landscape (force `wm user-rotation lock 1`, restore afterwards). Before the first test, run `adb -s $S shell wm size` and `adb -s $S shell wm density`: landscape width must be ≥840 dp (One UI zoom). |
 | **`pm clear` prohibition** | Never clear the app data without explicit user consent — wipes agent address/token. |
 | **Git worktrees** | Each task = one commit. Use worktrees for isolation if needed (`using-git-worktrees` skill). |
 | **`ui-captures/` and `ui_preview.png`** | Never commit. `.gitignore` must contain these. They may show home addresses or data. |
@@ -78,7 +78,7 @@ These rules are enforced by `.claude/hooks/tdd_guard.py`. Bypassing is blocked a
 | Requirement | Detail |
 |------------|--------|
 | **Platform** | Windows, PowerShell, from repo root. |
-| **Android targets** | Galaxy S25 (6.2", 1080×2340, One UI). Galaxy Tab S6 Lite (10.4", landscape only, ≥840 dp width). |
+| **Android target** | Galaxy Tab A9 (SM-X110), landscape only, ≥840 dp width. The Galaxy S25 is no longer used for build/UI test runs (user rule, 2026-12-16). |
 | **ADB** | Two devices connected: each `adb` command needs `-s <série>`. Read série from `adb devices`. |
 | **Package** | `fr.maison.reseau`. Launch activity via `monkey`. |
 | **Python env** | `agent/.venv/` is the virtual environment. `pyproject.toml` defines deps (FastAPI, uvicorn, httpx, tzdata). |
