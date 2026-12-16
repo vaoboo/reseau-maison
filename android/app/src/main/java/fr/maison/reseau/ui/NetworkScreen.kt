@@ -45,6 +45,8 @@ import fr.maison.reseau.NetworkResponse
 import fr.maison.reseau.R
 import fr.maison.reseau.filterNetworkDevices
 import fr.maison.reseau.networkDisplayName
+import fr.maison.reseau.onlineNetworkCounts
+import fr.maison.reseau.onlineNetworkDevices
 
 private sealed interface NetworkUiState {
     data object Loading : NetworkUiState
@@ -98,7 +100,8 @@ private fun NetworkData(
         }
         return
     }
-    val c = response.counts
+    val online = onlineNetworkDevices(response.devices)
+    val c = onlineNetworkCounts(online)
     Text(
         stringResource(R.string.network_summary, c.total, c.wired, c.wifi),
         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
@@ -117,7 +120,7 @@ private fun NetworkData(
     val setFilter = { f: NetworkFilter -> onFilter(f); toTop(); Unit }
     SearchField(
         query,
-        stringResource(R.string.network_search, response.devices.size),
+        stringResource(R.string.network_search, online.size),
         stringResource(R.string.network_search_clear),
     ) { onQuery(it); toTop() }
     Row(Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -126,8 +129,8 @@ private fun NetworkData(
         FilterChip(stringResource(R.string.network_filter_wired), filter == NetworkFilter.Wired, onClick = { setFilter(NetworkFilter.Wired) })
         FilterChip(stringResource(R.string.network_filter_wifi), filter == NetworkFilter.Wifi, onClick = { setFilter(NetworkFilter.Wifi) })
     }
-    // The summary above always counts the whole inventory (counts.total), whatever the search.
-    val devices = filterNetworkDevices(response.devices, filter, query)
+    // VAO-69 keeps offline devices out first; VAO-67 then applies the chip and the search.
+    val devices = filterNetworkDevices(online, filter, query)
     if (devices.isEmpty()) {
         if (query.isNotBlank()) {
             // VAO-67: distinct empty state for a fruitless search, even with a chip checked (VAO-18 pattern).
@@ -160,6 +163,7 @@ private fun NetworkData(
 
 @Composable
 private fun NetworkRow(device: NetworkDevice) {
+    // NetworkData only passes online devices (VAO-69); the offline branches stay defensive.
     val level = when {
         device.isNew -> StatusLevel.Unknown
         device.online -> StatusLevel.Ok

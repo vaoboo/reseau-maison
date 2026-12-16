@@ -437,6 +437,7 @@ Version 3.6 (versionCode à fixer dans le premier ticket de la série), plan `do
 - Schéma v4 (`user_version = 4`) : `network_devices` et historique via `component_outages` (`net:<mac>`) ; route `/network` sans adresse IP.
 - « Inconnu » quand aucun nom d'hôte n'est disponible ; absent plus de 7 jours hors décompte, purge à 65 jours ; rapprochement MAC puis nom normalisé.
 - Alerte sur tout nouvel appareil avec nom ; MAC localement administrées exclues ; une notification par cycle, jamais deux fois la même MAC.
+- Depuis VAO-69, les appareils hors ligne ne sont ni affichés ni comptés sur l'écran Réseau ni sur la carte Scan de l'Accueil ; `/network` les renvoie toujours.
 - V3.7 (VAO-57) : la carte « Réseau » séparée devient une rangée « Scan » dans la carte « Appareils » (voir « Changements de la V3.7 »).
 - VAO-67 (écart G3 de la revue du 16/12/2026) : champ de recherche prévu à la maquette (planche 3) ajouté à cet écran, entre le résumé et les puces : même composant `SearchField` (`ui/Components.kt`, partagé avec Entités) — 56 dp, rayon 28, fond `neutralChip`, texte d'aide « Rechercher parmi N appareils » sur une ligne (points de suspension en fin, R1/R5 à la police 1,3), N = nombre d'appareils de la liste avant filtre/recherche. Filtrage pur `filterNetworkDevices` (`NetworkModel.kt`) : la requête repliée (minuscules sans accents, `fold` partagé avec `EntityModel.kt`) doit apparaître dans le nom replié ou le constructeur (`vendor`) replié, combinée à la puce active (Tous, Nouveaux, Filaire, Wi-Fi) et dans l'ordre habituel (nouveaux, hors ligne, nom) ; requête vide ou blanche = liste de la puce. Croix « Effacer la recherche » (48 dp) dès que le champ n'est pas vide : vide le champ, ferme le clavier, retire le focus et remonte la liste (un changement de puce ou de recherche remonte aussi la liste). Liste vide : sans recherche, « Aucun appareil à afficher » inchangé ; avec un terme sans résultat, même puce cochée, « Aucun appareil ne correspond à « terme » » (terme aux bords retirés, 3 lignes au plus) et un bouton « Effacer la recherche » (zone tactile ≥ 48 dp) qui vide le champ, ferme le clavier et remonte la liste. Le résumé garde le total de l'inventaire (`counts`, inchangé par la recherche) ; aucune donnée nouvelle côté agent (`name`/`vendor` déjà dans `/network`), aucune adresse affichée.
 
@@ -466,3 +467,22 @@ Version 3.7 (versionCode 12), plan `doc/superpowers/plan/app-v3.7.md`, tickets L
 - `/status` : le composant `agent` expose en option `agent_status` (`ok`/`error`/`offline`), `agent_last_success` et `agent_last_seen` (epoch, secondes), absents chez un agent plus ancien. Table `agent_status` (schéma v5) corrigée et relue.
 - La rangée Scan ajoute l'état agent à son sous-titre (« Agent : en ligne · Dernier succès il y a 5 min », fonction pure `agentStatusText`) ; sans données, la synthèse réseau seule s'affiche.
 - VAO-66 : la composition affichée du sous-titre (`scanRowSubtitle` dans `ui/ScanSubtitleModel.kt`) retient la forme courte « Agent : en ligne · il y a 5 min » (ancienneté du dernier succès conservée, libellé « Dernier succès » retiré) et lie les syntagmes par des espaces insécables (synthèse comptée, « Agent : », état, « il y a … » durée comprise) : plus aucune césure au milieu des syntagmes ni mot orphelin en fin de ligne, sur 2 lignes au plus. `agentStatusText` (VAO-55) est inchangée ; aperçu Compose de la rangée à la police 1,3 (412 dp, clair et sombre).
+
+## Changements de la V3.8
+
+Version 3.8 (versionCode 13), plan `doc/superpowers/plan/app-v3.8.md`, ticket Linear VAO-71 (urgent). Base de référence : la version installée sur le Galaxy S25 (3.7, versionCode 12, `feat/v3.7` après le merge de VAO-20), dont la page d'accueil fait foi. L'application reste en lecture seule, sans nouvelle dépendance. **Aucun modèle de données ne change** (ni l'agent, ni son API, ni la base SQLite, ni le modèle de l'application).
+
+### VAO-71 : rangée « Réseau » sur l'Accueil
+- La rangée d'inventaire réseau de la carte « Appareils » est titrée « **Réseau** » (`home_network` dans `strings.xml`) au lieu de « Scan » ; elle est ainsi alignée sur le titre de son écran de destination, déjà « Réseau » (`network_title`, inchangé).
+- Sous-titre (synthèse réseau et état agent de VAO-55), pastille, chevron, ordre des rangées et destination sont inchangés. Les noms internes (`HomeCardRow.Scan`, commentaires, tests existants qui nomment la rangée) ne changent pas : seul le libellé visible change.
+- Historique : VAO-54 avait renommé la cellule « Réseau » en « Scan » ; VAO-57 l'avait intégrée comme rangée « Scan » dans la carte « Appareils » ; VAO-71 revient à « Réseau » sur décision de l'utilisateur du 16/12/2026, pour la version 3.8.
+- Version : versionName 3.8, versionCode 13 ; « À propos » affiche 3.8. La vérification sur le Galaxy S25 et la tablette est faite par le testeur.
+
+### V3.8.1 : correctifs de version
+- Version 3.8.1 (versionCode 14) : réintègre dans la branche de version les correctifs déjà livrés sur `main`, absents de la 3.8 - VAO-69 (les appareils hors ligne ne sont ni affichés ni comptés sur l'écran Réseau ni sur la carte de l'Accueil) et VAO-63 (la rangée « Agent (PC) » de l'Accueil ouvre Statistiques comme Freebox).
+- La recherche de l'écran Réseau compte les seuls appareils en ligne, comme la liste et le résumé.
+- Aucun modèle de données ne change ; l'application reste en lecture seule.
+
+### VAO-72 : nom affiché « CAIA »
+- « CAIA » remplace « VaoHome_IA » comme nom affiché (lanceur et Accueil) ; identifiant de package `fr.maison.reseau` inchangé, les réglages saisis sur les appareils sont conservés.
+- Aucun modèle de données ne change.

@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 
-/** VAO-60 : l'application s'affiche sous le nom « VaoHome_IA » (lanceur et écran Accueil). */
+/** VAO-72 : l'application s'affiche sous le nom « CAIA » (lanceur et écran Accueil). */
 class AppNameStringsTest {
     private fun stringsXml(): String {
         val candidates = listOf(
@@ -21,12 +21,12 @@ class AppNameStringsTest {
         Regex("""<string name="$name">([^<]+)</string>""").find(xml)?.groupValues?.get(1)
 
     @Test
-    fun appNameIsVaoHomeIA() {
-        assertEquals("VaoHome_IA", stringValue(stringsXml(), "app_name"))
+    fun appNameIsCaia() {
+        assertEquals("CAIA", stringValue(stringsXml(), "app_name"))
     }
 
     @Test
-    fun homeTitleIsVaoHomeIA() {
-        assertEquals("VaoHome_IA", stringValue(stringsXml(), "home_title"))
+    fun homeTitleIsCaia() {
+        assertEquals("CAIA", stringValue(stringsXml(), "home_title"))
     }
 }

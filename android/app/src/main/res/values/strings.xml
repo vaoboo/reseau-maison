@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">VaoHome_IA</string>
+    <string name="app_name">CAIA</string>
     <string name="settings_title">Réglages</string>
     <string name="settings_url_label">Adresse de l\'agent</string>
     <string name="settings_url_hint">http://192.0.2.10:8765</string>
@@ -28,7 +28,7 @@
     <string name="settings_test">Tester la connexion</string>
     <string name="settings_testing">Test en cours…</string>
     <string name="settings_saved">Réglages enregistrés</string>
-    <string name="main_title">VaoHome_IA</string>
+    <string name="main_title">CAIA</string>
     <string name="main_refresh">Actualiser</string>
     <string name="main_settings">Réglages</string>
     <string name="main_back">Retour</string>
@@ -57,6 +57,8 @@
     <string name="entities_empty_filter">Aucune entité ne correspond à ce filtre</string>
     <string name="entities_empty_show_all">Voir toutes les entités</string>
     <string name="entities_pick">Choisis une entité</string>
+    <string name="entities_pick_summary">%1$d entités · %2$d indisponibles</string>
+    <string name="entities_pick_show_unavailable">Voir les indisponibles</string>
     <string name="entity_unavailable">Indisponible</string>
     <string name="entity_not_found">Entité introuvable</string>
     <string name="entity_type">Type</string>
@@ -67,7 +69,7 @@
     <string name="entity_last_changed">Dernier changement</string>
     <string name="entity_attributes">Attributs</string>
     <string name="entity_attributes_others">Autres attributs</string>
-    <string name="home_title">VaoHome_IA</string>
+    <string name="home_title">CAIA</string>
     <string name="tab_home">Accueil</string>
     <string name="tab_stats">Statistiques</string>
     <string name="tab_entities">Entités</string>
@@ -87,7 +89,7 @@
     <string name="home_components">Appareils</string>
     <string name="home_devices_followed">Appareils suivis</string>
     <string name="home_devices_summary">%1$d\u00A0en\u00A0ligne · %2$d\u00A0hors\u00A0ligne</string>
-    <string name="home_network">Scan</string>
+    <string name="home_network">Réseau</string>
     <string name="home_network_count">%1$d appareils connectés</string>
     <string name="agent_label">Agent</string>
     <string name="agent_status_ok">en ligne</string>
