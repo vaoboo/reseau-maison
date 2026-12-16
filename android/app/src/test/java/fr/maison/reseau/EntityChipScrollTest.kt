@@ -12,8 +12,9 @@ class EntityChipScrollTest {
     }
 
     @Test fun checkedTypeFollowsTheFixedChipsAndTheDivider() {
-        // Toutes, Indisponibles, Disponibles, séparateur, puis les puces de type
-        assertEquals(5, typeChipIndex("light", chips))
+        // Toutes, Indisponibles, Disponibles, Avec coupures, séparateur, puis les puces de type
+        // (6 attendu : exception TDD validée par l'utilisateur le 16/12/2026, puce « Avec coupures » de VAO-19)
+        assertEquals(6, typeChipIndex("light", chips))
     }
 
     @Test fun unknownTypeScrollsNowhere() {
