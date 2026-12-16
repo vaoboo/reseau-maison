@@ -223,10 +223,33 @@ async def run_cycle(deps: Deps, now: datetime, loop_time: float | None = None) -
 
     try:
         entities = parse_states(states, deps.entity_exclude) if states is not None else None
+        union = deps.store.followed_union()
+        if states is not None:
+            # VAO-76 : une entité disparue de Home Assistant quitte toutes les sélections. Liste HA brute :
+            # une entité exclue par configuration existe toujours côté HA et ne doit pas être purgée.
+            deps.store.prune_followed({
+                s["entity_id"] for s in states
+                if isinstance(s, dict) and isinstance(s.get("entity_id"), str)
+            })
+            union = deps.store.followed_union()
+        if entities is not None and union:
+            # VAO-76 : une fois qu'une sélection existe, l'agent ne suit que les entités suivies par
+            # au moins un appareil (union). Union vide : comportement historique, aucun filtre
+            # (les tests existants du cycle restent valides).
+            entities = [e for e in entities if e.entity_id in union]
         deps.store.record_cycle(
             now, [ha_result, freebox_result, tapo_result, CheckResult("agent", True, None, {}, now)],
             speed_from_result(freebox_result), entities,
         )
+        # VAO-76 : même règle pour les composants d'appareils (HA par appareil, Meross par entité principale).
+        if union:
+            followed_device_ids = {
+                device_rows[e][0] for e in union if e in device_rows and device_rows[e][0]
+            }
+            meross = [c for c in meross if c.component.removeprefix("meross:") in union]
+            ha_components = [
+                c for c in ha_components if c.component.removeprefix("ha:") in followed_device_ids
+            ]
         deps.store.record_components(now, meross, known_prefix="meross:" if devices_known else None)
         deps.store.record_components(now, ha_components, known_prefix="ha:" if devices_known else None)
     except Exception:
