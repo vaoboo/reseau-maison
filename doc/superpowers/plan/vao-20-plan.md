@@ -18,9 +18,9 @@
 **Durée estimée :** 20 min
 **Fichiers :** `EntityModel.kt`, nouveau test `PickSummaryTest.kt`.
 **Interface :** `data class PickSummary(val filtered: Int, val unavailable: Int)`, `fun pickEntitySummary(rows: List<EntityRow>, filter: EntityFilter, query: String, index: Map<String, String> = searchIndex(rows), chips: List<TypeChip> = typeChips(rows)): PickSummary`. Le résumé porte sur la liste affichée (même filtre + recherche que la liste) et donne le nombre d'indisponibles parmi ces entités.
-- [ ] Test d'abord : total sans filtre/recherche ; suit le filtre/recherche ; compte les indisponibles du sous-ensemble ; liste vide.
-- [ ] Implémenter.
-- [ ] Tests et build.
+- [x] Test d'abord : total sans filtre/recherche ; suit le filtre/recherche ; compte les indisponibles du sous-ensemble ; liste vide.
+- [x] Implémenter.
+- [x] Tests et build.
 
 ### VAO-20-3 : écran Statistiques, écran Accueil et panneau droit
 **Durée estimée :** 45 min

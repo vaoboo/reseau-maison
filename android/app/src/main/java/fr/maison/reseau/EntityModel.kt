@@ -387,6 +387,24 @@ fun availabilityCounts(rows: List<EntityRow>, type: String?, chips: List<TypeChi
     return AvailabilityCounts(down, ofType.size - down)
 }
 
+/** V3.5 (VAO-20): résumé du panneau droit d'Entités (tablette) pour la liste affichée. */
+data class PickSummary(val filtered: Int, val unavailable: Int)
+
+/**
+ * V3.5 (VAO-20): nombre d'entités affichées (puces + recherche) et, parmi elles, celles indisponibles.
+ * Même règle de filtrage que la liste (`filterRows`).
+ */
+fun pickEntitySummary(
+    rows: List<EntityRow>,
+    filter: EntityFilter,
+    query: String,
+    index: Map<String, String> = searchIndex(rows),
+    chips: List<TypeChip> = typeChips(rows),
+): PickSummary {
+    val filtered = filterRows(rows, filter, query, index, chips)
+    return PickSummary(filtered.size, filtered.count(::isUnavailable))
+}
+
 /** V3.4 (VAO-6): a row of a group, with the name shown in the list and the homonym hint (VAO-8 line). */
 data class GroupedRow(val row: EntityRow, val title: String, val hint: String?)
 
