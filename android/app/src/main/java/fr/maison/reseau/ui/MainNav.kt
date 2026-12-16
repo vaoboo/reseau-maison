@@ -258,9 +258,8 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                 // VAO-20: résumé du panneau vide, sur la liste affichée (puces + recherche du même VM).
                                 val pickFilter by vm.filter.collectAsStateWithLifecycle()
                                 val pickQuery by vm.query.collectAsStateWithLifecycle()
-                                val pickSummary = remember(entitiesState, pickFilter, pickQuery) {
-                                    (entitiesState as? EntityListState.Data)?.rows?.let { pickEntitySummary(it, pickFilter, pickQuery) }
-                                }
+                                // Calculé à la composition, comme row/e ci-dessous : toujours sur la liste affichée.
+                                val pickSummary = (entitiesState as? EntityListState.Data)?.rows?.let { pickEntitySummary(it, pickFilter, pickQuery) }
                                 // Composed during Entities and Detail: the list position survives a Detail round trip,
                                 // and starts at the top again when Entities is opened from another tab.
                                 val listState = rememberLazyListState()
@@ -362,7 +361,7 @@ private fun PickEntityPane(summary: PickSummary?, onSeeUnavailable: () -> Unit) 
     Box(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().padding(24.dp), Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Icon(AppIcons.List, null, Modifier.size(48.dp), tint = colors.onSurfaceVariant)
             Text(
