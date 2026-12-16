@@ -182,6 +182,8 @@ fun IconBadge(
  * With [titleMaxLines] or [subtitleMaxLines] above 1 (V3.2), or an [idLine] (V3.4), [height] becomes a minimum and
  * the row grows. [idLine] (V3.4, VAO-8): an identifier on its own line between the title and the subtitle, one line,
  * cut in the middle if too long (rule R1: never broken inside the word); null by default, other screens unchanged.
+ * [titleMiddleEllipsis] (VAO-65): the title itself is cut in the middle on its single line (R1), instead of the
+ * default end ellipsis; false by default, other screens unchanged.
  * [titleColor] (V3.4, VAO-10): `onSurface` by default; `onPrimaryContainer` on the selected entity row.
  */
 @Composable
@@ -194,6 +196,7 @@ fun ListRow(
     titleMaxLines: Int = 1,
     subtitleMaxLines: Int = 1,
     subtitleColor: Color = LocalAppColors.current.onSurfaceVariant,
+    titleMiddleEllipsis: Boolean = false,
     idLine: String? = null,
     titleColor: Color = LocalAppColors.current.onSurface,
     leading: (@Composable () -> Unit)? = null,
@@ -210,7 +213,13 @@ fun ListRow(
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(title, style = text(16, 24, color = titleColor), maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
+            Text(
+                title,
+                style = text(16, 24, color = titleColor),
+                maxLines = titleMaxLines,
+                softWrap = !titleMiddleEllipsis,
+                overflow = if (titleMiddleEllipsis) TextOverflow.MiddleEllipsis else TextOverflow.Ellipsis,
+            )
             if (idLine != null) {
                 Text(idLine, style = text(14, 20, color = subtitleColor), maxLines = 1, softWrap = false, overflow = TextOverflow.MiddleEllipsis)
             }
