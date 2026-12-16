@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -291,32 +292,47 @@ fun DayStripLegend(modifier: Modifier = Modifier) {
     }
 }
 
-/** Period selector: height 40, radius 20, outline border; the active segment has a check on primaryContainer. */
+/**
+ * Period selector: drawing 40 dp high, radius 20, outline border; the active segment has a check on
+ * primaryContainer. VAO-24: the touch target of each segment is 48 dp
+ * ([minimumInteractiveComponentSize]), the 40 dp pill stays centered and unchanged.
+ */
 @Composable
 fun SegmentedSelector(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = LocalAppColors.current
     val shape = RoundedCornerShape(20.dp)
-    Row(modifier.fillMaxWidth().height(40.dp).clip(shape).border(1.dp, c.outline, shape).selectableGroup()) {
-        options.forEachIndexed { i, label ->
-            val active = i == selected
-            if (i > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(c.outline))
-            Row(
-                Modifier.weight(1f).fillMaxHeight()
-                    .background(if (active) c.primaryContainer else Color.Transparent)
-                    .selectable(selected = active, role = Role.RadioButton, onClick = { onSelect(i) }),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            ) {
-                if (active) Icon(AppIcons.Check, null, Modifier.size(16.dp), tint = c.onPrimaryContainer)
-                Text(label, style = text(14, 20, FontWeight.Medium, if (active) c.onPrimaryContainer else c.onSurface))
+    Box(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().height(40.dp).align(Alignment.Center).clip(shape).border(1.dp, c.outline, shape),
+        ) {
+            options.forEachIndexed { i, _ ->
+                val active = i == selected
+                if (i > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(c.outline))
+                Box(Modifier.weight(1f).fillMaxHeight().background(if (active) c.primaryContainer else Color.Transparent))
+            }
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup()) {
+            options.forEachIndexed { i, label ->
+                val active = i == selected
+                if (i > 0) Box(Modifier.width(1.dp))
+                Row(
+                    Modifier.weight(1f).minimumInteractiveComponentSize()
+                        .selectable(selected = active, role = Role.RadioButton, onClick = { onSelect(i) }),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                ) {
+                    if (active) Icon(AppIcons.Check, null, Modifier.size(16.dp), tint = c.onPrimaryContainer)
+                    Text(label, style = text(14, 20, FontWeight.Medium, if (active) c.onPrimaryContainer else c.onSurface))
+                }
             }
         }
     }
 }
 
 /**
- * Filter chip: height 40, radius 10, 14 medium text. Selected: check icon on primaryContainer, no border;
- * otherwise outline border. [leadingIcon] (e.g. a red warning) shows when unselected or next to the check.
+ * Filter chip: drawing 40 dp high, radius 10, 14 medium text. Selected: check icon on primaryContainer,
+ * no border; otherwise outline border. [leadingIcon] (e.g. a red warning) shows when unselected or next
+ * to the check. VAO-24: the touch target is 48 dp ([minimumInteractiveComponentSize]), drawing unchanged.
  */
 @Composable
 fun FilterChip(
@@ -332,7 +348,7 @@ fun FilterChip(
     val fg = if (selected) c.onPrimaryContainer else c.onSurface
     val icon = if (selected) AppIcons.Check else leadingIcon
     Row(
-        modifier.height(40.dp).clip(shape)
+        modifier.minimumInteractiveComponentSize().height(40.dp).clip(shape)
             .let { if (selected) it.background(c.primaryContainer) else it.border(1.dp, c.outline, shape) }
             .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
             .padding(start = if (icon != null) 10.dp else 14.dp, end = 14.dp),

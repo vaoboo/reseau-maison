@@ -27,9 +27,9 @@
 
 **Fichiers :** `android/app/src/main/java/fr/maison/reseau/ui/Components.kt` (`FilterChip` l.321+, `SegmentedSelector` l.295+), ce plan.
 
-- [ ] Étape 1 : appliquer `Modifier.minimumInteractiveComponentSize()` pour que la zone tactile atteigne 48 dp sans changer le dessin de 40 dp (placer le modificateur au bon endroit : le minimum doit envelopper le dessin, pas être écrasé par `height(40.dp)`).
-- [ ] Étape 2 : `.\gradlew.bat testDebugUnitTest assembleDebug` → SUCCÈS.
-- [ ] Étape 3 : commit `VAO-24 : cibles tactiles de 48 dp pour les puces et le sélecteur`.
+- [x] Étape 1 : appliquer `Modifier.minimumInteractiveComponentSize()` pour que la zone tactile atteigne 48 dp sans changer le dessin de 40 dp (placer le modificateur au bon endroit : le minimum doit envelopper le dessin, pas être écrasé par `height(40.dp)`).
+- [x] Étape 2 : `.\gradlew.bat testDebugUnitTest assembleDebug` → SUCCÈS.
+- [x] Étape 3 : commit `VAO-24 : cibles tactiles de 48 dp pour les puces et le sélecteur`.
 
 ## 4. Critères d'acceptation (du ticket)
 
