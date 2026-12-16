@@ -265,8 +265,8 @@ def format_linear_comment(metrics: dict, state: dict, sprint: int,
                           focus_ticket: str | None = None) -> str:
     """Step 4 format: comment appended AFTER Pierre's review on Linear."""
     adapted = is_adapted(state)
-    title = (f"## [KPI Agent] Métriques — {focus_ticket}" if focus_ticket
-             else f"## [KPI Agent] Sprint {sprint} — métriques d'équipe")
+    title = (f"## [Claire] Métriques — {focus_ticket}" if focus_ticket
+             else f"## [Claire] Sprint {sprint} — métriques d'équipe")
     h, c, v = metrics["hours"], metrics["cycle"], metrics["velocity"]
     e, tok = metrics["estimation"], metrics["tokens"]
     lines = [
@@ -323,7 +323,7 @@ def format_linear_comment(metrics: dict, state: dict, sprint: int,
         "(pas de capture automatique prétendue)",
         "",
         "---",
-        "*Généré par l'agent KPI (kpi_agent.py) — commentaire ajouté après "
+        "*Généré par Claire, l'agent KPI (kpi_agent.py) — commentaire ajouté après "
         "celui de Pierre, ne modifie ni statut ni merge.*",
     ]
     return "\n".join(lines)
