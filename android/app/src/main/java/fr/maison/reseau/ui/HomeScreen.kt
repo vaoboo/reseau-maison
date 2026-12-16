@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -218,6 +219,9 @@ private fun HomeSummary(
         }
     }
     val unavailable = statsState is StatsUiState.Unavailable
+    // VAO-20: in Expanded each KPI card is bounded to 320 dp (already the case through the two V3.3
+    // columns; the bound keeps the criterion if the column widens). Unchanged in Compact/Medium.
+    val kpiBounded = LocalAppLayout.current == AppLayout.Expanded
     Row(
         Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -226,13 +230,13 @@ private fun HomeSummary(
             stringResource(R.string.kpi_availability),
             if (unavailable) formatPct(null) else formatPct(kpis?.boxAvailability30),
             stringResource(R.string.kpi_availability_sub),
-            Modifier.weight(1f),
+            Modifier.weight(1f).then(if (kpiBounded) Modifier.widthIn(max = 320.dp) else Modifier),
         )
         StatCard(
             stringResource(R.string.kpi_speed),
             if (unavailable) formatMbps(null) else formatMbps(kpis?.avgDownMbps7),
             stringResource(R.string.kpi_speed_sub),
-            Modifier.weight(1f),
+            Modifier.weight(1f).then(if (kpiBounded) Modifier.widthIn(max = 320.dp) else Modifier),
         )
     }
 }

@@ -63,10 +63,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.maison.reseau.AgentApi
 import fr.maison.reseau.ApiResult
 import fr.maison.reseau.EntityDetailViewModel
+import fr.maison.reseau.EntityFilter
 import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
 import fr.maison.reseau.MainViewModel
 import fr.maison.reseau.OfferPrefs
+import fr.maison.reseau.PickSummary
 import fr.maison.reseau.R
 import fr.maison.reseau.SettingsStore
 import fr.maison.reseau.StatsViewModel
@@ -74,6 +76,7 @@ import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.ThemePrefs
 import fr.maison.reseau.displayName
 import fr.maison.reseau.isUnavailable
+import fr.maison.reseau.pickEntitySummary
 import java.time.Clock
 
 enum class Screen { Home, Stats, Entities, Detail, Settings, Devices, Network }
@@ -252,6 +255,15 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     factory = EntityListViewModel.Factory(AgentApi(url, token)),
                                 )
                                 val entitiesState by vm.state.collectAsStateWithLifecycle()
+                                // VAO-20: résumé du panneau vide, sur la liste affichée
+                                // (puces + recherche du même VM), mémoïsé comme dans EntitiesScreen :
+                                // remember sur les lignes extraites de l'état.
+                                val pickFilter by vm.filter.collectAsStateWithLifecycle()
+                                val pickQuery by vm.query.collectAsStateWithLifecycle()
+                                val pickRows = (entitiesState as? EntityListState.Data)?.rows
+                                val pickSummary = remember(pickRows, pickFilter, pickQuery) {
+                                    pickRows?.let { pickEntitySummary(it, pickFilter, pickQuery) }
+                                }
                                 // Composed during Entities and Detail: the list position survives a Detail round trip,
                                 // and starts at the top again when Entities is opened from another tab.
                                 val listState = rememberLazyListState()
@@ -290,7 +302,11 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                         Box(Modifier.width(LIST_PANE_WIDTH_DP.dp).fillMaxHeight()) { list() }
                                         Box(Modifier.width(1.dp).fillMaxHeight().background(LocalAppColors.current.divider))
                                         Box(Modifier.weight(1f).fillMaxHeight()) {
-                                            if (screen == Screen.Detail) detail(true) else PickEntityPane()
+                                            if (screen == Screen.Detail) {
+                                                detail(true)
+                                            } else {
+                                                PickEntityPane(pickSummary) { vm.setFilter(EntityFilter.Unavailable) }
+                                            }
                                         }
                                     }
                                 } else if (screen == Screen.Detail) {
@@ -342,12 +358,41 @@ private fun DetailPlaceholder(list: EntityListState, onRetry: () -> Unit, onBack
     }
 }
 
-/** V3.3: right pane of Entities in Expanded while no entity is chosen. */
+/**
+ * V3.3, enrichi par VAO-20: right pane of Entities in Expanded while no entity is chosen. [summary] counts the
+ * displayed list (chips + search); null while the list is not loaded, and then only the title is shown.
+ * [onSeeUnavailable] checks the "Indisponibles" chip without a type chip.
+ */
 @Composable
-private fun PickEntityPane() {
+private fun PickEntityPane(summary: PickSummary?, onSeeUnavailable: () -> Unit) {
     val colors = LocalAppColors.current
     Box(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().padding(24.dp), Alignment.Center) {
-        Text(stringResource(R.string.entities_pick), color = colors.onSurfaceVariant, fontSize = 16.sp, lineHeight = 24.sp)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Icon(AppIcons.List, null, Modifier.size(48.dp), tint = colors.onSurfaceVariant)
+            Text(
+                stringResource(R.string.entities_pick),
+                color = colors.onSurface,
+                fontSize = 22.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+            )
+            if (summary != null) {
+                Text(
+                    stringResource(R.string.entities_pick_summary, summary.filtered, summary.unavailable),
+                    color = colors.onSurfaceVariant,
+                    fontSize = 16.sp,
+                    lineHeight = 24.sp,
+                    textAlign = TextAlign.Center,
+                )
+                Button(onClick = onSeeUnavailable, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.entities_pick_show_unavailable))
+                }
+            }
+        }
     }
 }
 
@@ -446,5 +491,14 @@ private fun NavRailLargeFontPreview() = Row {
 private fun BottomBarLargeFontPreview() = Column {
     listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
         AppTheme(mode) { AppBottomBar(Screen.Stats, onSelect = {}) }
+    }
+}
+
+// VAO-20 (R5): empty right pane at font scale 1.3, light and dark, with its counts and button.
+@Preview(showBackground = true, fontScale = 1.3f, widthDp = 600, heightDp = 360)
+@Composable
+private fun PickEntityPanePreview() = Column {
+    listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
+        AppTheme(mode) { PickEntityPane(PickSummary(filtered = 186, unavailable = 3)) {} }
     }
 }
