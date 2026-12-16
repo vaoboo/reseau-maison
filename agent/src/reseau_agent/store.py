@@ -10,6 +10,25 @@ from reseau_agent.timeutil import from_iso, to_iso
 RESTART_GAP = timedelta(minutes=3)  # a longer silence means the agent was stopped (or the PC asleep)
 NETWORK_ABSENT_AFTER = timedelta(days=7)
 NETWORK_STATE_KEY = "network_state"
+# VAO-76 : une clé kv par appareil Android ("followed:<device_id>"), valeur = liste JSON triée d'entity_id.
+FOLLOWED_PREFIX = "followed:"
+
+
+def _followed_key(device_id: str) -> str:
+    return FOLLOWED_PREFIX + device_id
+
+
+def _read_followed(raw: str | None) -> list[str]:
+    """Liste JSON d'entity_id, tolérante à une valeur absente ou illisible."""
+    if not raw:
+        return []
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return []
+    if not isinstance(data, list):
+        return []
+    return sorted({v for v in data if isinstance(v, str) and v})
 
 
 def _since(last_changed: str | None, now: datetime) -> str | None:
@@ -442,3 +461,36 @@ class Store:
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                 (key, value),
             )
+
+    def set_followed(self, device_id: str, entity_ids: list[str]) -> list[str]:
+        """VAO-76 : remplace la sélection de CET appareil (clé kv par appareil), renvoie la liste triée."""
+        ids = sorted({e for e in entity_ids if isinstance(e, str) and e})
+        self.set_kv(_followed_key(device_id), json.dumps(ids))
+        return ids
+
+    def followed(self, device_id: str) -> list[str]:
+        """VAO-76 : sélection de CET appareil, triée ([] par défaut)."""
+        return _read_followed(self.get_kv(_followed_key(device_id)))
+
+    def followed_devices(self) -> list[str]:
+        """VAO-76 : identifiants des appareils ayant une sélection (même vide)."""
+        return [r[0][len(FOLLOWED_PREFIX):] for r in self.conn.execute(
+            "SELECT key FROM kv WHERE key LIKE ? ORDER BY key", (FOLLOWED_PREFIX + "%",))]
+
+    def followed_union(self) -> set[str]:
+        """VAO-76 : toutes les entités suivies par au moins un appareil."""
+        union: set[str] = set()
+        for row in self.conn.execute("SELECT value FROM kv WHERE key LIKE ?", (FOLLOWED_PREFIX + "%",)):
+            union.update(_read_followed(row[0]))
+        return union
+
+    def prune_followed(self, known_ids: set[str]) -> int:
+        """VAO-76 : une entité disparue de Home Assistant quitte toutes les sélections."""
+        removed = 0
+        for device_id in self.followed_devices():
+            current = self.followed(device_id)
+            kept = [e for e in current if e in known_ids]
+            if len(kept) != len(current):
+                removed += len(current) - len(kept)
+                self.set_followed(device_id, kept)
+        return removed
