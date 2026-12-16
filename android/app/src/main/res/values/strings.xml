@@ -89,7 +89,7 @@
     <string name="home_components">Appareils</string>
     <string name="home_devices_followed">Appareils suivis</string>
     <string name="home_devices_summary">%1$d en ligne · %2$d hors ligne</string>
-    <string name="home_network">Scan</string>
+    <string name="home_network">Réseau</string>
     <string name="home_network_count">%1$d appareils connectés</string>
     <string name="agent_label">Agent</string>
     <string name="agent_status_ok">en ligne</string>

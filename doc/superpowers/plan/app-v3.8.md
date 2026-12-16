@@ -30,9 +30,9 @@
 ### VAO-71-2 : renommage et version 3.8
 **Durée estimée :** 20 min
 **Fichiers :** `res/values/strings.xml`, `android/app/build.gradle.kts`.
-- [ ] `home_network` : « Scan » → « Réseau » (seul libellé visible modifié).
-- [ ] `versionName` « 3.8 », `versionCode` 13.
-- [ ] Tests et build verts ; commit.
+- [x] `home_network` : « Scan » → « Réseau » (seul libellé visible modifié).
+- [x] `versionName` « 3.8 », `versionCode` 13.
+- [x] Tests et build verts ; commit.
 
 ### VAO-71-3 : vérification sur appareils (testeur)
 **Durée estimée :** 30 min
