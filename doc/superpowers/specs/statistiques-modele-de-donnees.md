@@ -263,7 +263,7 @@ Au premier démarrage de la nouvelle version, si la table `checks` existe et que
 
 ## Formes de l'API de statistiques
 
-Lecture seule, jeton Bearer. `days` : entier >= 1 (sinon 422), 60 par défaut, plafonné à `keep_days` ; la réponse porte la valeur effective. `/stats/entities` : `limit` 500 par défaut et 1000 au plus (au-delà : 422), `offset` >= 0. `/stats/components` liste `freebox`, `home_assistant`, `tapo` et, depuis la V3.7 (VAO-56), `agent` (libellés lus dans `components`) ; `/stats/box` reprend la disponibilité de la Freebox et ajoute les vitesses. Sans service de statistiques : 503 `{"error": "stats_unavailable"}`. Entité inconnue : 404 `{"error": "entity_not_found"}`. Les horodatages de ces réponses sont au format `…Z` ; `/status` garde l'ISO 8601 avec décalage de la v1. Entités triées par disponibilité croissante (`null` en dernier, puis `entity_id`).
+Lecture seule, jeton Bearer. `days` : entier >= 1 (sinon 422), 60 par défaut, plafonné à `keep_days` ; la réponse porte la valeur effective. Depuis VAO-26, l'application Android envoie à ces routes la période choisie une fois dans Statistiques (7, 30 ou 60 jours, 60 par défaut), la même pour `/stats/components`, `/stats/box`, `/stats/entities` et `/stats/entities/{id}`. `/stats/entities` : `limit` 500 par défaut et 1000 au plus (au-delà : 422), `offset` >= 0. `/stats/components` liste `freebox`, `home_assistant`, `tapo` et, depuis la V3.7 (VAO-56), `agent` (libellés lus dans `components`) ; `/stats/box` reprend la disponibilité de la Freebox et ajoute les vitesses. Sans service de statistiques : 503 `{"error": "stats_unavailable"}`. Entité inconnue : 404 `{"error": "entity_not_found"}`. Les horodatages de ces réponses sont au format `…Z` ; `/status` garde l'ISO 8601 avec décalage de la v1. Entités triées par disponibilité croissante (`null` en dernier, puis `entity_id`).
 
 
 ## Changements de la V3.5
@@ -318,3 +318,10 @@ Ordre imposé : **VAO-50 → VAO-52 → VAO-51**. VAO-51 et VAO-52 ne sont jamai
 
 - Schéma v5 (déjà migré en 3.6.3) : table `agent_status` (ligne unique, `status` ok/error/offline, `last_success`, `last_seen_at`, `error_count`, `updated_at` en secondes epoch UTC). `record_agent_status` corrigée par la V3.7 (mise à jour de `last_success` seulement sur succès).
 - `/status` : le composant `agent` porte en plus, quand la table est lue, `agent_status`, `agent_last_success` et `agent_last_seen` (epoch s ; absents chez un agent plus ancien). Aucune route nouvelle ; l'application lit ces champs en optionnels.
+
+## Changements de la V3.8.1
+
+### VAO-26 — paramètre `days` côté application
+
+- Aucun changement de modèle de données (ni agent, ni API, ni base SQLite) : `days` existe déjà sur `/stats/components`, `/stats/box`, `/stats/entities` et `/stats/entities/{id}`, plafonné par l'agent à `keep_days` (valeur effective renvoyée dans `days`).
+- Modèle de l'application : `PeriodModel.kt` (`DEFAULT_PERIOD` = 60, `clampPeriod(days, keepDays)`, `periodLabel(days)`), période unique gardée dans `MainNav` (`rememberSaveable`) et transmise à `StatsViewModel`, `EntityListViewModel` et `EntityDetailViewModel` ; `StatsSource.statsEntities` et `statsEntity` prennent `days` avec 60 par défaut. Les libellés (« N jours », « Disponibilité sur N jours ») suivent cette période.

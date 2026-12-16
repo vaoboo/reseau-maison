@@ -67,6 +67,7 @@ import fr.maison.reseau.isUnavailable
 import kotlinx.coroutines.launch
 import fr.maison.reseau.rowStateText
 import fr.maison.reseau.availabilityCounts
+import fr.maison.reseau.periodLabel
 import java.time.Instant
 import kotlinx.serialization.json.JsonObject
 
@@ -98,6 +99,7 @@ private fun entityIcon(e: Entity): ImageVector = when (entityIconKind(e.domain, 
 fun EntitiesScreen(
     viewModel: EntityListViewModel,
     opening: Int,
+    period: Int,
     listState: LazyListState,
     onOpenEntity: (Entity) -> Unit,
     onOpenSettings: () -> Unit,
@@ -108,7 +110,8 @@ fun EntitiesScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel, opening) { viewModel.loadForOpening(opening, filterOnOpening) }
+    // VAO-26: the shared period is part of the opening; a new period reloads the list.
+    LaunchedEffect(viewModel, opening, period) { viewModel.loadForOpening(opening, filterOnOpening, period) }
 
     Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding()) {
         TopBar(stringResource(R.string.tab_entities))
@@ -122,7 +125,7 @@ fun EntitiesScreen(
             }
             EntityListState.HaUnavailable -> Failure(stringResource(R.string.main_ha_unavailable)) { viewModel.retry() }
             EntityListState.Unreachable -> Failure(stringResource(R.string.main_banner_unreachable)) { viewModel.retry() }
-            is EntityListState.Data -> DataContent(s.rows, s.devicesKnown, query, filter, viewModel, listState, onOpenEntity, selectedId)
+            is EntityListState.Data -> DataContent(s.rows, s.devicesKnown, query, filter, viewModel, listState, onOpenEntity, selectedId, period)
         }
     }
 }
@@ -148,6 +151,7 @@ private fun DataContent(
     listState: LazyListState,
     onOpenEntity: (Entity) -> Unit,
     selectedId: String?,
+    period: Int,
 ) {
     val c = LocalAppColors.current
     val chips = remember(rows) { typeChips(rows) }
@@ -191,6 +195,7 @@ private fun DataContent(
                         list[i].row, now, onOpenEntity, list[i].hint,
                         selected = list[i].row.entity.entityId == selectedId,
                         title = list[i].title,
+                        period = period,
                     )
                 }
             }
@@ -254,6 +259,7 @@ private fun EntityRowItem(
     hint: String? = null,
     selected: Boolean = false,
     title: String = displayName(r.entity),
+    period: Int = Thresholds.DEFAULT_PERIOD,
 ) {
     val c = LocalAppColors.current
     val down = isUnavailable(r)
@@ -283,7 +289,7 @@ private fun EntityRowItem(
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
                 Text(formatPct(r.availabilityPct), style = style(14, 20, FontWeight.Medium, inks.pct.color(c)))
-                Text(stringResource(R.string.entities_availability_period), style = style(12, 16, color = inks.period.color(c)))
+                Text(periodLabel(period), style = style(12, 16, color = inks.period.color(c)))
             }
         },
         onClick = { onOpen(r.entity) },

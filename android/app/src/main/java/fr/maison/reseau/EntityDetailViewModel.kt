@@ -51,6 +51,8 @@ class EntityDetailViewModel(
     private val api: StatsSource,
     entity: Entity,
     private val clock: Clock = Clock.systemUTC(),
+    /** Shared period of Statistics and Entities (VAO-26). */
+    private val days: Int = DEFAULT_PERIOD,
 ) : ViewModel() {
     private val entityId = entity.entityId
     private val _state = MutableStateFlow(EntityDetailState(entity, StatsPart.Loading))
@@ -68,7 +70,7 @@ class EntityDetailViewModel(
     }
 
     private fun fetch(): Job = viewModelScope.launch {
-        val part = when (val r = api.statsEntity(entityId, Thresholds.DEFAULT_PERIOD)) {
+        val part = when (val r = api.statsEntity(entityId, days)) {
             is ApiResult.Ok -> toData(r.value, clock.instant())
             ApiResult.NotFound -> StatsPart.NotFound
             ApiResult.Unauthorized -> StatsPart.Unauthorized
@@ -77,9 +79,13 @@ class EntityDetailViewModel(
         _state.value = _state.value.copy(stats = part)
     }
 
-    class Factory(private val api: StatsSource, private val entity: Entity) : ViewModelProvider.Factory {
+    class Factory(
+        private val api: StatsSource,
+        private val entity: Entity,
+        private val days: Int = DEFAULT_PERIOD,
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = EntityDetailViewModel(api, entity) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = EntityDetailViewModel(api, entity, days = days) as T
     }
 }
 

@@ -42,34 +42,40 @@ class EntityListViewModel(private val api: AgentApi) : ViewModel() {
     }
 
     private var loadedOpening: Int? = null
+    private var loadedDays: Int = DEFAULT_PERIOD
 
     /**
-     * Loads once per [opening] number: calling again with the same number (recomposition, rotation)
-     * keeps the current result (and the search); a new number discards any old result, clears the search,
-     * sets the chips to [filter] ("Indisponibles" without type since V3.4, VAO-6) and reloads.
+     * Loads once per [opening] number and [days] (the shared period, VAO-26): calling again with the same
+     * pair (recomposition, rotation) keeps the current result (and the search); a new opening discards any
+     * old result, clears the search, sets the chips to [filter] ("Indisponibles" without type since V3.4,
+     * VAO-6) and reloads; a new period alone reloads while keeping the search and the chips.
      */
-    fun loadForOpening(opening: Int, filter: EntityFilter = OPENING_FILTER): Job {
-        job?.takeIf { loadedOpening == opening }?.let { return it }
+    fun loadForOpening(opening: Int, filter: EntityFilter = OPENING_FILTER, days: Int = DEFAULT_PERIOD): Job {
+        val sameOpening = loadedOpening == opening
+        job?.takeIf { sameOpening && loadedDays == days }?.let { return it }
         job?.cancel()
         loadedOpening = opening
-        _filter.value = filter
-        _query.value = ""
-        _state.value = EntityListState.Loading
-        return start()
+        loadedDays = days
+        if (!sameOpening) {
+            _filter.value = filter
+            _query.value = ""
+            _state.value = EntityListState.Loading
+        }
+        return start(days)
     }
 
-    /** Manual reload after an error. */
+    /** Manual reload after an error, with the period of the last load. */
     fun retry(): Job {
         job?.takeIf { it.isActive }?.let { return it }
         _state.value = EntityListState.Loading
-        return start()
+        return start(loadedDays)
     }
 
-    private fun start(): Job = viewModelScope.launch {
+    private fun start(days: Int): Job = viewModelScope.launch {
         // Both calls in parallel; a /stats failure (404, unreachable) only drops the availability.
         val (entities, stats) = coroutineScope {
             val e = async { api.entities() }
-            val s = async { api.statsEntities(Thresholds.DEFAULT_PERIOD, Thresholds.ENTITIES_LIMIT) }
+            val s = async { api.statsEntities(days, Thresholds.ENTITIES_LIMIT) }
             e.await() to s.await()
         }
         _state.value = when (val r = entities) {
