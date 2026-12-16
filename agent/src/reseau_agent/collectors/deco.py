@@ -174,13 +174,17 @@ class DecoCollector:
                 answer = await self._request(
                     "admin/client", "client_list", {"operation": "read"}
                 )
-            clients = answer.get("result", {}).get("client_list")
+            result = answer.get("result")
+            if not isinstance(result, dict):
+                raise DecoUnreadableError("result absent")
+            clients = result.get("client_list")
             if not isinstance(clients, list):
                 raise DecoUnreadableError("client_list absent")
             return NetworkSnapshot(_clients(clients, now), now, True, None)
         except DecoAuthError:
             return NetworkSnapshot([], now, False, AUTH_ERROR)
         except DecoUnreadableError:
+            self._clear_session()
             return NetworkSnapshot([], now, False, UNREADABLE_ERROR)
         except (httpx.HTTPError, ValueError, KeyError, TypeError):
             self._clear_session()
