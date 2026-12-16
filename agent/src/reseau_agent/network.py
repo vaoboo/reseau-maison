@@ -1,6 +1,7 @@
 ﻿"""Network inventory (VAO-51). No IP addresses are ever stored or returned."""
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta
 
 from reseau_agent.collectors.mac import is_locally_administered
@@ -11,6 +12,7 @@ ABSENT_AFTER = timedelta(days=7)
 PURGE_AFTER = timedelta(days=65)
 NETWORK_COMPONENT = "network"
 NETWORK_PREFIX = "net:"
+NETWORK_SOURCES_KEY = "network_sources"
 
 
 def device_code(mac: str) -> str:
@@ -59,7 +61,8 @@ def _component_for_device(device: NetworkDevice, seen_before: bool, last_seen_at
 
 
 def record_snapshot(store, snapshot: NetworkSnapshot, keep_days: int = 65,
-                    first_seen_at: datetime | None = None) -> dict[str, bool]:
+                    first_seen_at: datetime | None = None,
+                    sources: list[dict] | None = None) -> dict[str, bool]:
     """Persist a network poll. Returns {mac: was_seen_before} for devices in this snapshot."""
     now = snapshot.polled_at
     seen_before = store.upsert_network_devices(snapshot.devices, now, first_seen_at=first_seen_at)
@@ -77,6 +80,8 @@ def record_snapshot(store, snapshot: NetworkSnapshot, keep_days: int = 65,
     store.record_components(now, [net], known_prefix=None)
     store.mark_network_absent(now, ABSENT_AFTER)
     store.purge_network_devices(now - PURGE_AFTER)
+    if sources is not None:
+        store.set_kv(NETWORK_SOURCES_KEY, json.dumps(sources))
     return seen_before
 
 
@@ -130,6 +135,7 @@ def list_devices_for_api(store, stats, now: datetime, keep_days: int = 65) -> di
         "available": available,
         "error": error,
         "polled_at": polled_at,
+        "sources": json.loads(store.get_kv(NETWORK_SOURCES_KEY) or "[]"),
         "counts": counts,
         "devices": devices,
     }

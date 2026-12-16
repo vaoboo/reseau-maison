@@ -29,6 +29,7 @@ from reseau_agent.network import find_new_named_devices, list_devices_for_api, m
 from reseau_agent.notify import NtfyNotifier
 from reseau_agent.stats import StatsService
 from reseau_agent.store import Store
+from reseau_agent.timeutil import to_iso
 
 log = logging.getLogger("reseau_agent")
 
@@ -134,6 +135,10 @@ async def maybe_poll_network(deps: Deps, now: datetime, loop_time: float) -> Non
     polled = [(name, result) for (name, _), result in zip(polls, results) if result is not None]
     if not polled:
         return
+    sources = [
+        {"name": name, "ok": result.ok, "error": result.error, "polled_at": to_iso(result.polled_at)}
+        for name, result in polled
+    ]
     # Le nom choisi dans l'app Deco prime sur celui de la Freebox : Deco d'abord.
     by_name = dict(polled)
     priority = [by_name[name] for name in ("deco", "freebox") if name in by_name]
@@ -146,6 +151,7 @@ async def maybe_poll_network(deps: Deps, now: datetime, loop_time: float) -> Non
         seen_before = record_snapshot(
             deps.store, merged,
             first_seen_at=now - BASELINE_BACKDATE if first_deco else None,
+            sources=sources,
         )
     except Exception:
         log.exception("échec enregistrement réseau")
