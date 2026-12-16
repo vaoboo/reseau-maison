@@ -11,6 +11,7 @@
 - **Pull request**: Push to `feat/v3.6-reseau-appareils`, then create PR via GitHub
 - **Merge**: Requires explicit user consent (`CLAUDE.md` § "Plus de merge, push sans me demander"). Pierre can auto-merge when `PIERRE_AUTONOMOUS_MERGE=true` and all quality criteria pass.
 - **Linear tickets**: Every task has a Linear ticket. Commits and PRs reference the ticket ID. Tickets are updated with signed comments after each action.
+- **Commit token annotation (mandatory, all devs)**: every development commit message includes the real tokens consumed for the task as `tok:N` (e.g. `VAO-12 : … tok:850`) so Claire (KPI agent) can measure tokens/ticket and velocity. Never invent a number unrelated to the actual session.
 
 ## 🛠️ Build & Test Commands (Windows / PowerShell)
 

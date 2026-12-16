@@ -52,6 +52,7 @@ Projet : https://linear.app/vaohome/project/reseau-maison-bea17903c08e/issues
 ## Traçabilité
 - Chaque action d'agent laisse un commentaire signé : « [BA] » (Benoua), « [Dev] » (Dave), « [Théo] » (testeur), « [Léa] » (revue UX/UI), « [Sam] » (support), « [Claire] » (agent KPI), « [Pierre] » (lead technique), « [Leader] » (Hugo), avec ce qui a été fait et le résultat.
 - Chaque commit mentionne l'identifiant du ticket (par exemple « VAO-12 : ajoute … »). Le nom de branche est celui fourni par Linear.
+- Chaque commit de développement annote les **tokens réels** consommés pour la tâche au format `tok:N` (obligatoire pour tout développeur/agent qui committe) : Claire (agent KPI) en déduit la médiane tokens/ticket et la vélocité. Ne jamais inventer un nombre sans rapport avec la session réelle.
 - Un agent qui crée un ticket y met : contexte, critère d'acceptation, type, priorité proposée, lien vers le ticket d'origine.
 - Vérifier d'abord avec list_issues qu'un ticket équivalent n'existe pas.
 
