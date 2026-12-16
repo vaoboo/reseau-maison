@@ -58,10 +58,11 @@ def _component_for_device(device: NetworkDevice, seen_before: bool, last_seen_at
     )
 
 
-def record_snapshot(store, snapshot: NetworkSnapshot, keep_days: int = 65) -> dict[str, bool]:
+def record_snapshot(store, snapshot: NetworkSnapshot, keep_days: int = 65,
+                    first_seen_at: datetime | None = None) -> dict[str, bool]:
     """Persist a network poll. Returns {mac: was_seen_before} for devices in this snapshot."""
     now = snapshot.polled_at
-    seen_before = store.upsert_network_devices(snapshot.devices, now)
+    seen_before = store.upsert_network_devices(snapshot.devices, now, first_seen_at=first_seen_at)
     results = []
     for device in snapshot.devices:
         # seen_before refers to DB state before upsert; keep it for alert logic.
