@@ -14,6 +14,7 @@ import uvicorn
 
 from reseau_agent.alerts import AlertTracker
 from reseau_agent.api import create_app
+from reseau_agent.collectors.deco import AUTH_ERROR, DecoCollector
 from reseau_agent.collectors.freebox import FreeboxCollector, speed_from_result
 from reseau_agent.collectors.home_assistant import DEVICES_BACKGROUND_TIMEOUT_SECONDS, HomeAssistantClient
 from reseau_agent.collectors.tapo import tapo_check
@@ -23,20 +24,24 @@ from reseau_agent.device_components import (
 )
 from reseau_agent.devices import DeviceCache
 from reseau_agent.entities import parse_states
-from reseau_agent.models import CheckResult
-from reseau_agent.network import find_new_named_devices, list_devices_for_api, record_snapshot
+from reseau_agent.models import CheckResult, NetworkSnapshot
+from reseau_agent.network import find_new_named_devices, list_devices_for_api, merge_snapshots, record_snapshot
 from reseau_agent.notify import NtfyNotifier
 from reseau_agent.stats import StatsService
 from reseau_agent.store import Store
+from reseau_agent.timeutil import to_iso
 
 log = logging.getLogger("reseau_agent")
 
 CYCLE_SECONDS = 60
 NETWORK_SECONDS = 300
 NETWORK_RETRY_AFTER_RIGHTS = 3600
+NETWORK_RETRY_AFTER_AUTH = 3600
+BASELINE_BACKDATE = timedelta(hours=25)
 PURGE_HOUR = 3
 NETWORK_SEEN_KEY = "network_seen_macs"
 NETWORK_ALERTED_KEY = "network_alerted_macs"
+DECO_BASELINE_KEY = "network_deco_baseline"
 
 
 @dataclass
@@ -52,6 +57,10 @@ class Deps:
     device_outages: DeviceOutageTracker = field(default_factory=DeviceOutageTracker)
     network_next_at: float = 0.0
     network_baseline_loaded: bool = False
+    deco: DecoCollector | None = None
+    freebox_network_next_at: float = 0.0
+    deco_network_next_at: float = 0.0
+    deco_baseline_loaded: bool = False
 
 
 def format_duration(delta: timedelta) -> str:
@@ -88,33 +97,79 @@ def _save_mac_set(store: Store, key: str, values: set[str]) -> None:
     store.set_kv(key, json.dumps(sorted(values)))
 
 
+async def _poll_freebox(deps: Deps, now: datetime, loop_time: float) -> NetworkSnapshot | None:
+    try:
+        snapshot = await deps.freebox.fetch_network(now)
+    except Exception:
+        log.exception("échec du sondage réseau Freebox")
+        return None
+    if not snapshot.ok and snapshot.error == "droits Réseau/DHCP insuffisants":
+        deps.freebox_network_next_at = loop_time + NETWORK_RETRY_AFTER_RIGHTS
+    return snapshot
+
+
+async def _poll_deco(deps: Deps, now: datetime, loop_time: float) -> NetworkSnapshot | None:
+    try:
+        snapshot = await deps.deco.fetch_network(now)
+    except Exception:
+        log.exception("échec du sondage réseau Deco")
+        return None
+    if not snapshot.ok and snapshot.error == AUTH_ERROR:
+        deps.deco_network_next_at = loop_time + NETWORK_RETRY_AFTER_AUTH
+    return snapshot
+
+
 async def maybe_poll_network(deps: Deps, now: datetime, loop_time: float) -> None:
     if loop_time < deps.network_next_at:
         return
-    snapshot = await deps.freebox.fetch_network(now)
-    if not snapshot.ok and snapshot.error == "droits Réseau/DHCP insuffisants":
-        deps.network_next_at = loop_time + NETWORK_RETRY_AFTER_RIGHTS
-        try:
-            record_snapshot(deps.store, snapshot)
-        except Exception:
-            log.exception("échec enregistrement réseau (droits insuffisants)")
-        return
     deps.network_next_at = loop_time + NETWORK_SECONDS
+    polls = []
+    if loop_time >= deps.freebox_network_next_at:
+        polls.append(("freebox", _poll_freebox(deps, now, loop_time)))
+    if deps.deco is not None and loop_time >= deps.deco_network_next_at:
+        polls.append(("deco", _poll_deco(deps, now, loop_time)))
+    if not polls:
+        return
+    results = await asyncio.gather(*(coro for _, coro in polls))
+    # Une source qui plante ne laisse aucune trace ce cycle-là (comportement d'avant).
+    polled = [(name, result) for (name, _), result in zip(polls, results) if result is not None]
+    if not polled:
+        return
+    sources = [
+        {"name": name, "ok": result.ok, "error": result.error, "polled_at": to_iso(result.polled_at)}
+        for name, result in polled
+    ]
+    # Le nom choisi dans l'app Deco prime sur celui de la Freebox : Deco d'abord.
+    by_name = dict(polled)
+    priority = [by_name[name] for name in ("deco", "freebox") if name in by_name]
+    merged = merge_snapshots(priority, now)
+    first_deco = (
+        not deps.deco_baseline_loaded
+        and any(name == "deco" and result.ok for name, result in polled)
+    )
     try:
-        seen_before = record_snapshot(deps.store, snapshot)
+        seen_before = record_snapshot(
+            deps.store, merged,
+            first_seen_at=now - BASELINE_BACKDATE if first_deco else None,
+            sources=sources,
+        )
     except Exception:
         log.exception("échec enregistrement réseau")
         return
-    if not snapshot.ok:
+    if first_deco:
+        deps.deco_baseline_loaded = True
+        deps.store.set_kv(DECO_BASELINE_KEY, "1")
+        return
+    if not merged.ok:
         return
     known = _load_mac_set(deps.store, NETWORK_SEEN_KEY)
     # First successful poll primes baseline silently (plan: "appareil déjà présent au premier passage n'est jamais annoncé").
     if not known and not deps.network_baseline_loaded:
-        _save_mac_set(deps.store, NETWORK_SEEN_KEY, {d.mac for d in snapshot.devices})
+        _save_mac_set(deps.store, NETWORK_SEEN_KEY, {d.mac for d in merged.devices})
         deps.network_baseline_loaded = True
         return
     deps.network_baseline_loaded = True
-    new_devices = find_new_named_devices(snapshot, seen_before)
+    new_devices = find_new_named_devices(merged, seen_before)
     alerted = _load_mac_set(deps.store, NETWORK_ALERTED_KEY)
     to_alert = [d for d in new_devices if d.mac not in alerted]
     if to_alert:
@@ -123,7 +178,7 @@ async def maybe_poll_network(deps: Deps, now: datetime, loop_time: float) -> Non
         if await deps.notifier.send("Nouvel appareil réseau", msg):
             alerted.update(d.mac for d in to_alert)
             _save_mac_set(deps.store, NETWORK_ALERTED_KEY, alerted)
-    known.update(d.mac for d in snapshot.devices)
+    known.update(d.mac for d in merged.devices)
     _save_mac_set(deps.store, NETWORK_SEEN_KEY, known)
 
 
@@ -190,13 +245,18 @@ async def run_cycle(deps: Deps, now: datetime, loop_time: float | None = None) -
     if ha_result.ok:
         agent_status = "ok"
         agent_error_count = 0
-    elif ha_result.error:
+    elif ha_result.detail == "erreur":
+        # Échec inattendu du collecteur (_isolated) ; « injoignable »/jeton refusé = offline ci-dessous.
         agent_status = "error"
-        agent_error_count = deps.tracker._fails + 1
+        agent_error_count = deps.tracker.fail_count + 1
     else:
         agent_status = "offline"
-        agent_error_count = deps.tracker._fails
-    deps.store.record_agent_status(now, agent_status, agent_error_count)
+        agent_error_count = deps.tracker.fail_count
+    try:
+        deps.store.record_agent_status(now, agent_status, agent_error_count)
+    except Exception:
+        # VAO-55 (V3.7) : une panne de stockage ne doit jamais interrompre le cycle.
+        log.exception("échec de l'enregistrement de l'état de l'agent")
 
     alert = deps.tracker.update(now, ha_result.ok)
     if alert is None:
@@ -257,6 +317,7 @@ async def serve(cfg: Config) -> None:
     async with httpx.AsyncClient(timeout=10.0) as http:
         ha = HomeAssistantClient(cfg.ha_url, cfg.ha_token, http)
         freebox = FreeboxCollector(cfg.freebox_host, cfg.freebox_app_id, cfg.freebox_app_token, http)
+        deco = DecoCollector(cfg.deco_host, cfg.deco_password, http) if cfg.deco_host else None
         deps = Deps(
             store=store,
             ha=ha,
@@ -265,7 +326,9 @@ async def serve(cfg: Config) -> None:
             notifier=NtfyNotifier(cfg.ntfy_server, cfg.ntfy_topic, http),
             tapo_entities=cfg.tapo_entities,
             entity_exclude=cfg.entity_exclude,
+            deco=deco,
         )
+        deps.deco_baseline_loaded = store.get_kv(DECO_BASELINE_KEY) == "1"
         store.start_observation(datetime.now(timezone.utc))
         stats = StatsService(store, cfg.timezone, cfg.keep_days, now=lambda: datetime.now(timezone.utc))
         # VAO-11 : appareils lus seulement par /entities (cache de 10 min), jamais par le cycle de 60 s.
@@ -278,7 +341,8 @@ async def serve(cfg: Config) -> None:
         deps.device_details = device_details
         app = create_app(cfg.api_token, store.latest, ha.fetch_states, stats, cfg.keep_days,
                          get_devices=devices.lookup,
-                         get_network=lambda: list_devices_for_api(store, stats, datetime.now(timezone.utc), cfg.keep_days))
+                         get_network=lambda: list_devices_for_api(store, stats, datetime.now(timezone.utc), cfg.keep_days),
+                         get_agent_status=store.get_agent_status)
         server = uvicorn.Server(
             uvicorn.Config(app, host=cfg.bind_host, port=cfg.port, log_level="info")
         )

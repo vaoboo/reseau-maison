@@ -85,7 +85,8 @@ def test_entities_are_sorted_from_least_to_most_available(tmp_path):
 
 def test_components_shape_lists_labels(tmp_path):
     body = seeded_client(tmp_path).get("/stats/components", headers=AUTH).json()
-    assert [c["id"] for c in body["components"]] == ["freebox", "home_assistant", "tapo"]
+    # VAO-56 (V3.7): the agent component is part of the infrastructure rows.
+    assert [c["id"] for c in body["components"]] == ["freebox", "home_assistant", "tapo", "agent"]
     assert all(c["label"] for c in body["components"])
     assert set(body["components"][0]) == {
         "id", "label", "availability_pct", "outage_count", "total_downtime_s", "longest_outage_s", "daily"}

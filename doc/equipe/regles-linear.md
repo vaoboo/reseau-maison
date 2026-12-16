@@ -3,6 +3,20 @@
 Projet : https://linear.app/vaohome/project/reseau-maison-bea17903c08e/issues
 Équipe Linear : VaoHome (clé VAO). Dépôt : vaoboo/reseau-maison. Langue de tous les tickets et commentaires : français.
 
+## L'équipe (prénoms des agents)
+
+| Prénom | Rôle | Signature Linear |
+| --- | --- | --- |
+| Hugo | Leader (`/equipe`) : orchestre, clôture | `[Leader]` (inchangée) |
+| Benoua | Business analyst : analyse Backlog, critères d'acceptation | `[BA]` |
+| Dave | Développeur Android/Python | `[Dev]` |
+| Ariane | Expert UX/design (alias ARC_UI), rapports dans `doc/revues/` | rapport signé Ariane |
+| Léa | Revue UX/UI : captures vs maquette, tickets d'écarts | `[Léa]` |
+| Théo | Testeur : tests unitaires, compilation, parcours appareils | `[Théo]` |
+| Sam | Support PC : agent Python, service Windows `ReseauAgent` | `[Sam]` |
+| Pierre | Lead technique : revue PR, qualité/TDD, merge autonome | `[Pierre]` |
+| Claire | Agent KPI : temps/tickets, tokens, vélocité (après Pierre) | `[Claire]` |
+
 ## Colonnes (statuts) existantes, avec leur sens
 | Statut | Sens |
 | --- | --- |
@@ -19,8 +33,8 @@ Projet : https://linear.app/vaohome/project/reseau-maison-bea17903c08e/issues
 | question | Benoua | Benoua attend une réponse de l'utilisateur dans un commentaire. |
 | à-valider | Benoua | Ancienne étiquette (analyse terminée en attente d'accord). N'est plus posée : le ticket analysé passe directement en Todo. |
 | go-déploiement | — | Ancienne autorisation 2. N'est plus nécessaire : un ticket In Review testé est déployé sans l'attendre. |
-| revue-ux | Revue UX/UI | Ticket créé à partir d'une proposition de la revue. |
-| support | Support | Ticket créé à partir d'une panne du PC ou de l'agent Python, ou d'un problème remonté. |
+| revue-ux | Léa (revue UX/UI) | Ticket créé à partir d'une proposition de la revue. |
+| support | Sam (support) | Ticket créé à partir d'une panne du PC ou de l'agent Python, ou d'un problème remonté. |
 Étiquettes déjà présentes à réutiliser : Feature, Bug, Improvement. Chaque ticket a un type (Feature, Bug ou Improvement).
 
 ## Flux
@@ -28,15 +42,15 @@ Projet : https://linear.app/vaohome/project/reseau-maison-bea17903c08e/issues
 2. Benoua : analyse en commentaire (objectif, critères d'acceptation, écrans et fichiers touchés, risques). Questions : étiquette `question` (le ticket reste en Backlog) ; sinon Benoua passe le ticket en Todo.
 3. Plus d'autorisation manuelle : le ticket analysé est en Todo, le leader lance Dave.
 4. Dave : passe le ticket en In Progress, travaille sur la branche indiquée par Linear (champ gitBranchName), tests d'abord pour la logique pure, commits locaux, aucun push.
-5. Testeur : tests unitaires et compilation. Si tout est vert : In Review, commentaire « prêt à déployer ».
-6. Plus d'autorisation manuelle : le leader fait déployer aussitôt le ticket In Review testé.
-7. Dave déploie sur le Galaxy S25 (adb). Testeur : parcours UI sur téléphone avec captures. Revue UX/UI : analyse des captures, une proposition = un nouveau ticket (Backlog, étiquette `revue-ux`).
-7bis. Support : si un test détecte que l'agent Python ne répond pas ou que le service Windows ReseauAgent est arrêté, le leader lance le support (diagnostic, relance, vérification) puis relance le testeur. Le support trace tout dans le ticket.
+5. Théo (testeur) : tests unitaires et compilation. Si tout est vert : In Review, commentaire « prêt à déployer ».
+6. Plus d'autorisation manuelle : Hugo fait déployer aussitôt le ticket In Review testé.
+7. Dave déploie sur le Galaxy S25 (adb). Théo : parcours UI sur téléphone avec captures. Léa (revue UX/UI) : analyse des captures, une proposition = un nouveau ticket (Backlog, étiquette `revue-ux`).
+7bis. Sam (support) : si un test détecte que l'agent Python ne répond pas ou que le service Windows ReseauAgent est arrêté, Hugo lance Sam (diagnostic, relance, vérification) puis relance Théo. Sam trace tout dans le ticket.
 8. La PR est approuvée (revue Pierre incluse) puis fusionnée : Done, commentaire de clôture. Tant que la PR n'est pas approuvée, le ticket reste In Review. Sinon : nouveau ticket Bug (Backlog) lié au premier, et le ticket initial revient en In Progress.
 9. Merge et push : jamais automatiques. Dave le propose en commentaire et attend la réponse explicite de l'utilisateur.
 
 ## Traçabilité
-- Chaque action d'agent laisse un commentaire signé : « [BA] », « [Dev] », « [Test] », « [Revue UX] », « [Support] », « [Pierre] », « [Leader] », avec ce qui a été fait et le résultat.
+- Chaque action d'agent laisse un commentaire signé : « [BA] » (Benoua), « [Dev] » (Dave), « [Théo] » (testeur), « [Léa] » (revue UX/UI), « [Sam] » (support), « [Claire] » (agent KPI), « [Pierre] » (lead technique), « [Leader] » (Hugo), avec ce qui a été fait et le résultat.
 - Chaque commit mentionne l'identifiant du ticket (par exemple « VAO-12 : ajoute … »). Le nom de branche est celui fourni par Linear.
 - Un agent qui crée un ticket y met : contexte, critère d'acceptation, type, priorité proposée, lien vers le ticket d'origine.
 - Vérifier d'abord avec list_issues qu'un ticket équivalent n'existe pas.

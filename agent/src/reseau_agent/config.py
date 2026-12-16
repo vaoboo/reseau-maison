@@ -10,6 +10,7 @@ log = logging.getLogger("reseau_agent.config")
 _STR_FIELDS = (
     "bind_host", "api_token", "ha_url", "ha_token", "freebox_host",
     "freebox_app_id", "freebox_app_token", "ntfy_topic", "ntfy_server", "db_path", "timezone",
+    "deco_host", "deco_password",
 )
 _POSITIVE_INT_FIELDS = ("port", "alert_after_minutes", "keep_days")
 
@@ -32,6 +33,8 @@ class Config:
     db_path: str = "reseau.db"
     entity_exclude: list[str] = field(default_factory=list)
     timezone: str = "Europe/Paris"
+    deco_host: str = ""
+    deco_password: str = ""
 
 
 def _validate_types(path: Path, cfg: Config) -> None:
@@ -53,6 +56,8 @@ def _validate_types(path: Path, cfg: Config) -> None:
         ZoneInfo(cfg.timezone)
     except (ZoneInfoNotFoundError, ValueError, OSError) as exc:
         raise ValueError(f"{path}: 'timezone' inconnu : {cfg.timezone!r} ({exc})") from exc
+    if bool(cfg.deco_host) != bool(cfg.deco_password):
+        raise ValueError(f"{path}: 'deco_host' et 'deco_password' doivent être remplis ensemble")
 
 
 def load_config(path: str | Path) -> Config:

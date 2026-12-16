@@ -93,6 +93,20 @@ fun onlineNetworkCounts(devices: List<NetworkDevice>): NetworkCounts {
     )
 }
 
+/**
+ * VAO-67: the search box combined with the active chip. The folded (lowercase, accent-free) query
+ * must appear in the folded name or vendor; a blank query keeps the whole chip-filtered list.
+ * The usual inventory order ([sortNetworkDevices]) is preserved on the result.
+ */
+fun filterNetworkDevices(devices: List<NetworkDevice>, filter: NetworkFilter, query: String): List<NetworkDevice> {
+    val q = fold(query.trim())
+    if (q.isEmpty()) return sortNetworkDevices(devices, filter)
+    val matched = devices.filter {
+        fold(it.name).contains(q) || it.vendor?.let(::fold)?.contains(q) == true
+    }
+    return sortNetworkDevices(matched, filter)
+}
+
 /** An unknown or unnamed device never falls back to an address or a raw identifier. */
 fun networkDisplayName(device: NetworkDevice, unknownLabel: String): String =
     device.name.takeIf { it.isNotBlank() } ?: unknownLabel

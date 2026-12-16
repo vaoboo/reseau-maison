@@ -29,6 +29,7 @@ Le travail est piloté depuis le projet Linear « Réseau Maison » (équipe VAO
 Avant de tester, déployer ou vérifier l'interface sur le téléphone ou la tablette, lis `.claude/skills/tests-appareils/SKILL.md` (outil Skill `tests-appareils`, ou lecture du fichier) : déploiement, outils adb, parcours complet, critères UI et compte rendu.
 
 Règles valables même sans avoir lu ce fichier :
+- Pour les prochains développements, priorise les tests sur la tablette associée (Galaxy Tab S6 Lite, paysage, classe Expanded) : c'est la cible de référence pour détecter les écarts de mise en page (note utilisateur du 15/12/2026, pendant la V3.7). Le Galaxy S25 reste aussi vérifié, mais la tablette passe en premier quand les deux appareils sont disponibles.
 - Ne fais jamais `adb shell pm clear fr.maison.reseau` sans me le demander : il efface l'adresse de l'agent et le jeton que j'ai saisis.
 - Sur l'écran Réglages, n'affiche pas les textes de l'écran (`Dump`) : ils contiennent l'adresse de l'agent. Si le téléphone est verrouillé, arrête-toi et demande-moi de le déverrouiller.
 - Ne corrige les écarts dans les fichiers `@Composable` que si je te le demande, puis relance le cycle pour vérifier.

@@ -1,6 +1,7 @@
 ﻿"""Network inventory (VAO-51). No IP addresses are ever stored or returned."""
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta
 
 from reseau_agent.collectors.mac import is_locally_administered
@@ -11,6 +12,7 @@ ABSENT_AFTER = timedelta(days=7)
 PURGE_AFTER = timedelta(days=65)
 NETWORK_COMPONENT = "network"
 NETWORK_PREFIX = "net:"
+NETWORK_SOURCES_KEY = "network_sources"
 
 
 def device_code(mac: str) -> str:
@@ -19,6 +21,31 @@ def device_code(mac: str) -> str:
 
 def display_name(hostname: str | None, vendor: str | None) -> str:
     return hostname or vendor or "Appareil inconnu"
+
+
+def merge_snapshots(snapshots: list[NetworkSnapshot], now: datetime) -> NetworkSnapshot:
+    """Fusionne les sources par MAC ; l'ordre reçu est l'ordre de priorité des noms."""
+    merged: dict[str, NetworkDevice] = {}
+    for snapshot in snapshots:
+        for device in snapshot.devices:
+            previous = merged.get(device.mac)
+            if previous is None:
+                merged[device.mac] = device
+                continue
+            merged[device.mac] = NetworkDevice(
+                mac=device.mac,
+                hostname=previous.hostname or device.hostname,
+                vendor=previous.vendor or device.vendor,
+                link="wifi" if "wifi" in (previous.link, device.link) else previous.link,
+                online=previous.online or device.online,
+                seen_at=max(previous.seen_at, device.seen_at),
+            )
+    ok = any(snapshot.ok for snapshot in snapshots)
+    error = None
+    if not ok:
+        errors = [s.error for s in snapshots if s.error]
+        error = " · ".join(errors) if errors else "aucune source réseau"
+    return NetworkSnapshot(list(merged.values()), now, ok, error)
 
 
 def _component_for_device(device: NetworkDevice, seen_before: bool, last_seen_at: datetime) -> CheckResult:
@@ -33,10 +60,12 @@ def _component_for_device(device: NetworkDevice, seen_before: bool, last_seen_at
     )
 
 
-def record_snapshot(store, snapshot: NetworkSnapshot, keep_days: int = 65) -> dict[str, bool]:
+def record_snapshot(store, snapshot: NetworkSnapshot, keep_days: int = 65,
+                    first_seen_at: datetime | None = None,
+                    sources: list[dict] | None = None) -> dict[str, bool]:
     """Persist a network poll. Returns {mac: was_seen_before} for devices in this snapshot."""
     now = snapshot.polled_at
-    seen_before = store.upsert_network_devices(snapshot.devices, now)
+    seen_before = store.upsert_network_devices(snapshot.devices, now, first_seen_at=first_seen_at)
     results = []
     for device in snapshot.devices:
         # seen_before refers to DB state before upsert; keep it for alert logic.
@@ -51,6 +80,8 @@ def record_snapshot(store, snapshot: NetworkSnapshot, keep_days: int = 65) -> di
     store.record_components(now, [net], known_prefix=None)
     store.mark_network_absent(now, ABSENT_AFTER)
     store.purge_network_devices(now - PURGE_AFTER)
+    if sources is not None:
+        store.set_kv(NETWORK_SOURCES_KEY, json.dumps(sources))
     return seen_before
 
 
@@ -104,6 +135,7 @@ def list_devices_for_api(store, stats, now: datetime, keep_days: int = 65) -> di
         "available": available,
         "error": error,
         "polled_at": polled_at,
+        "sources": json.loads(store.get_kv(NETWORK_SOURCES_KEY) or "[]"),
         "counts": counts,
         "devices": devices,
     }

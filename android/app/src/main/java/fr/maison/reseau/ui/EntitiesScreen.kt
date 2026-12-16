@@ -20,24 +20,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -45,7 +36,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -170,7 +160,11 @@ private fun DataContent(
     val scope = rememberCoroutineScope()
     val toTop = { scope.launch { listState.scrollToItem(0) } }
     val setFilter = { f: EntityFilter -> viewModel.setFilter(f); toTop(); Unit }
-    SearchField(query, stringResource(R.string.entities_search, rows.size)) { viewModel.setQuery(it); toTop() }
+    SearchField(
+        query,
+        stringResource(R.string.entities_search, rows.size),
+        stringResource(R.string.entities_search_clear),
+    ) { viewModel.setQuery(it); toTop() }
     ChipsRow(filter, chips, counts, setFilter)
     val groups = remember(allGroups, filter, query) {
         filterGroups(allGroups, filterRows(rows, filter, query, index, chips).mapTo(HashSet()) { it.entity.entityId })
@@ -250,43 +244,6 @@ private fun GroupHeader(label: String, count: Int) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
-}
-
-@Composable
-private fun SearchField(query: String, hint: String, onChange: (String) -> Unit) {
-    val c = LocalAppColors.current
-    val focusManager = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
-    Row(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(56.dp)
-            .clip(RoundedCornerShape(28.dp)).background(c.neutralChip)
-            .padding(start = 20.dp, end = if (query.isEmpty()) 20.dp else 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(AppIcons.Search, null, Modifier.size(24.dp), tint = c.onSurfaceVariant)
-        BasicTextField(
-            value = query,
-            onValueChange = onChange,
-            modifier = Modifier.weight(1f),
-            singleLine = true,
-            textStyle = style(16, 24, color = c.onSurface),
-            cursorBrush = SolidColor(c.primary),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            decorationBox = { inner ->
-                Box(contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) Text(hint, style = style(16, 24, color = c.onSurfaceVariant))
-                    inner()
-                }
-            },
-        )
-        if (query.isNotEmpty()) {
-            // V3.2-20 (G12): clearing also closes the keyboard and leaves the field.
-            IconButton(onClick = { onChange(""); keyboard?.hide(); focusManager.clearFocus() }, modifier = Modifier.size(48.dp)) {
-                Icon(AppIcons.Close, stringResource(R.string.entities_search_clear), tint = c.onSurfaceVariant)
-            }
-        }
-    }
 }
 
 @Composable
