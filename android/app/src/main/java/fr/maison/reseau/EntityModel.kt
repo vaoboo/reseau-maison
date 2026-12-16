@@ -330,6 +330,13 @@ fun isUnavailable(r: EntityRow): Boolean =
 
 data class TypeChip(val type: String, val label: String)
 
+/** Position de la puce de type cochée dans la rangée (après Toutes, 2 disponibilités et le séparateur). */
+fun typeChipIndex(type: String?, chips: List<TypeChip>): Int? {
+    if (type == null) return null
+    val index = chips.indexOfFirst { it.type == type }
+    return if (index < 0) null else index + 4
+}
+
 /** The chip type of a domain: "Boutons" gathers `button` and `input_button`. */
 private fun chipType(domain: String): String = if (domain in BUTTON_DOMAINS) BUTTONS_TYPE else domain
 
