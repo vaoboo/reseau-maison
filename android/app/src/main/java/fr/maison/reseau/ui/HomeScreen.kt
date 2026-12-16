@@ -1,6 +1,7 @@
 package fr.maison.reseau.ui
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -183,13 +186,13 @@ private fun HomeContent(
     // elsewhere the two parts follow each other in the screen column, as in V3.2.
     if (LocalAppLayout.current == AppLayout.Expanded) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) { HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenSettings, configured) }
+            Column(Modifier.weight(1f)) { HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenStats, onOpenSettings, configured) }
             Column(Modifier.weight(1f)) {
                 HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, onOpenNetwork, networkSummary, { tapoOpen = true }, titleTop = 8.dp)
             }
         }
     } else {
-        HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenSettings, configured)
+        HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenStats, onOpenSettings, configured)
         HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, onOpenNetwork, networkSummary, { tapoOpen = true })
     }
     val tapo = status?.components?.firstOrNull { it.id == "tapo" }
@@ -205,6 +208,7 @@ private fun HomeSummary(
     now: Instant,
     statsState: StatsUiState,
     kpis: fr.maison.reseau.HomeKpis?,
+    onOpenStats: () -> Unit,
     onOpenSettings: () -> Unit,
     configured: Boolean,
 ) {
@@ -219,6 +223,8 @@ private fun HomeSummary(
         }
     }
     val unavailable = statsState is StatsUiState.Unavailable
+    // VAO-22 : la légende n'apparaît que quand le chiffre manque (aucune légende parasite sur des données présentes).
+    val caption = kpiCaption(statsState).takeIf { unavailable || kpis == null }
     // VAO-20: in Expanded each KPI card is bounded to 320 dp (already the case through the two V3.3
     // columns; the bound keeps the criterion if the column widens). Unchanged in Compact/Medium.
     val kpiBounded = LocalAppLayout.current == AppLayout.Expanded
@@ -230,12 +236,16 @@ private fun HomeSummary(
             stringResource(R.string.kpi_availability),
             if (unavailable) formatPct(null) else formatPct(kpis?.boxAvailability30),
             stringResource(R.string.kpi_availability_sub),
+            caption,
+            onOpenStats,
             Modifier.weight(1f).then(if (kpiBounded) Modifier.widthIn(max = 320.dp) else Modifier),
         )
         StatCard(
             stringResource(R.string.kpi_speed),
             if (unavailable) formatMbps(null) else formatMbps(kpis?.avgDownMbps7),
             stringResource(R.string.kpi_speed_sub),
+            caption,
+            onOpenStats,
             Modifier.weight(1f).then(if (kpiBounded) Modifier.widthIn(max = 320.dp) else Modifier),
         )
     }
@@ -490,13 +500,30 @@ private fun VpnPill(active: Boolean, agentReachable: Boolean) {
     }
 }
 
+/**
+ * KPI card (VAO-22): the whole card opens Statistics with the same chevron affordance as the Freebox
+ * row; [caption] explains a missing figure and TalkBack reads title, value and state as one phrase.
+ */
 @Composable
-private fun StatCard(label: String, value: String, sub: String, modifier: Modifier) {
+private fun StatCard(label: String, value: String, sub: String, caption: KpiCaption?, onClick: () -> Unit, modifier: Modifier) {
     val colors = LocalAppColors.current
-    AppCard(modifier) {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(label, style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant))
+    val state = when (caption) {
+        KpiCaption.Unavailable -> stringResource(R.string.home_kpi_stats_unavailable)
+        KpiCaption.Waiting -> stringResource(R.string.home_kpi_waiting)
+        null -> null
+    }
+    AppCard(modifier.clip(RoundedCornerShape(24.dp)).clickable(onClick = onClick)) {
+        Column(
+            Modifier.padding(horizontal = 18.dp, vertical = 16.dp)
+                .clearAndSetSemantics { contentDescription = kpiCardDescription(label, value, state) },
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label, Modifier.weight(1f), style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant))
+                Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
+            }
             Text(value, style = TextStyle(fontSize = 28.sp, lineHeight = 36.sp, color = colors.onSurface))
+            if (state != null) Text(state, style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, color = colors.onSurfaceVariant))
             Text(sub, style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, color = colors.onSurfaceVariant))
         }
     }
