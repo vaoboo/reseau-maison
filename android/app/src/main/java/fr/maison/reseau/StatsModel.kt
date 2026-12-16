@@ -72,6 +72,9 @@ data class EntityStats(
 @Serializable
 data class EntitiesStats(val total: Int = 0, val entities: List<EntityStats> = emptyList())
 
+/** V3.5 (VAO-19): entities with at least one outage on the period (the À surveiller rule), before the five-row cut. */
+fun watchTotalCount(stats: List<EntityStats>): Int = stats.count { it.outageCount >= 1 }
+
 @Serializable
 data class Outage(
     @SerialName("started_at") val startedAt: String,
