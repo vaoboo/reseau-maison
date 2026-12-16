@@ -78,7 +78,7 @@ longue durée », créer un jeton et le copier dans `ha_token`. Lister dans
 Le mesh TP-Link Deco peut alimenter l'inventaire réseau en plus de la Freebox.
 Deux clés de `config.toml` (bloc documenté dans `config.example.toml`) :
 
-- `deco_host` : adresse de l'unité principale du mesh (ex. `192.168.1.21`) ;
+- `deco_host` : adresse de l'unité principale du mesh ;
 - `deco_password` : mot de passe administrateur du Deco, **jamais commité**.
 
 La source est éteinte quand les deux valeurs sont vides (comportement par
