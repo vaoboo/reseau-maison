@@ -103,3 +103,12 @@ class EntityWithOutageTest {
 
 - **Compteur du lien** : « Voir les N entités avec coupure » affiche le total réel (`watchTotalCount` dans `StatsModel.kt`, non plafonné aux 5 lignes de la carte) ; `StatsUiState.Data.watchTotal` le porte et `StatsScreen` l'utilise. Test `StatsWatchTotalTest`.
 - **Ordre** : le groupement par appareil d'Entités est conservé ; « même ordre que la carte » se lit « même ensemble d'entités », pas même tri (note ajoutée à la spec).
+
+## 8. Écart VAO-73 (liste HA, source de vérité)
+
+Constat appareil (tablette et S25) : lien 321, puce « Avec coupures » 275. 46 entités de l'historique de statistiques n'existent plus dans `/entities` (renommées ou supprimées).
+
+- [x] `watchTotalCount(stats, knownIds)` : seules les entités présentes dans la liste HA sont comptées ; `knownIds = null` (liste illisible ou agent plus ancien) garde l'ancien total de l'historique.
+- [x] `StatsSource.entityIds()` (défaut `null` pour les fakes existants), implémenté par `AgentApi` sur `/entities` ; `StatsViewModel` le charge en parallèle du rafraîchissement des statistiques.
+- [x] Les lignes de la carte « À surveiller » restent celles de l'historique (aucun filtrage de `watchList`).
+- [x] Test `StatsWatchTotalHaListTest` : croisement liste HA + historique (entité disparue non comptée), parité lien/puce sur les mêmes données, repli sans liste HA, total du ViewModel. Suite complète verte.

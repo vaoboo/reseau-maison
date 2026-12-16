@@ -74,8 +74,14 @@ data class EntityStats(
 @Serializable
 data class EntitiesStats(val total: Int = 0, val entities: List<EntityStats> = emptyList())
 
-/** V3.5 (VAO-19): entities with at least one outage on the period (the À surveiller rule), before the five-row cut. */
-fun watchTotalCount(stats: List<EntityStats>): Int = stats.count { it.outageCount >= 1 }
+/**
+ * V3.5 (VAO-19): entities with at least one outage on the period (the À surveiller rule), before the five-row cut.
+ * VAO-73: [knownIds] is the current Home Assistant list, the source of truth; an id missing from it (entity
+ * renamed or deleted, still kept by the stats history) is not counted, so the link equals the Entités chip.
+ * Null when that list cannot be read: every entity of the history is kept (the pre-VAO-73 count).
+ */
+fun watchTotalCount(stats: List<EntityStats>, knownIds: Set<String>? = null): Int =
+    stats.count { it.outageCount >= 1 && (knownIds == null || it.entityId in knownIds) }
 
 @Serializable
 data class Outage(

@@ -74,6 +74,12 @@ interface StatsSource {
     suspend fun statsBox(days: Int): ApiResult<BoxStats>
     suspend fun statsEntities(days: Int = DEFAULT_PERIOD, limit: Int = 500, offset: Int = 0): ApiResult<EntitiesStats>
     suspend fun statsEntity(entityId: String, days: Int = DEFAULT_PERIOD): ApiResult<EntityDetailStats>
+
+    /**
+     * VAO-73: entity ids currently listed by Home Assistant (/entities), the source of truth of the
+     * "Avec coupures" counts; null when that list cannot be read (default: not provided).
+     */
+    suspend fun entityIds(): Set<String>? = null
 }
 
 class AgentApi(
@@ -150,6 +156,10 @@ class AgentApi(
             unavailableOn503 = false,
             entityId = entityId,
         )
+
+    /** VAO-73: ids of /entities, the list both the Entités chip and the À surveiller link count on. */
+    override suspend fun entityIds(): Set<String>? =
+        (entities() as? ApiResult.Ok)?.value?.entities?.mapTo(HashSet()) { it.entityId }
 
     private suspend fun <T> get(
         path: String,
