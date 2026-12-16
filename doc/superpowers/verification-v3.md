@@ -1,5 +1,20 @@
 # Vérifications V3 sur le téléphone
 
+## VAO-20 — Tablette Expanded, sélecteur/KPI bornés et panneau vide (16/12/2026, base 3.7 / code 12)
+
+APK debug construit depuis `feat/v3.7` (6116043) + commits VAO-20 (e6b4682, 35fb531, 02029af, cb17bce, 43c9d36), installé en `install -r` sur les deux appareils (données conservées, jamais de `pm clear`). Tests unitaires et `assembleDebug` verts sur cette base. Parcours ciblé tablette d'abord (cible Expanded), puis S25. Captures dans `ui-captures/` (non commitées, ignorées par `.gitignore` avec `ui_preview.png`). Réglages de la tablette restaurés après les tests : rotation automatique 1/1, verrouillage `wm` libéré, `uimode night auto` sur les deux appareils.
+
+| Écran | Appareil / thème | Constat |
+| --- | --- | --- |
+| Accueil, cartes KPI | Tab S6 Lite paysage Expanded, clair et sombre | OK : les deux cartes font environ 200 dp chacune (≤ 320 dp), dans la colonne de gauche des deux colonnes (`tab-v20-accueil-clair`, `tab-v20-accueil-sombre`). |
+| Statistiques, sélecteur de période | Tab S6 Lite paysage Expanded, clair et sombre | OK : sélecteur borné à 320 dp aligné à gauche au lieu de toute la largeur (segments mesurés ~142 px à 213 dpi), cartes inchangées (`tab-v20-stats`, `tab-v20-stats-sombre`). |
+| Entités, panneau droit vide | Tab S6 Lite paysage Expanded, clair et sombre | OK : icône de liste, « Choisis une entité », résumé qui suit les puces (« 57 entités · 57 indisponibles » en Indisponibles, « 484 entités · 57 indisponibles » en Toutes) et bouton « Voir les indisponibles » zone ≥ 48 dp qui recoche Indisponibles sans type (`tab-v20-entites-pane5`, `tab-v20-entites-toutes5`, `tab-v20-entites-indispo5`, `tab-v20-entites-sombre`). |
+| Rotation | Tab S6 Lite | Portrait (Medium) rendu en début de session et paysage (Expanded) ensuite, sans plantage. Le retour forcé en portrait en fin de session n'a pas été obtenu par les réglages (tablette physiquement en paysage, capteur) : les deux orientations ont été rendues sans erreur pendant la session. |
+| Statistiques / Détail | Galaxy S25, Compact, clair | OK inchangé : sélecteur toujours pleine largeur en Compact, Détail plein écran sans barre du bas, retour normal (`s25-v20-stats-clair`, `s25-v20-detail-clair`). |
+| Logcat | S25 et tablette | Aucune erreur `AndroidRuntime:E` pendant les parcours. |
+
+Écart trouvé et corrigé pendant le test : au premier passage, le panneau vide n'affichait que le titre (le résumé calculé dans un `remember` de la branche Entités ne se recalculait pas) ; résumé calculé directement à la composition (commit 43c9d36), retesté OK ci-dessus. Aucun autre écart VAO-20. Hors périmètre, déjà tracé : rangée « Appareils suivis » à 0/0 avec pastille « En ligne » (VAO-68).
+
 ## V3.7 — Galaxy S25 et Galaxy Tab S6 Lite (15/12/2026, version 3.7 / code 12)
 
 APK debug 3.7 (branche `feat/v3.7`) installé en `install -r` sur les deux appareils (données conservées). Tests unitaires Android verts, build debug vert, suite agent Python 340 passed. Captures dans `ui-captures/` (non committées) ; aucune capture de l'écran Réglages n'est conservée ni jointe.
