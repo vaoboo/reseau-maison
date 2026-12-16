@@ -25,3 +25,13 @@ object Thresholds {
 /** Colour of an availability figure: normal from 99,0 %, `warning` from 95,0 %, `error` below (Statistiques, Entités, « À surveiller »). */
 @Composable
 fun pctColor(pct: Double?): Color = pctInk(pct).color(LocalAppColors.current)
+
+/** Qualificatif court de la disponibilité, mêmes seuils que [pctColor] (VAO-25). */
+enum class AvailabilityQualifier { Reliable, Watch, Weak }
+
+fun availabilityQualifier(pct: Double?): AvailabilityQualifier? = when (Thresholds.level(pct)) {
+    Thresholds.Level.Good -> AvailabilityQualifier.Reliable
+    Thresholds.Level.Warn -> AvailabilityQualifier.Watch
+    Thresholds.Level.Bad -> AvailabilityQualifier.Weak
+    Thresholds.Level.Unknown -> null
+}
