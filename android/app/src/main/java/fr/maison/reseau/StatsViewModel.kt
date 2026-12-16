@@ -16,7 +16,8 @@ sealed interface StatsUiState {
     data object Loading : StatsUiState
     /**
      * [watch]: the least reliable entities of the period ("À surveiller"), empty when /stats/entities fails.
-     * [watchTotal]: every entity with at least one outage (V3.5, VAO-19), before the five-row cut of [watch].
+     * [watchTotal]: every entity with at least one outage (V3.5, VAO-19) still listed by Home Assistant
+     * (VAO-73: same set as the Entités "Avec coupures" chip), before the five-row cut of [watch].
      */
     data class Data(
         val period: Int,
@@ -74,14 +75,18 @@ class StatsViewModel(private val api: StatsSource) : ViewModel() {
         val components = async { api.statsComponents(days) }
         val box = async { api.statsBox(days) }
         val entities = async { api.statsEntities(days, Thresholds.ENTITIES_LIMIT) }
+        // VAO-73: the current HA list, so the link counts the same entities as the Entités chip.
+        val haIds = async { api.entityIds() }
         val c = components.await()
         val b = box.await()
         val entityStats = (entities.await() as? ApiResult.Ok)?.value?.entities.orEmpty()
+        val knownIds = haIds.await()
         val watch = watchList(entityStats)
         _uiState.value = when {
             c is ApiResult.Ok && b is ApiResult.Ok ->
                 // V3.5 (VAO-19): the link counts every entity with an outage, not the five rows of the card.
-                StatsUiState.Data(days, c.value, b.value, watch, watchTotalCount(entityStats)).also { lastKnown = it }
+                // VAO-73: only those still in /entities, as the "Avec coupures" chip does.
+                StatsUiState.Data(days, c.value, b.value, watch, watchTotalCount(entityStats, knownIds)).also { lastKnown = it }
             c is ApiResult.Unauthorized || b is ApiResult.Unauthorized -> StatsUiState.Unauthorized
             c is ApiResult.NotFound || b is ApiResult.NotFound -> StatsUiState.Unavailable
             else -> StatsUiState.Unreachable(lastKnown)
