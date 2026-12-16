@@ -46,6 +46,11 @@
     <string name="entities_chip_with_outage">Avec coupures · %1$d</string>
     <string name="entities_group_header">%1$s · %2$d</string>
     <string name="entities_no_device">Sans appareil</string>
+    <string name="entities_pct_reliable">fiable</string>
+    <string name="entities_pct_watch">à surveiller</string>
+    <string name="entities_pct_weak">faible</string>
+    <string name="entities_pct_legend">≥ 99 % fiable · ≥ 95 % à surveiller · sinon faible</string>
+    <string name="entities_pct_a11y">disponibilité %1$s pour cent, %2$s</string>
     <string name="entity_availability_title">Disponibilité sur %1$d jours</string>
     <string name="entity_availability_summary">%1$s · %2$s au total</string>
     <string name="entity_outages_title">Dernières coupures</string>

@@ -52,6 +52,7 @@ import fr.maison.reseau.R
 import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.StatsPart
 import fr.maison.reseau.groupAttributes
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import fr.maison.reseau.displayName
@@ -162,11 +163,19 @@ private fun CardTitle(text: String, modifier: Modifier = Modifier) =
 private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate, zone: ZoneId, period: Int) {
     val c = LocalAppColors.current
     val end = today
+    // VAO-25: the figure takes its threshold colour and its qualifier, announced together by TalkBack.
+    val pctText = availabilityText(st.availabilityPct)
+    val pctA11y = availabilityDescription(st.availabilityPct)
     AppCard {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CardTitle(stringResource(R.string.entity_availability_title, period))
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(formatPct(st.availabilityPct), style = style(28, 36, color = c.onSurface))
+            // The qualifier makes the figure longer: it keeps its line and the summary goes below.
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    pctText,
+                    modifier = pctA11y?.let { d -> Modifier.semantics { contentDescription = d } } ?: Modifier,
+                    style = style(28, 36, color = pctColor(st.availabilityPct)),
+                )
                 Text(
                     stringResource(
                         R.string.entity_availability_summary,
