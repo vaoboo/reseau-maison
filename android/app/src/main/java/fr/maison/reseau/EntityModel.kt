@@ -151,11 +151,19 @@ fun homonymHints(entities: List<Entity>, nameOf: (Entity) -> String = ::displayN
         }
     }.toMap()
 
-/** An entity with its availability (null when /stats is missing or does not know it). */
-data class EntityRow(val entity: Entity, val availabilityPct: Double?, val currentlyDown: Boolean)
+/** An entity with its availability (null when /stats is missing or does not know it) and its outage count. */
+data class EntityRow(
+    val entity: Entity,
+    val availabilityPct: Double?,
+    val currentlyDown: Boolean,
+    val outageCount: Int = 0,
+)
 
-/** V3.4 (VAO-6): availability family of the chips; [All] when neither "Indisponibles" nor "Disponibles" is checked. */
-enum class Availability { All, Unavailable, Available }
+/**
+ * V3.4 (VAO-6): availability family of the chips; [All] when no chip of this family is checked.
+ * V3.5 (VAO-19): [WithOutage], entities with at least one outage on the period.
+ */
+enum class Availability { All, Unavailable, Available, WithOutage }
 
 /**
  * V3.4 (VAO-6): the two chip families, combined. [type] is a Home Assistant domain, [BUTTONS_TYPE] for "Boutons"
@@ -168,7 +176,8 @@ data class EntityFilter(val availability: Availability = Availability.All, val t
     companion object {
         val All = EntityFilter()
         val Unavailable = EntityFilter(Availability.Unavailable)
-        val WithOutage = Unavailable
+        /** V3.5 (VAO-19): "Avec coupures", destination of the "Voir tout" link of À surveiller. */
+        val WithOutage = EntityFilter(Availability.WithOutage)
     }
 }
 
@@ -179,8 +188,11 @@ val OPENING_FILTER = EntityFilter.Unavailable
 enum class EmptyMessage { NoUnavailable, NoMatch }
 
 /** "Aucune entité indisponible" on "Indisponibles" without search (whatever the type), else "Aucune entité ne correspond". */
-fun emptyListMessage(filter: EntityFilter, query: String): EmptyMessage =
-    if (filter.availability == Availability.Unavailable && query.isBlank()) EmptyMessage.NoUnavailable else EmptyMessage.NoMatch
+fun emptyListMessage(filter: EntityFilter, query: String): EmptyMessage = when {
+    filter.availability == Availability.Unavailable && query.isBlank() -> EmptyMessage.NoUnavailable
+    // V3.5 (VAO-19): "Avec coupures" without result uses the generic filter message (with "Voir toutes les entités").
+    else -> EmptyMessage.NoMatch
+}
 
 /** Tapping the checked availability chip unchecks it; tapping another one replaces it. The type stays. */
 fun EntityFilter.toggleAvailability(a: Availability): EntityFilter =
@@ -320,7 +332,7 @@ fun mergeAvailability(entities: List<Entity>, stats: List<EntityStats>): List<En
     val byId = stats.associateBy { it.entityId }
     return entities.map { e ->
         val s = byId[e.entityId]
-        EntityRow(e, s?.availabilityPct, s?.currentlyDown ?: false)
+        EntityRow(e, s?.availabilityPct, s?.currentlyDown ?: false, s?.outageCount ?: 0)
     }
 }
 
@@ -362,6 +374,8 @@ private fun matchesAvailability(r: EntityRow, a: Availability): Boolean = when (
     Availability.All -> true
     Availability.Unavailable -> isUnavailable(r)
     Availability.Available -> !isUnavailable(r)
+    // V3.5 (VAO-19): same rule as the À surveiller card (at least one outage on the period).
+    Availability.WithOutage -> r.outageCount >= 1
 }
 
 /** Both chip families and the search box combined; search covers display name and entity id. */
@@ -378,13 +392,13 @@ fun filterRows(
     return byChips.filter { index[it.entity.entityId]?.contains(q) == true }
 }
 
-data class AvailabilityCounts(val unavailable: Int, val available: Int)
+/** Counts of the chips: "Indisponibles · N", "Disponibles · M" and "Avec coupures · K" (V3.5, VAO-19), rows of the chosen type chip, whatever the search. */
+data class AvailabilityCounts(val unavailable: Int, val available: Int, val withOutage: Int = 0)
 
-/** "Indisponibles · N" and "Disponibles · M": rows of the chosen type chip, whatever the search. */
 fun availabilityCounts(rows: List<EntityRow>, type: String?, chips: List<TypeChip> = typeChips(rows)): AvailabilityCounts {
     val ofType = rows.filter { matchesType(it, type, chips) }
     val down = ofType.count(::isUnavailable)
-    return AvailabilityCounts(down, ofType.size - down)
+    return AvailabilityCounts(down, ofType.size - down, ofType.count { matchesAvailability(it, Availability.WithOutage) })
 }
 
 /** V3.5 (VAO-20): résumé du panneau droit d'Entités (tablette) pour la liste affichée. */
