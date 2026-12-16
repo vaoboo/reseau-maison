@@ -70,7 +70,7 @@ Connexion (session externe héritée) :
 5. `POST /?code=7&asyn=0&id=<id>`, data = mot de passe chiffré RSA.
 6. `POST /?code=16&asyn=0&id=<id>`, data `set <RSA("k=<clé>&i=<iv>")>`.
 
-Lecture : `POST /admin/client?form=client_list&id=<id>` avec `data=sign=<signature>&data=<payload AES>` (AES-CBC, base64). Le préfixe LuCI `/cgi-bin/luci` de la documentation du firmware est réécrit en `/admin` par la session externe du S1900. La réponse est déchiffrée puis décodée en JSON (`result.client_list`).
+Lecture : `POST /admin/client?form=client_list&id=<id>` avec `data=sign=<signature>&data=<payload AES>` (AES-CBC, base64). Le payload JSON doit porter `params.device_mac="default"` (vérifié sur le vrai S1900 le 2026-12-16 : sans `params`, le firmware répond `error_code=-1` sans `client_list`). Le préfixe LuCI `/cgi-bin/luci` de la documentation du firmware est réécrit en `/admin` par la session externe du S1900. La réponse est déchiffrée puis décodée en JSON (`result.client_list`).
 
 Analyse de chaque client : MAC normalisée (réutiliser `collectors/mac.py`), `name`, `online`, `connection_type` → `link` (`wired` ou `wifi`). L'IP est ignorée à la lecture : elle ne quitte jamais le collecteur.
 
