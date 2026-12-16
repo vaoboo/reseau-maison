@@ -73,6 +73,15 @@ fun formatSince(iso: String, zone: ZoneId, today: LocalDate): String {
     }
 }
 
+/**
+ * Short stamp of the instantaneous peak under its figure (« 14:02 » on the last day, « hier 23:10 »,
+ * « 08/12 09:30 »); null when the agent gives none (old agent) or it is unreadable (VAO-23).
+ */
+fun peakAtLabel(maxAt: String?, zone: ZoneId, today: LocalDate): String? {
+    if (maxAt == null) return null
+    return formatSince(maxAt, zone, today).takeUnless { it == DASH }
+}
+
 private val SHORT_MONTHS = listOf("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.")
 
 /** "10 déc.", "1 mars". */

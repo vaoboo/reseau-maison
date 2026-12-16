@@ -263,7 +263,7 @@ Au premier démarrage de la nouvelle version, si la table `checks` existe et que
 
 ## Formes de l'API de statistiques
 
-Lecture seule, jeton Bearer. `days` : entier >= 1 (sinon 422), 60 par défaut, plafonné à `keep_days` ; la réponse porte la valeur effective. `/stats/entities` : `limit` 500 par défaut et 1000 au plus (au-delà : 422), `offset` >= 0. `/stats/components` liste `freebox`, `home_assistant`, `tapo` et, depuis la V3.7 (VAO-56), `agent` (libellés lus dans `components`) ; `/stats/box` reprend la disponibilité de la Freebox et ajoute les vitesses. Sans service de statistiques : 503 `{"error": "stats_unavailable"}`. Entité inconnue : 404 `{"error": "entity_not_found"}`. Les horodatages de ces réponses sont au format `…Z` ; `/status` garde l'ISO 8601 avec décalage de la v1. Entités triées par disponibilité croissante (`null` en dernier, puis `entity_id`).
+Lecture seule, jeton Bearer. `days` : entier >= 1 (sinon 422), 60 par défaut, plafonné à `keep_days` ; la réponse porte la valeur effective. `/stats/entities` : `limit` 500 par défaut et 1000 au plus (au-delà : 422), `offset` >= 0. `/stats/components` liste `freebox`, `home_assistant`, `tapo` et, depuis la V3.7 (VAO-56), `agent` (libellés lus dans `components`) ; `/stats/box` reprend la disponibilité de la Freebox et ajoute les vitesses (`speeds.summary` porte les quatre plages et, depuis la V3.8, `max_at` : horodatage du pic descendant, `null` sans mesure). Sans service de statistiques : 503 `{"error": "stats_unavailable"}`. Entité inconnue : 404 `{"error": "entity_not_found"}`. Les horodatages de ces réponses sont au format `…Z` ; `/status` garde l'ISO 8601 avec décalage de la v1. Entités triées par disponibilité croissante (`null` en dernier, puis `entity_id`).
 
 
 ## Changements de la V3.5
@@ -318,3 +318,11 @@ Ordre imposé : **VAO-50 → VAO-52 → VAO-51**. VAO-51 et VAO-52 ne sont jamai
 
 - Schéma v5 (déjà migré en 3.6.3) : table `agent_status` (ligne unique, `status` ok/error/offline, `last_success`, `last_seen_at`, `error_count`, `updated_at` en secondes epoch UTC). `record_agent_status` corrigée par la V3.7 (mise à jour de `last_success` seulement sur succès).
 - `/status` : le composant `agent` porte en plus, quand la table est lue, `agent_status`, `agent_last_success` et `agent_last_seen` (epoch s ; absents chez un agent plus ancien). Aucune route nouvelle ; l'application lit ces champs en optionnels.
+
+## Changements de la V3.8
+
+### VAO-23 — `max_at` dans le résumé des vitesses de `/stats/box`
+
+- `speeds.summary` gagne `max_at` (texte ISO `…Z` ou `null`) : `sampled_at` de l'échantillon du pic descendant (`rate_down_mbps.max`), le premier dans l'ordre du temps à égalité, `null` sans mesure. `speeds.daily[]` ne change pas (mêmes `date` et quatre plages).
+- Côté application, `SpeedSummary.maxAt` est optionnel (`null` par défaut, donc un agent ancien reste lisible) ; l'écran Statistiques l'affiche sous « Pic instantané » au format court existant (`formatSince`, fonction `peakAtLabel` de `Format.kt`).
+- Aucun changement de schéma SQLite : la valeur se déduit des lignes `speed_samples` déjà conservées.

@@ -63,18 +63,25 @@ fun dailyPointsSummary(points: List<Double>): DailyPointsSummary? =
 - [x] Étape 3 : `.\gradlew.bat testDebugUnitTest assembleDebug` vert ; commit `VAO-23 : chiffres bruts distincts des points traces`.
 - [x] Étape 4 : spec et plan.
 
-> Écart sur l'étape 2 : `/stats/box` n'expose que `avg`, `min` et `max` de `speeds.summary` (aucun horodatage du pic instantané), et le plan ne prévoit aucun changement d'API : le pic est conservé sous son libellé actuel, sans horodatage. À rouvrir côté agent (champ `max_at`) si l'horodatage reste voulu.
+> Écart sur l'étape 2, résolu par la suite (section 6) : `/stats/box` n'exposait que `avg`, `min` et `max` de `speeds.summary`, sans horodatage du pic. Le contrôleur a demandé de l'ajouter de bout en bout : `max_at` côté agent, lu et affiché par l'application.
 
 ## 4. Critères d'acceptation (du ticket)
 
-- [ ] La ligne de chiffres dit qu'il s'agit des mesures brutes.
-- [ ] La moyenne et le maximum journaliers correspondent aux points de la courbe.
-- [ ] Le pic brut est horodaté.
-- [ ] Calcul testé d'abord.
+- [x] La ligne de chiffres dit qu'il s'agit des mesures brutes.
+- [x] La moyenne et le maximum journaliers correspondent aux points de la courbe.
+- [x] Le pic brut est horodaté (`max_at`, voir section 6).
+- [x] Calcul testé d'abord.
 - [ ] S25 et tablette, clair et sombre, police 1,0 et 1,3 : rien de coupé.
-- [ ] Spec et plan mis à jour.
+- [x] Spec et plan mis à jour.
 
 ## 5. Risques
 
 - Les libellés s'allongent (« Points tracés (moyennes journalières) · moyenne … ») : vérifier la coupure en police 1,3, ne pas casser la carte.
 - Ne pas confondre les unités : les valeurs journalières et brutes sont en Mb/s.
+
+## 6. Suite (décision du contrôleur) : horodatage du pic de bout en bout
+
+- [x] Agent : `max_at` dans `speeds.summary` (`sampled_at` du pic descendant, premier échantillon à égalité, `null` sans mesure). NOUVEAU test `agent/tests/test_stats_max_at.py` d'abord (2 échecs `KeyError: 'max_at'`), puis vert ; suite complète 384 tests verts, sans modification des tests existants. Commit `VAO-23 : max_at du pic descendant dans /stats/box`.
+- [x] Application : `SpeedSummary.maxAt` optionnel (null par défaut, agent ancien compris) ; fonction pure `peakAtLabel` (`Format.kt`) testée d'abord dans NOUVEAU `PeakAtLabelTest` (rouge par compilation, puis vert), affichée sous « Pic instantané ».
+- [x] Docs : spec §Statistiques, modèle de données (V3.8, VAO-23) et ce plan.
+- Note d'environnement : `agent/.venv/Scripts/python.exe` absent de ce worktree ; tests lancés avec un venv d'un autre worktree et `PYTHONPATH` sur `agent/src` de ce worktree (aucune modification du dépôt).
