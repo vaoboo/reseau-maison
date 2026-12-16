@@ -14,7 +14,35 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 
-fun displayName(e: Entity): String = e.friendlyName ?: e.entityId
+private val HTML_ENTITY = Regex("&(#[0-9]+|#[xX][0-9a-fA-F]+|amp|quot|lt|gt|nbsp);")
+
+/**
+ * VAO-32: Home Assistant escapes entity and device names as HTML (`50&quot; QLED`). Entities are decoded once,
+ * in a single pass, so `&amp;quot;` gives `&quot;` and never `"`. Unknown entities are left as sent.
+ */
+fun decodeHtmlEntities(value: String): String {
+    if ('&' !in value) return value
+    return HTML_ENTITY.replace(value) { m ->
+        val body = m.groupValues[1]
+        when (body) {
+            "amp" -> "&"
+            "quot" -> "\""
+            "lt" -> "<"
+            "gt" -> ">"
+            "nbsp" -> "\u00A0"
+            else -> {
+                val codePoint = if (body.startsWith("#x") || body.startsWith("#X")) {
+                    body.substring(2).toIntOrNull(16)
+                } else {
+                    body.substring(1).toIntOrNull()
+                }
+                if (codePoint != null && Character.isValidCodePoint(codePoint)) String(Character.toChars(codePoint)) else m.value
+            }
+        }
+    }
+}
+
+fun displayName(e: Entity): String = decodeHtmlEntities(e.friendlyName ?: e.entityId)
 
 fun displayState(e: Entity): String =
     if (e.unit.isNullOrBlank()) e.state else "${e.state} ${e.unit}"
