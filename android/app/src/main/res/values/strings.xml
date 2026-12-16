@@ -150,6 +150,8 @@
     <string name="stats_average">Moyenne</string>
     <string name="stats_minimum">Minimum</string>
     <string name="stats_maximum">Pic instantané</string>
+    <string name="stats_raw_measures">Sur les mesures brutes</string>
+    <string name="stats_drawn_points">Points tracés (moyennes journalières) : moyenne %1$s · max %2$s</string>
     <string name="stats_availability_title">Disponibilité, jour par jour</string>
     <string name="stats_load_error">Impossible de charger les statistiques</string>
     <string name="stats_empty">Pas encore de mesures</string>

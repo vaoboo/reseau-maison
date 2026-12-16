@@ -385,6 +385,14 @@ private fun SpeedCard(
             coverage?.let {
                 Text(it, Modifier.fillMaxWidth(), style = style(12, 16, color = c.onSurfaceVariant), textAlign = TextAlign.End)
             }
+            // VAO-23: mean and maximum of the drawn points, so the curve and the figures below are linked.
+            dailyPointsSummary(values.filterNotNull())?.let {
+                Text(
+                    stringResource(R.string.stats_drawn_points, formatMbps(it.mean), formatMbps(it.max)),
+                    Modifier.fillMaxWidth(),
+                    style = style(12, 16, color = c.onSurfaceVariant),
+                )
+            }
             // V3.2-18 (G3): with too few measured days the curve would be a stub against the right edge,
             // so a message takes its place (the three figures stay).
             val measuredSpeedDays = values.count { it != null }
@@ -408,6 +416,8 @@ private fun SpeedCard(
                     )
                 }
             }
+            // VAO-23: the three figures below are raw samples (summary), not the daily points of the curve.
+            Text(stringResource(R.string.stats_raw_measures), style = style(12, 16, FontWeight.Medium, c.onSurfaceVariant))
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Figure(stringResource(R.string.stats_average), formatMbps(summary?.avg), Modifier.weight(1f))
                 Figure(stringResource(R.string.stats_minimum), formatMbps(summary?.min), Modifier.weight(1f))
