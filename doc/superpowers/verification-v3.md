@@ -13,7 +13,7 @@ APK debug construit depuis `feat/v3.7` (6116043) + commits VAO-20 (e6b4682, 35fb
 | Statistiques / Détail | Galaxy S25, Compact, clair | OK inchangé : sélecteur toujours pleine largeur en Compact, Détail plein écran sans barre du bas, retour normal (`s25-v20-stats-clair`, `s25-v20-detail-clair`). |
 | Logcat | S25 et tablette | Aucune erreur `AndroidRuntime:E` pendant les parcours. |
 
-Écart trouvé et corrigé pendant le test : au premier passage, le panneau vide n'affichait que le titre (le résumé calculé dans un `remember` de la branche Entités ne se recalculait pas) ; résumé calculé directement à la composition (commit 43c9d36), retesté OK ci-dessus. Aucun autre écart VAO-20. Hors périmètre, déjà tracé : rangée « Appareils suivis » à 0/0 avec pastille « En ligne » (VAO-68).
+Écart trouvé et corrigé pendant le test : au premier passage, le panneau vide n'affichait que le titre (le résumé calculé dans un `remember(entitiesState, …)` de la branche Entités ne se recalculait pas) ; calcul direct à la composition (commit 43c9d36), puis, après la revue Pierre de la PR #27, résumé mémoïsé sur les lignes extraites de l'état (`remember(pickRows, filter, query)`, même pattern qu'`EntitiesScreen`) avec wraps des lignes > 120 caractères — retesté OK sur la tablette sombre (`tab-v20-pierre-pane`, `tab-v20-pierre-indispo`). Aucun autre écart VAO-20. Hors périmètre, déjà tracé : rangée « Appareils suivis » à 0/0 avec pastille « En ligne » (VAO-68).
 
 ## V3.7 — Galaxy S25 et Galaxy Tab S6 Lite (15/12/2026, version 3.7 / code 12)
 

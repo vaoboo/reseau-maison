@@ -255,11 +255,14 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     factory = EntityListViewModel.Factory(AgentApi(url, token)),
                                 )
                                 val entitiesState by vm.state.collectAsStateWithLifecycle()
-                                // VAO-20: résumé du panneau vide, sur la liste affichée (puces + recherche du même VM).
+                                // VAO-20: résumé du panneau vide, sur la liste affichée (puces + recherche du même VM),
+                                // mémoïsé comme dans EntitiesScreen : remember sur les lignes extraites de l'état.
                                 val pickFilter by vm.filter.collectAsStateWithLifecycle()
                                 val pickQuery by vm.query.collectAsStateWithLifecycle()
-                                // Calculé à la composition, comme row/e ci-dessous : toujours sur la liste affichée.
-                                val pickSummary = (entitiesState as? EntityListState.Data)?.rows?.let { pickEntitySummary(it, pickFilter, pickQuery) }
+                                val pickRows = (entitiesState as? EntityListState.Data)?.rows
+                                val pickSummary = remember(pickRows, pickFilter, pickQuery) {
+                                    pickRows?.let { pickEntitySummary(it, pickFilter, pickQuery) }
+                                }
                                 // Composed during Entities and Detail: the list position survives a Detail round trip,
                                 // and starts at the top again when Entities is opened from another tab.
                                 val listState = rememberLazyListState()
@@ -298,7 +301,11 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                         Box(Modifier.width(LIST_PANE_WIDTH_DP.dp).fillMaxHeight()) { list() }
                                         Box(Modifier.width(1.dp).fillMaxHeight().background(LocalAppColors.current.divider))
                                         Box(Modifier.weight(1f).fillMaxHeight()) {
-                                            if (screen == Screen.Detail) detail(true) else PickEntityPane(pickSummary) { vm.setFilter(EntityFilter.Unavailable) }
+                                            if (screen == Screen.Detail) {
+                                                detail(true)
+                                            } else {
+                                                PickEntityPane(pickSummary) { vm.setFilter(EntityFilter.Unavailable) }
+                                            }
                                         }
                                     }
                                 } else if (screen == Screen.Detail) {

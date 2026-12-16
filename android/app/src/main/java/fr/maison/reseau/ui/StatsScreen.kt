@@ -98,7 +98,11 @@ fun StatsScreen(
                     Thresholds.PERIODS.map { stringResource(R.string.stats_period_days, it) },
                     Thresholds.PERIODS.indexOf(selectedPeriod),
                     { onSelectPeriod(Thresholds.PERIODS[it]) },
-                    modifier = if (LocalAppLayout.current == AppLayout.Expanded) Modifier.widthIn(max = 320.dp) else Modifier,
+                    modifier = if (LocalAppLayout.current == AppLayout.Expanded) {
+                        Modifier.widthIn(max = 320.dp)
+                    } else {
+                        Modifier
+                    },
                 )
                 // The new period is loading: the old cards stay, a thin bar says so.
                 if (state is StatsUiState.Data && state.period != selectedPeriod) {
