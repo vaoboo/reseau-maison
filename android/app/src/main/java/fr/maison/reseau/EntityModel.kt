@@ -16,6 +16,9 @@ import kotlinx.serialization.json.doubleOrNull
 
 fun displayName(e: Entity): String = e.friendlyName ?: e.entityId
 
+/** R1 (VAO-29) : le titre est l'identifiant quand l'entité n'a pas de nom - la coupure va au milieu. */
+fun cutTitleInTheMiddle(entity: Entity): Boolean = entity.friendlyName.isNullOrBlank()
+
 fun displayState(e: Entity): String =
     if (e.unit.isNullOrBlank()) e.state else "${e.state} ${e.unit}"
 
