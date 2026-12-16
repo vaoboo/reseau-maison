@@ -6,6 +6,12 @@ import fr.maison.reseau.parseInstantOrNull
 import java.time.LocalDate
 import java.time.ZoneId
 
+data class DailyPointsSummary(val mean: Double, val max: Double)
+
+/** Mean and maximum of the drawn daily values (null with no point): the figures above the speed curve. */
+fun dailyPointsSummary(points: List<Double>): DailyPointsSummary? =
+    if (points.isEmpty()) null else DailyPointsSummary(points.average(), points.max())
+
 /** Pure chart maths, kept apart from drawing so it can be unit-tested. */
 object ChartGeometry {
     /** Agent day buckets are Paris days: UTC timestamp -> Paris calendar date (null if unparseable). */
