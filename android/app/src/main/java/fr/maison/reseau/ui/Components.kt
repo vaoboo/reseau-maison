@@ -435,6 +435,6 @@ private fun DayStripPreview() = PreviewBoth { DayStrip(60, setOf(10, 11, 40)) }
 @Preview(showBackground = true)
 @Composable
 private fun TopBarPreview() = PreviewBoth {
-    TopBar("VaoHome") { TopBarAction(AppIcons.Refresh, "Actualiser") {}; TopBarAction(AppIcons.MoreVert, "Plus d'options") {} }
+    TopBar("VaoHome_IA") { TopBarAction(AppIcons.Refresh, "Actualiser") {}; TopBarAction(AppIcons.MoreVert, "Plus d'options") {} }
     TopBar("Prise du bureau", onBack = {})
 }
