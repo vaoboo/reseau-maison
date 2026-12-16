@@ -33,7 +33,7 @@ Projet : https://linear.app/vaohome/project/reseau-maison-bea17903c08e/issues
 7. Dave déploie sur le Galaxy S25 (adb). Testeur : parcours UI sur téléphone avec captures. Revue UX/UI : analyse des captures, une proposition = un nouveau ticket (Backlog, étiquette `revue-ux`).
 7bis. Support : si un test détecte que l'agent Python ne répond pas ou que le service Windows ReseauAgent est arrêté, le leader lance le support (diagnostic, relance, vérification) puis relance le testeur. Le support trace tout dans le ticket.
 8. Tout va bien : Done, commentaire de clôture. Sinon : nouveau ticket Bug (Backlog) lié au premier, et le ticket initial revient en In Progress.
-9. Merge et push : jamais automatiques. Dave le propose en commentaire et attend la réponse explicite de l'utilisateur.
+9. Merge : Pierre (tech lead) revoit chaque PR. S'il l'approuve, il la fusionne lui-même, sans accord préalable de l'utilisateur (décision de l'utilisateur du 16/12/2026), et trace le merge par un commentaire `[Pierre]`. Hors PR revue et approuvée par Pierre, aucun merge ni push sans accord explicite.
 
 ## Traçabilité
 - Chaque action d'agent laisse un commentaire signé : « [BA] », « [Dev] », « [Test] », « [Revue UX] », « [Support] », « [Leader] », avec ce qui a été fait et le résultat.
