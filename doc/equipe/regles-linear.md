@@ -46,8 +46,8 @@ Projet : https://linear.app/vaohome/project/reseau-maison-bea17903c08e/issues
 6. Plus d'autorisation manuelle : Hugo fait déployer aussitôt le ticket In Review testé.
 7. Dave déploie sur le Galaxy S25 (adb). Théo : parcours UI sur téléphone avec captures. Léa (revue UX/UI) : analyse des captures, une proposition = un nouveau ticket (Backlog, étiquette `revue-ux`).
 7bis. Sam (support) : si un test détecte que l'agent Python ne répond pas ou que le service Windows ReseauAgent est arrêté, Hugo lance Sam (diagnostic, relance, vérification) puis relance Théo. Sam trace tout dans le ticket.
-8. Tout va bien : Done, commentaire de clôture. Sinon : nouveau ticket Bug (Backlog) lié au premier, et le ticket initial revient en In Progress.
-9. Merge et push : jamais automatiques. Dave le propose en commentaire et attend la réponse explicite de l'utilisateur.
+8. La PR est approuvée (revue Pierre incluse) puis fusionnée : Done, commentaire de clôture. Tant que la PR n'est pas approuvée, le ticket reste In Review. Sinon : nouveau ticket Bug (Backlog) lié au premier, et le ticket initial revient en In Progress.
+9. Merge : Pierre (tech lead) revoit chaque PR. S'il l'approuve, il la fusionne lui-même, sans accord préalable de l'utilisateur (décision de l'utilisateur du 16/12/2026), et trace le merge par un commentaire `[Pierre]`. Hors PR revue et approuvée par Pierre, aucun merge ni push sans accord explicite.
 
 ## Traçabilité
 - Chaque action d'agent laisse un commentaire signé : « [BA] » (Benoua), « [Dev] » (Dave), « [Théo] » (testeur), « [Léa] » (revue UX/UI), « [Sam] » (support), « [Claire] » (agent KPI), « [Pierre] » (lead technique), « [Leader] » (Hugo), avec ce qui a été fait et le résultat.

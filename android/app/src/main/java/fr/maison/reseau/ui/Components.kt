@@ -502,6 +502,6 @@ private fun SearchFieldLargeFontPreview() = PreviewBoth {
 @Preview(showBackground = true)
 @Composable
 private fun TopBarPreview() = PreviewBoth {
-    TopBar("VaoHome_IA") { TopBarAction(AppIcons.Refresh, "Actualiser") {}; TopBarAction(AppIcons.MoreVert, "Plus d'options") {} }
+    TopBar("CAIA") { TopBarAction(AppIcons.Refresh, "Actualiser") {}; TopBarAction(AppIcons.MoreVert, "Plus d'options") {} }
     TopBar("Prise du bureau", onBack = {})
 }

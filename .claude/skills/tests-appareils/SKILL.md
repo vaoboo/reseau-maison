@@ -1,6 +1,6 @@
 ---
 name: tests-appareils
-description: Déployer et tester l'application VaoHome sur le Galaxy S25 et la Galaxy Tab S6 Lite (adb, captures, parcours de tous les écrans, critères UI, compte rendu). À lire avant tout test ou déploiement sur appareil.
+description: Déployer et tester l'application CAIA sur le Galaxy S25 et la Galaxy Tab S6 Lite (adb, captures, parcours de tous les écrans, critères UI, compte rendu). À lire avant tout test ou déploiement sur appareil.
 ---
 
 Les règles de `CLAUDE.md` (règles absolues, environnement de build et de test) s'appliquent.
@@ -46,7 +46,7 @@ Quand je demande « teste tous les écrans » (ou « test complet »), fais ce p
 Pour chaque écran : capture avec `Shot "<theme>-<écran>"`, ouvre l'image avec l'outil de lecture d'image, compare avec la maquette et la spec, et note chaque écart. Vérifie aussi `adb logcat -d -s AndroidRuntime:E` : aucune erreur ni plantage.
 
 1. **Accueil** (onglet Accueil, ouvert au lancement)
-   - Barre du haut : titre « VaoHome », boutons « Actualiser » et « Plus d'options », pas d'engrenage.
+   - Barre du haut : titre « CAIA », boutons « Actualiser » et « Plus d'options », pas d'engrenage.
    - Bannière d'état arrondie avec l'icône, le titre (« Tout est en ligne » si tout va bien), « N composants · mis à jour à HH:MM » et la pastille « VPN actif » (ou « Réseau local » sur le Wi-Fi de la maison) à l'intérieur.
    - Deux cartes : « Disponibilité de la box » (« sur 30 jours ») et « Trafic moyen » (« descendant, 7 jours »).
    - Section « Composants » : une seule carte de 4 lignes (Freebox, Home Assistant, Appareils Tapo, Agent sur le PC) avec pastille d'état à droite.
