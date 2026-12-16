@@ -34,4 +34,4 @@
 
 ### VAO-20-4 : build final et Linear
 **Durée estimée :** 15 min
-- [ ] `.\gradlew.bat testDebugUnitTest assembleDebug` vert. Commentaire Linear « [Dev] Terminé » (commits, build, fichiers, écarts au plan). Rendu au testeur (parcours tablette/S25, captures) ; le passage en In Review est celui du testeur.
+- [x] `.\gradlew.bat testDebugUnitTest assembleDebug` vert. Commentaire Linear « [Dev] Terminé » (commits, build, fichiers, écarts au plan). Rendu au testeur (parcours tablette/S25, captures) ; le passage en In Review est celui du testeur.
