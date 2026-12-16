@@ -85,6 +85,8 @@
     <string name="kpi_availability_sub">sur 30 jours</string>
     <string name="kpi_speed">Trafic moyen</string>
     <string name="kpi_speed_sub">descendant, 7 jours</string>
+    <string name="home_kpi_stats_unavailable">Statistiques indisponibles</string>
+    <string name="home_kpi_waiting">En attente de l\'agent</string>
     <string name="home_more">Plus d\'options</string>
     <string name="home_components">Appareils</string>
     <string name="home_devices_followed">Appareils suivis</string>

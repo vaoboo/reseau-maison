@@ -14,3 +14,7 @@ fun kpiCaption(state: StatsUiState): KpiCaption? = when (state) {
     StatsUiState.Loading -> KpiCaption.Waiting
     else -> KpiCaption.Unavailable
 }
+
+/** VAO-22 : phrase unique lue par TalkBack pour une carte de KPI ; l'état est omis quand il n'y en a pas. */
+fun kpiCardDescription(title: String, value: String, state: String?): String =
+    listOfNotNull(title, value, state).joinToString(", ")
