@@ -464,3 +464,13 @@ Version 3.7 (versionCode 12), plan `doc/superpowers/plan/app-v3.7.md`, tickets L
 ### VAO-55 : état de l'agent dans la rangée Scan
 - `/status` : le composant `agent` expose en option `agent_status` (`ok`/`error`/`offline`), `agent_last_success` et `agent_last_seen` (epoch, secondes), absents chez un agent plus ancien. Table `agent_status` (schéma v5) corrigée et relue.
 - La rangée Scan ajoute l'état agent à son sous-titre (« Agent : en ligne · Dernier succès il y a 5 min », fonction pure `agentStatusText`) ; sans données, la synthèse réseau seule s'affiche.
+
+## Changements de la V3.8
+
+Version 3.8 (versionCode 13), plan `doc/superpowers/plan/app-v3.8.md`, ticket Linear VAO-71 (urgent). Base de référence : la version installée sur le Galaxy S25 (3.7, versionCode 12, `feat/v3.7` après le merge de VAO-20), dont la page d'accueil fait foi. L'application reste en lecture seule, sans nouvelle dépendance. **Aucun modèle de données ne change** (ni l'agent, ni son API, ni la base SQLite, ni le modèle de l'application).
+
+### VAO-71 : rangée « Réseau » sur l'Accueil
+- La rangée d'inventaire réseau de la carte « Appareils » est titrée « **Réseau** » (`home_network` dans `strings.xml`) au lieu de « Scan » ; elle est ainsi alignée sur le titre de son écran de destination, déjà « Réseau » (`network_title`, inchangé).
+- Sous-titre (synthèse réseau et état agent de VAO-55), pastille, chevron, ordre des rangées et destination sont inchangés. Les noms internes (`HomeCardRow.Scan`, commentaires, tests existants qui nomment la rangée) ne changent pas : seul le libellé visible change.
+- Historique : VAO-54 avait renommé la cellule « Réseau » en « Scan » ; VAO-57 l'avait intégrée comme rangée « Scan » dans la carte « Appareils » ; VAO-71 revient à « Réseau » sur décision de l'utilisateur du 16/12/2026, pour la version 3.8.
+- Version : versionName 3.8, versionCode 13 ; « À propos » affiche 3.8. La vérification sur le Galaxy S25 et la tablette est faite par le testeur.

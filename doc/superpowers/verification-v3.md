@@ -1,5 +1,18 @@
 # Vérifications V3 sur le téléphone
 
+## VAO-71 — Accueil : rangée « Réseau » (16/12/2026, version 3.8 / code 13)
+
+APK debug 3.8 (branche `vaoboo/vao-71-accueil-renommer-scan-en-reseau-version-38`, depuis `feat/v3.7` 4dbf2fc) installé en `install -r` sur les deux appareils (données conservées). Tests unitaires et `assembleDebug` verts. Parcours ciblé tablette d'abord (référence Expanded), puis Galaxy S25. Captures dans `ui-captures/` (non commitées) ; réglages restaurés après les tests (tablette : rotation automatique 1/1, verrouillage `wm` libéré ; `uimode night auto` sur les deux appareils).
+
+| Écran | Appareil / thème | Constat |
+| --- | --- | --- |
+| Accueil, rangée réseau | Tab S6 Lite paysage Expanded, clair et sombre | OK : la rangée est titrée « Réseau » au lieu de « Scan », sous-titre inchangé (« 113 appareils connectés · Agent : en ligne · Dernier succès il y a … »), chevron conservé (`tab-v38-accueil-clair`, `tab-v38-accueil-sombre`). |
+| Écran Réseau (destination) | Tab S6 Lite, clair | OK : titre « Réseau » inchangé, liste et puces inchangées (`tab-v38-reseau-clair`). |
+| Accueil, rangée réseau | Galaxy S25, Compact, clair | OK : rangée titrée « Réseau », sous-titre tronqué à l'affichage comme avant (`s25-v38-bas5`) ; appui ouvre l'écran « Réseau » (`s25-v38-reseau5`). |
+| Logcat | S25 et tablette | Aucune erreur `AndroidRuntime:E` pendant les parcours. |
+
+Aucun écart VAO-71. Hors périmètre inchangé : VAO-69 (contenu de l'écran Réseau, In Progress) se rebasera après ce merge.
+
 ## VAO-20 — Tablette Expanded, sélecteur/KPI bornés et panneau vide (16/12/2026, base 3.7 / code 12)
 
 APK debug construit depuis `feat/v3.7` (6116043) + commits VAO-20 (e6b4682, 35fb531, 02029af, cb17bce, 43c9d36), installé en `install -r` sur les deux appareils (données conservées, jamais de `pm clear`). Tests unitaires et `assembleDebug` verts sur cette base. Parcours ciblé tablette d'abord (cible Expanded), puis S25. Captures dans `ui-captures/` (non commitées, ignorées par `.gitignore` avec `ui_preview.png`). Réglages de la tablette restaurés après les tests : rotation automatique 1/1, verrouillage `wm` libéré, `uimode night auto` sur les deux appareils.
