@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -179,6 +180,8 @@ private fun DataContent(
         )
         return
     }
+    // VAO-25: the thresholds are explained in words, not by colour alone.
+    PctLegend()
     val now = remember(rows) { Instant.now() }
     LazyColumn(Modifier.fillMaxSize(), state = listState) {
         groups.forEach { group ->
@@ -233,6 +236,16 @@ private fun ChipsRow(filter: EntityFilter, chips: List<TypeChip>, counts: Availa
     }
 }
 
+/** VAO-25: one small line explaining the percentage colours, above the list. */
+@Composable
+private fun PctLegend() {
+    Text(
+        stringResource(R.string.entities_pct_legend),
+        Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 4.dp),
+        style = style(12, 16, color = LocalAppColors.current.onSurfaceVariant),
+    )
+}
+
 /** Group header "Caméra garage · 4": a heading on one line, ellipsis at the end (R1). */
 @Composable
 private fun GroupHeader(label: String, count: Int) {
@@ -261,6 +274,9 @@ private fun EntityRowItem(
     val lines = entityRowText(hint, rowStateText(r, now) { formatDuration(it) })
     // V3.4 (VAO-10): on the selected row (primaryContainer), every text is onPrimaryContainer and the badge has a ring.
     val inks = entityRowInks(selected, down, r.availabilityPct)
+    // VAO-25: the figure is followed by its qualifier, and TalkBack says both.
+    val pctText = availabilityText(r.availabilityPct)
+    val pctA11y = availabilityDescription(r.availabilityPct)
     ListRow(
         title = title,
         titleColor = inks.title.color(c),
@@ -281,8 +297,11 @@ private fun EntityRowItem(
             }
         },
         trailing = {
-            Column(horizontalAlignment = Alignment.End) {
-                Text(formatPct(r.availabilityPct), style = style(14, 20, FontWeight.Medium, inks.pct.color(c)))
+            Column(
+                horizontalAlignment = Alignment.End,
+                modifier = pctA11y?.let { d -> Modifier.semantics { contentDescription = d } } ?: Modifier,
+            ) {
+                Text(pctText, style = style(14, 20, FontWeight.Medium, inks.pct.color(c)))
                 Text(stringResource(R.string.entities_availability_period), style = style(12, 16, color = inks.period.color(c)))
             }
         },
@@ -326,6 +345,7 @@ private fun EntitiesChipsAndGroupSample() {
         AppTheme(mode) {
             Column(Modifier.background(LocalAppColors.current.background)) {
                 ChipsRow(EntityFilter(Availability.Unavailable, "cover"), chips, AvailabilityCounts(12, 174)) {}
+                PctLegend()
                 GroupHeader("Caméra garage du fond du jardin, côté portail", 2)
                 Column(Modifier.padding(horizontal = 16.dp).background(LocalAppColors.current.surface)) {
                     EntityRowItem(row("binary_sensor.cam_motion", "Caméra garage Mouvement", "unavailable", 94.2, true), now, {}, title = "Mouvement")
