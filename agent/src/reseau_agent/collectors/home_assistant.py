@@ -1,4 +1,5 @@
 import json
+import logging
 from datetime import datetime
 
 import httpx
@@ -31,6 +32,21 @@ class HaUnreachable(Exception):
         return "injoignable ou réponse illisible"
 
 
+log = logging.getLogger("reseau_agent.collectors.home_assistant")
+
+
+def _template_error_detail(response: httpx.Response) -> str:
+    """Message d'erreur de template pour les logs : ni URL ni jeton."""
+    text = response.text.strip()
+    try:
+        message = json.loads(text).get("message")
+        if isinstance(message, str) and message.strip():
+            text = message.strip()
+    except (ValueError, AttributeError):
+        pass
+    return " ".join(text.split())[:300]
+
+
 # VAO-11 : un seul rendu pour toutes les entités. Chaque ligne : [entity_id, device_id, name_by_user, name].
 # Les noms passent par to_json : guillemets et accents restent protégés.
 # VAO-12 : chaque ligne est écrite directement (plus de liste recopiée à chaque entité), même réponse.
@@ -42,7 +58,7 @@ DEVICES_TEMPLATE = (
     " device_attr(d, 'name_by_user') if d else none,"
     " device_attr(d, 'name') if d else none,"
     " device_attr(d, 'manufacturer') if d else none,"
-    " device_attr(d, 'connections') if d else none] | to_json }}"
+    " (device_attr(d, 'connections') | list) if d else none] | to_json }}"
     "{{ ',' if not loop.last else '' }}"
     "{%- endfor -%}"
     "]"
@@ -168,6 +184,11 @@ class HomeAssistantClient:
             response.raise_for_status()
             return parse_device_rows(response.text)
         except httpx.HTTPStatusError as exc:
+            log.warning(
+                "template appareils HTTP %s : %s",
+                exc.response.status_code,
+                _template_error_detail(exc.response),
+            )
             raise HaUnreachable(str(exc), exc.response.status_code) from exc
         except httpx.TimeoutException as exc:
             raise HaUnreachable(str(exc), kind="timeout", timeout=timeout) from exc

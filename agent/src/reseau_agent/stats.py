@@ -12,7 +12,9 @@ from reseau_agent.store import RESTART_GAP, Store
 from reseau_agent.timeutil import from_iso, to_iso
 
 Interval = tuple[datetime, datetime]
-STATS_COMPONENTS = ("freebox", "home_assistant", "tapo")
+# VAO-56 (V3.7): "agent" joins the infrastructure rows of /stats/components, so the app can
+# show the PC agent's own availability strip like the other components.
+STATS_COMPONENTS = ("freebox", "home_assistant", "tapo", "agent")
 
 
 def _normalize(a: list[Interval]) -> list[Interval]:

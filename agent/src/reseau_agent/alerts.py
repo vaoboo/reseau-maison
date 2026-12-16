@@ -45,6 +45,11 @@ class AlertTracker:
             last = d.get("last_check")
             self._last_check = datetime.fromisoformat(last) if last else None
 
+    @property
+    def fail_count(self) -> int:
+        """VAO-55 (V3.7) : échecs consécutifs courants, sans exposer l'état interne."""
+        return self._fails
+
     def _save(self) -> None:
         self._store.set_kv(_KEY, json.dumps({
             "fails": self._fails,

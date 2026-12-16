@@ -1,4 +1,5 @@
 ﻿import json
+import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -315,15 +316,20 @@ class Store:
         return len(macs)
 
     def upsert_network_devices(self, devices, now: datetime,
-                               ha_matches: dict[str, str] | None = None) -> dict[str, bool]:
-        """VAO-51: upsert LAN devices (no IP stored). Returns {mac: seen_before}."""
+                               ha_matches: dict[str, str] | None = None,
+                               first_seen_at: datetime | None = None) -> dict[str, bool]:
+        """VAO-51: upsert LAN devices (no IP stored). Returns {mac: seen_before}.
+
+        `first_seen_at` recule le premier visa (référence silencieuse du Deco) ; par défaut,
+        c'est l'instant du premier sondage qui le fixe.
+        """
         seen_before: dict[str, bool] = {}
         with self.conn:
             for d in devices:
                 row = self.conn.execute("SELECT mac FROM network_devices WHERE mac = ?", (d.mac,)).fetchone()
                 seen_before[d.mac] = row is not None
                 ha_id = (ha_matches or {}).get(d.mac)
-                first_seen = to_iso(d.seen_at) if row is None else None
+                first_seen = to_iso(first_seen_at or d.seen_at) if row is None else None
                 if row is None:
                     self.conn.execute(
                         "INSERT INTO network_devices (mac, hostname, vendor, link, first_seen_at, last_seen_at, online, ha_device_id) "
@@ -396,27 +402,38 @@ class Store:
         return row[0] if row else None
 
     def record_agent_status(self, now: datetime, status: str, error_count: int = 0) -> None:
-        """Enregistre l'état de l'agent dans la table agent_status (VAO-55).
+        """Enregistre l'état de l'agent dans la table agent_status (VAO-55, corrigée en V3.7).
 
         * `status` : 'ok', 'error' ou 'offline'
         * `error_count` : compteur d'erreurs consécutives
-        * `last_success` : timestamp du dernier succès (mis à jour seulement si status='ok')
-        * `last_seen_at` : timestamp de la dernière lecture d'affichage (toujours mis à jour)
+        * `last_success` : epoch du dernier succès (mis à jour seulement si status='ok')
+        * `last_seen_at` : epoch de ce cycle (toujours mis à jour)
         """
-        at = to_iso(now)
-        success_ts = None
-        if status == "ok":
-            success_ts = int(datetime.timestamp(now))  # timestamp UTC en secondes
-        self.conn.execute(
-            """UPDATE agent_status
-               SET status = ?, error_count = ?, last_seen_at = ?, updated_at = ?,
-                   last_success = COALESCE(
-                       (SELECT last_success FROM agent_status WHERE id = 1),
-                       0
-                   )
-               WHERE id = 1""",
-            (status, error_count, int(datetime.timestamp(now)), int(datetime.timestamp(now)), success_ts),
-        )
+        ts = int(now.timestamp())
+        with self.conn:
+            self.conn.execute(
+                """UPDATE agent_status
+                   SET status = ?, error_count = ?, last_seen_at = ?, updated_at = ?,
+                       last_success = CASE WHEN ? = 'ok' THEN ? ELSE last_success END
+                   WHERE id = 1""",
+                (status, error_count, ts, ts, status, ts),
+            )
+
+    def get_agent_status(self) -> dict | None:
+        """Ligne unique agent_status (dict status/last_success/last_seen_at/error_count),
+        ou None si la table n'existe pas encore (schéma < 5 non migré)."""
+        try:
+            row = self.conn.execute(
+                "SELECT status, last_success, last_seen_at, error_count FROM agent_status WHERE id = 1"
+            ).fetchone()
+        except sqlite3.OperationalError:
+            return None
+        if row is None:
+            return None
+        return {
+            "status": row[0], "last_success": row[1],
+            "last_seen_at": row[2], "error_count": row[3],
+        }
 
     def set_kv(self, key: str, value: str) -> None:
         with self.conn:
