@@ -293,11 +293,7 @@ private fun HomeComponents(
                 )
                 HomeCardRow.Followed -> {
                     val offline = section.offline
-                    val dot = when {
-                        !reachable -> RowDot.Grey
-                        offline > 0 -> RowDot.Red
-                        else -> RowDot.Green
-                    }
+                    val dot = followedRowDot(reachable, section.total, offline)
                     val chip = when (dot) {
                         RowDot.Green -> StatusLevel.Ok to stringResource(R.string.chip_online)
                         RowDot.Red -> StatusLevel.Error to stringResource(R.string.chip_offline)
@@ -305,7 +301,11 @@ private fun HomeComponents(
                     }
                     ListRow(
                         stringResource(R.string.home_devices_followed),
-                        subtitle = homeDevicesSummary(section.online, offline, stringResource(R.string.home_devices_summary)),
+                        subtitle = followedRowSubtitle(
+                            reachable, section.total, section.online, offline,
+                            stringResource(R.string.home_devices_summary),
+                            stringResource(R.string.devices_empty),
+                        ),
                         titleMaxLines = 2,
                         subtitleMaxLines = 2,
                         leading = { IconBadge(AppIcons.Devices) },
