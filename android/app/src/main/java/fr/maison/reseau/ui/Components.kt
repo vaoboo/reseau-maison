@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -348,6 +349,8 @@ fun FilterChip(
  * `neutralChip` background, hint on one line (R1, ellipsis at the end). As soon as [query] is not
  * empty, a 48 dp clear button ([clearLabel] for TalkBack) empties the field, closes the keyboard
  * and leaves the field (V3.2-20); scrolling back to the top is the caller's job.
+ * VAO-24: the hint is the permanent TalkBack name of the field (kept even when it holds text) and
+ * the keyboard search key closes the keyboard and leaves the field.
  */
 @Composable
 fun SearchField(query: String, hint: String, clearLabel: String, onChange: (String) -> Unit) {
@@ -365,11 +368,12 @@ fun SearchField(query: String, hint: String, clearLabel: String, onChange: (Stri
         BasicTextField(
             value = query,
             onValueChange = onChange,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).semantics { contentDescription = hint },
             singleLine = true,
             textStyle = text(16, 24, color = c.onSurface),
             cursorBrush = SolidColor(c.primary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); focusManager.clearFocus() }),
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) {
