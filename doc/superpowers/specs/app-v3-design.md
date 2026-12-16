@@ -419,6 +419,8 @@ Option (a) retenue. La carte « À surveiller » et la destination du lien parle
 - Le choix du texte d'état est la fonction pure `kpiCaption(StatsUiState)`, testée d'abord (`KpiStateTest`).
 - Aucun modèle de données ne change (ni l'agent, ni son API, ni la base SQLite, ni le modèle de l'application). Aperçus clair/sombre à 1,0 et 1,3 (R5) ; la vérification sur le S25 et la tablette est faite par le testeur.
 
+## Changements de la V3.6 : appareils suivis et inventaire réseau
+
 Version 3.6 (versionCode à fixer dans le premier ticket de la série), plan `doc/superpowers/plan/app-v3.6.md`, tickets Linear **VAO-50 → VAO-52 → VAO-51**, dans cet ordre ; VAO-51 et VAO-52 ne sont jamais développés en parallèle (mêmes fichiers agent, deux migrations). Maquette de travail : `doc/superpowers/maquettes/V3.6_maquette_reseau_et_appareils.html`. Les règles « Grandes polices » R1 à R5 de la V3.4 s'appliquent. L'application reste en lecture seule et sans nouvelle dépendance.
 
 ### VAO-50 : composants Meross dérivés de Home Assistant
