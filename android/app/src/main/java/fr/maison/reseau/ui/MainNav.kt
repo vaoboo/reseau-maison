@@ -255,8 +255,9 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     factory = EntityListViewModel.Factory(AgentApi(url, token)),
                                 )
                                 val entitiesState by vm.state.collectAsStateWithLifecycle()
-                                // VAO-20: résumé du panneau vide, sur la liste affichée (puces + recherche du même VM),
-                                // mémoïsé comme dans EntitiesScreen : remember sur les lignes extraites de l'état.
+                                // VAO-20: résumé du panneau vide, sur la liste affichée
+                                // (puces + recherche du même VM), mémoïsé comme dans EntitiesScreen :
+                                // remember sur les lignes extraites de l'état.
                                 val pickFilter by vm.filter.collectAsStateWithLifecycle()
                                 val pickQuery by vm.query.collectAsStateWithLifecycle()
                                 val pickRows = (entitiesState as? EntityListState.Data)?.rows
