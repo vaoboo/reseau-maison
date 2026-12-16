@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -92,10 +93,16 @@ fun StatsScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = 16.dp, vertical = 0.dp)) {
+                // VAO-20: in Expanded the selector is bounded to 320 dp, left-aligned; unchanged elsewhere.
                 SegmentedSelector(
                     Thresholds.PERIODS.map { stringResource(R.string.stats_period_days, it) },
                     Thresholds.PERIODS.indexOf(selectedPeriod),
                     { onSelectPeriod(Thresholds.PERIODS[it]) },
+                    modifier = if (LocalAppLayout.current == AppLayout.Expanded) {
+                        Modifier.widthIn(max = 320.dp)
+                    } else {
+                        Modifier
+                    },
                 )
                 // The new period is loading: the old cards stay, a thin bar says so.
                 if (state is StatsUiState.Data && state.period != selectedPeriod) {
@@ -319,14 +326,18 @@ private fun WatchCard(
                 Modifier.padding(horizontal = 20.dp).padding(bottom = 4.dp),
             )
             watch.forEach { e ->
+                val row = watchRowModel(e)
                 ListRow(
-                    e.friendlyName ?: e.entityId,
+                    row.title,
                     height = 64.dp,
                     horizontalPadding = 20.dp,
-                    subtitle = outageNote(e.outageCount, e.longestOutageS),
-                    // V3.2-19 (G7): "N coupures · la plus longue : X" may wrap rather than be cut.
-                    titleMaxLines = 2,
-                    subtitleMaxLines = 2,
+                    subtitle = row.subtitle,
+                    // V3.2-19 (G7) + VAO-65 (R1/R2): one-word name on one line cut in the middle,
+                    // several-words name on two lines at most; the outage note is bonded so the
+                    // longest-outage duration is never alone on the last line.
+                    titleMaxLines = row.titleMaxLines,
+                    titleMiddleEllipsis = row.titleMiddleEllipsis,
+                    subtitleMaxLines = row.subtitleMaxLines,
                     leading = {
                         if (e.currentlyDown) IconBadge(AppIcons.Warning, tint = c.onErrorContainer, background = c.errorContainer)
                         else IconBadge(AppIcons.Warning, tint = c.onSurfaceVariant, background = c.neutralChip)

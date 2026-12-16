@@ -21,11 +21,17 @@ data class UiStrings(
     val componentFreebox: String = "Freebox",
     val componentHomeAssistant: String = "Home Assistant",
     val componentTapo: String = "Appareils Tapo",
-    val componentAgent: String = "Agent sur le PC",
+    val componentAgent: String = "Agent (PC)",
     val chipOnline: String = "En ligne",
     val chipOffline: String = "Hors ligne",
     val chipUnknown: String = "Inconnu",
     val tapoOthersOne: String = "%d autre en ligne",
     val tapoOthersMany: String = "%d autres en ligne",
     val tapoAllOnline: String = "%d en ligne",
+    // VAO-55 (V3.7) : état de l'agent dans la rangée Scan.
+    val agentLabel: String = "Agent",
+    val agentStatusOk: String = "en ligne",
+    val agentStatusError: String = "erreur",
+    val agentStatusOffline: String = "hors ligne",
+    val agentLastSuccess: String = "Dernier succès il y a %s",
 )

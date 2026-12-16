@@ -74,6 +74,39 @@ fun sortNetworkDevices(devices: List<NetworkDevice>, filter: NetworkFilter = Net
     )
 }
 
+/** VAO-69: offline devices are hidden from the Network screen and from the Home scan card. */
+fun onlineNetworkDevices(devices: List<NetworkDevice>): List<NetworkDevice> = devices.filter { it.online }
+
+/**
+ * VAO-69: counts recomputed on online devices only (the agent's `counts` field is no longer shown);
+ * a device silent for 7 days is offline by definition, so `silent` stays 0.
+ */
+fun onlineNetworkCounts(devices: List<NetworkDevice>): NetworkCounts {
+    val online = onlineNetworkDevices(devices)
+    return NetworkCounts(
+        total = online.size,
+        wired = online.count { it.link == "wired" },
+        wifi = online.count { it.link == "wifi" },
+        new = online.count { it.isNew },
+        unknown = online.count { it.unknown },
+        silent = 0,
+    )
+}
+
+/**
+ * VAO-67: the search box combined with the active chip. The folded (lowercase, accent-free) query
+ * must appear in the folded name or vendor; a blank query keeps the whole chip-filtered list.
+ * The usual inventory order ([sortNetworkDevices]) is preserved on the result.
+ */
+fun filterNetworkDevices(devices: List<NetworkDevice>, filter: NetworkFilter, query: String): List<NetworkDevice> {
+    val q = fold(query.trim())
+    if (q.isEmpty()) return sortNetworkDevices(devices, filter)
+    val matched = devices.filter {
+        fold(it.name).contains(q) || it.vendor?.let(::fold)?.contains(q) == true
+    }
+    return sortNetworkDevices(matched, filter)
+}
+
 /** An unknown or unnamed device never falls back to an address or a raw identifier. */
 fun networkDisplayName(device: NetworkDevice, unknownLabel: String): String =
     device.name.takeIf { it.isNotBlank() } ?: unknownLabel

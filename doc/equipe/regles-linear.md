@@ -46,8 +46,18 @@ Projet : https://linear.app/vaohome/project/reseau-maison-bea17903c08e/issues
 6. Plus d'autorisation manuelle : Hugo fait déployer aussitôt le ticket In Review testé.
 7. Dave déploie sur le Galaxy S25 (adb). Théo : parcours UI sur téléphone avec captures. Léa (revue UX/UI) : analyse des captures, une proposition = un nouveau ticket (Backlog, étiquette `revue-ux`).
 7bis. Sam (support) : si un test détecte que l'agent Python ne répond pas ou que le service Windows ReseauAgent est arrêté, Hugo lance Sam (diagnostic, relance, vérification) puis relance Théo. Sam trace tout dans le ticket.
-8. Tout va bien : Done, commentaire de clôture. Sinon : nouveau ticket Bug (Backlog) lié au premier, et le ticket initial revient en In Progress.
-9. Merge et push : jamais automatiques. Dave le propose en commentaire et attend la réponse explicite de l'utilisateur.
+8. La PR est approuvée (revue Pierre incluse) puis fusionnée : Done, commentaire de clôture. Tant que la PR n'est pas approuvée, le ticket reste In Review. Sinon : nouveau ticket Bug (Backlog) lié au premier, et le ticket initial revient en In Progress.
+9. Merge : Pierre (tech lead) revoit chaque PR. S'il l'approuve, il la fusionne lui-même, sans accord préalable de l'utilisateur (décision de l'utilisateur du 16/12/2026), et trace le merge par un commentaire `[Pierre]`. Hors PR revue et approuvée par Pierre, aucun merge ni push sans accord explicite.
+
+## Anti-régression de version (adopté le 16/12/2026, proposition Hugo)
+
+Constat qui a motivé ces règles : la 3.8, construite depuis une branche de version qui ne contenait pas des correctifs déjà livrés ailleurs (VAO-69, VAO-63), les a fait disparaître sur les appareils.
+
+- **Une seule ligne d'intégration : une release part de `main`.** Avant chaque bump de version, `git merge origin/main` dans la branche de version (ou branche éphémère depuis `main`), puis contrôle : `git log HEAD..origin/main` doit être vide.
+- **Checklist de version dans le ticket de version** : croiser `git log <tag précédent>..origin/main` avec les tickets Done de Linear, chaque `VAO-xx` coché « présent dans la branche ». Un tag `vX.Y.Z` par release, sur le commit de release dans `main`, rend la liste automatique.
+- **Parcours de fumée après déploiement** : rejouer sur l'appareil les correctifs phares de la version et contrôler le `versionName` installé (`adb shell dumpsys package fr.maison.reseau`).
+- **Done = PR fusionnée** dans sa branche d'intégration (à terme `main`).
+- Écarté après analyse : tests UI instrumentés automatisés, branche `develop`, hash de commit embarqué dans l'app (coût supérieur au bénéfice).
 
 ## Traçabilité
 - Chaque action d'agent laisse un commentaire signé : « [BA] » (Benoua), « [Dev] » (Dave), « [Théo] » (testeur), « [Léa] » (revue UX/UI), « [Sam] » (support), « [Claire] » (agent KPI), « [Pierre] » (lead technique), « [Leader] » (Hugo), avec ce qui a été fait et le résultat.

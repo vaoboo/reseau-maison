@@ -56,7 +56,7 @@
 
 - [ ] Un appareil Meross déjà dans Home Assistant donne un composant `meross:<entity_id>`, sans connecteur direct.
 - [ ] Son historique alimente les cartes de disponibilité existantes ; `device_removed` clôt proprement une coupure.
-- [ ] La bannière d'Accueil reste à 3 composants : Freebox, Home Assistant, Agent sur le PC.
+- [x] La bannière d'Accueil reste à 3 composants : Freebox, Home Assistant, Agent sur le PC.
 - [ ] Aucune nouvelle dépendance ; application en lecture seule.
 - [ ] `testDebugUnitTest` vert ; un seul build par commit.
 

@@ -85,8 +85,8 @@ fun groupByDomain(entities: List<Entity>): Map<String, List<Entity>> =
 
 private val COMBINING_MARKS = Regex("\\p{Mn}+")
 
-/** Lower case without accents, for the search. */
-private fun fold(s: String): String =
+/** Lower case without accents, for the search. Shared with the network search (VAO-67). */
+internal fun fold(s: String): String =
     Normalizer.normalize(s, Normalizer.Form.NFD).replace(COMBINING_MARKS, "").lowercase(Locale.ROOT)
 
 /** entityId -> folded "name\nid", computed once per data set so typing does not re-fold every row. */
@@ -385,6 +385,24 @@ fun availabilityCounts(rows: List<EntityRow>, type: String?, chips: List<TypeChi
     val ofType = rows.filter { matchesType(it, type, chips) }
     val down = ofType.count(::isUnavailable)
     return AvailabilityCounts(down, ofType.size - down)
+}
+
+/** V3.5 (VAO-20): résumé du panneau droit d'Entités (tablette) pour la liste affichée. */
+data class PickSummary(val filtered: Int, val unavailable: Int)
+
+/**
+ * V3.5 (VAO-20): nombre d'entités affichées (puces + recherche) et, parmi elles, celles indisponibles.
+ * Même règle de filtrage que la liste (`filterRows`).
+ */
+fun pickEntitySummary(
+    rows: List<EntityRow>,
+    filter: EntityFilter,
+    query: String,
+    index: Map<String, String> = searchIndex(rows),
+    chips: List<TypeChip> = typeChips(rows),
+): PickSummary {
+    val filtered = filterRows(rows, filter, query, index, chips)
+    return PickSummary(filtered.size, filtered.count(::isUnavailable))
 }
 
 /** V3.4 (VAO-6): a row of a group, with the name shown in the list and the homonym hint (VAO-8 line). */
