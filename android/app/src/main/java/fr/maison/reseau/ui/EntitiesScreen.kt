@@ -1,10 +1,10 @@
 package fr.maison.reseau.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,10 +16,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -53,6 +54,7 @@ import fr.maison.reseau.displayName
 import fr.maison.reseau.isGreyOff
 import fr.maison.reseau.searchIndex
 import fr.maison.reseau.typeChips
+import fr.maison.reseau.typeChipIndex
 import fr.maison.reseau.TypeChip
 import fr.maison.reseau.AvailabilityCounts
 import fr.maison.reseau.EmptyMessage
@@ -201,34 +203,47 @@ private fun DataContent(
 
 /**
  * V3.4 (VAO-6): one scrolling row, two families. Availability: "Toutes", "Indisponibles · N", "Disponibles · M";
- * a 1 × 24 dp divider (outlineCard, Material outlineVariant); then the type chips. Tapping a checked chip unchecks it.
+ * a 1 × 24 dp divider (outline, Material outline); then the type chips. The checked type chip is scrolled into view
+ * on each selection and screen rebuild (VAO-30). Tapping a checked chip unchecks it.
  */
 @Composable
 private fun ChipsRow(filter: EntityFilter, chips: List<TypeChip>, counts: AvailabilityCounts, onFilter: (EntityFilter) -> Unit) {
     val c = LocalAppColors.current
-    Row(
-        Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+    val state = rememberLazyListState()
+    LaunchedEffect(filter.type, chips) {
+        typeChipIndex(filter.type, chips)?.let { state.animateScrollToItem(it) }
+    }
+    LazyRow(
+        state = state,
+        modifier = Modifier.padding(top = 12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilterChip(stringResource(R.string.entities_chip_all), filter.isAll, { onFilter(EntityFilter.All) })
-        FilterChip(
-            stringResource(R.string.entities_chip_unavailable, counts.unavailable),
-            filter.availability == Availability.Unavailable,
-            { onFilter(filter.toggleAvailability(Availability.Unavailable)) },
-            leadingIcon = AppIcons.Warning,
-            leadingTint = c.error,
-        )
-        FilterChip(
-            stringResource(R.string.entities_chip_available, counts.available),
-            filter.availability == Availability.Available,
-            { onFilter(filter.toggleAvailability(Availability.Available)) },
-        )
+        item(key = "all") {
+            FilterChip(stringResource(R.string.entities_chip_all), filter.isAll, { onFilter(EntityFilter.All) })
+        }
+        item(key = "unavailable") {
+            FilterChip(
+                stringResource(R.string.entities_chip_unavailable, counts.unavailable),
+                filter.availability == Availability.Unavailable,
+                { onFilter(filter.toggleAvailability(Availability.Unavailable)) },
+                leadingIcon = AppIcons.Warning,
+                leadingTint = c.error,
+            )
+        }
+        item(key = "available") {
+            FilterChip(
+                stringResource(R.string.entities_chip_available, counts.available),
+                filter.availability == Availability.Available,
+                { onFilter(filter.toggleAvailability(Availability.Available)) },
+            )
+        }
         if (chips.isNotEmpty()) {
-            Box(Modifier.width(1.dp).height(24.dp).background(c.outlineCard))
-            chips.forEach { chip ->
-                FilterChip(chip.label, filter.type == chip.type, { onFilter(filter.toggleType(chip.type)) })
-            }
+            item(key = "divider") { Box(Modifier.width(1.dp).height(24.dp).background(c.outline)) }
+        }
+        items(chips.size, key = { "type:${chips[it].type}" }) { i ->
+            FilterChip(chips[i].label, filter.type == chips[i].type, { onFilter(filter.toggleType(chips[i].type)) })
         }
     }
 }
