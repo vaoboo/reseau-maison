@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.size
@@ -38,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -46,11 +48,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.maison.reseau.R
 import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.isValidAgentUrl
+import fr.maison.reseau.settingsChanged
 
 @Composable
 private fun offerName(o: FreeboxOffer): String = stringResource(
@@ -68,13 +72,19 @@ private fun offerName(o: FreeboxOffer): String = stringResource(
 private fun appVersion(context: Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
 
+/** Section heading; [mention] (VAO-21) is a second, smaller line under the title (e.g. unsaved changes). */
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp),
-        style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = LocalAppColors.current.onSurfaceVariant),
-    )
+private fun SectionTitle(text: String, mention: String? = null) {
+    Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp)) {
+        Text(
+            text,
+            style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = LocalAppColors.current.onSurfaceVariant),
+        )
+        if (mention != null) Text(
+            mention,
+            style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, color = LocalAppColors.current.onSurfaceVariant),
+        )
+    }
 }
 
 /**
@@ -94,6 +104,11 @@ fun SettingsScreen(
 ) {
     var url by remember { mutableStateOf(initialUrl) }
     var token by remember { mutableStateOf(initialToken) }
+    // Values last saved from this screen: the "unsaved changes" mention compares the draft to them (VAO-21).
+    var savedUrl by remember { mutableStateOf(initialUrl) }
+    var savedToken by remember { mutableStateOf(initialToken) }
+    // Token hidden by default and re-hidden each time the screen opens (VAO-21).
+    var tokenVisible by rememberSaveable { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
     var invalid by remember { mutableStateOf(false) }
     // "Tester la connexion": one read-only GET /status with the typed values; nothing is saved.
@@ -103,6 +118,7 @@ fun SettingsScreen(
     val urlResult = testResult?.takeIf { it == ConnectionTestResult.Unreachable || it == ConnectionTestResult.BadResponse }
     val tokenResult = testResult?.takeIf { it == ConnectionTestResult.Ok || it == ConnectionTestResult.Unauthorized }
     val c = LocalAppColors.current
+    val changed = settingsChanged(url, token, savedUrl, savedToken)
     val themeNames = listOf(
         stringResource(R.string.theme_system),
         stringResource(R.string.theme_light),
@@ -141,7 +157,10 @@ fun SettingsScreen(
             }
             if (offerSheet) OfferSheet(offer, onSelect = { onOfferChange(it); offerSheet = false }, onDismiss = { offerSheet = false })
 
-            SectionTitle(stringResource(R.string.settings_connection))
+            SectionTitle(
+                stringResource(R.string.settings_connection),
+                mention = if (changed) stringResource(R.string.settings_unsaved) else null,
+            )
             AppCard(Modifier.padding(horizontal = 16.dp)) {
                 Column(Modifier.padding(16.dp)) {
                     OutlinedTextField(
@@ -170,8 +189,19 @@ fun SettingsScreen(
                         supportingText = tokenResult?.let { r -> { Text(r.message) } },
                         label = { Text(stringResource(R.string.settings_token_label)) },
                         singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
+                        visualTransformation = if (tokenVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        trailingIcon = {
+                            IconButton(onClick = { tokenVisible = !tokenVisible }, modifier = Modifier.size(48.dp)) {
+                                Icon(
+                                    if (tokenVisible) AppIcons.EyeOff else AppIcons.Eye,
+                                    contentDescription = stringResource(
+                                        if (tokenVisible) R.string.settings_token_hide else R.string.settings_token_show,
+                                    ),
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     )
                     OutlinedButton(
@@ -193,24 +223,28 @@ fun SettingsScreen(
                     ) {
                         Text(stringResource(if (testing) R.string.settings_testing else R.string.settings_test))
                     }
-                    Button(
-                        onClick = {
-                            if (isValidAgentUrl(url)) {
-                                invalid = false
-                                onSave(url.trim(), token.trim())
-                                saved = true
-                            } else {
-                                invalid = true
-                                saved = false
-                            }
-                        },
-                        modifier = Modifier.padding(top = 8.dp),
-                    ) { Text(stringResource(R.string.settings_save)) }
-                    if (saved) Text(
-                        stringResource(R.string.settings_saved),
-                        Modifier.padding(top = 8.dp),
-                        style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, color = c.onSurfaceVariant),
-                    )
+                    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Button(
+                            onClick = {
+                                if (isValidAgentUrl(url)) {
+                                    invalid = false
+                                    onSave(url.trim(), token.trim())
+                                    savedUrl = url
+                                    savedToken = token
+                                    saved = true
+                                } else {
+                                    invalid = true
+                                    saved = false
+                                }
+                            },
+                        ) { Text(stringResource(R.string.settings_save)) }
+                        // VAO-21: the confirmation sits next to the button, so it stays visible with the keyboard open.
+                        if (saved) Text(
+                            stringResource(R.string.settings_saved),
+                            Modifier.padding(start = 12.dp),
+                            style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, color = c.onSurfaceVariant),
+                        )
+                    }
                 }
             }
 

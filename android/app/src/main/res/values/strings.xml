@@ -28,6 +28,9 @@
     <string name="settings_test">Tester la connexion</string>
     <string name="settings_testing">Test en cours…</string>
     <string name="settings_saved">Réglages enregistrés</string>
+    <string name="settings_unsaved">Modifications non enregistrées</string>
+    <string name="settings_token_show">Afficher le jeton</string>
+    <string name="settings_token_hide">Masquer le jeton</string>
     <string name="main_title">CAIA</string>
     <string name="main_refresh">Actualiser</string>
     <string name="main_settings">Réglages</string>
