@@ -90,7 +90,7 @@ private fun NetworkData(
         return
     }
     val online = onlineNetworkDevices(response.devices)
-    val c = onlineNetworkCounts(response.devices)
+    val c = onlineNetworkCounts(online)
     Text(
         stringResource(R.string.network_summary, c.total, c.wired, c.wifi),
         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
@@ -120,6 +120,7 @@ private fun NetworkData(
 
 @Composable
 private fun NetworkRow(device: NetworkDevice) {
+    // NetworkData only passes online devices (VAO-69); the offline branches stay defensive.
     val level = when {
         device.isNew -> StatusLevel.Unknown
         device.online -> StatusLevel.Ok

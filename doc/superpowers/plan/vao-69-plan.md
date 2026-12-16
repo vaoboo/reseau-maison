@@ -76,10 +76,10 @@ Commit : `VAO-69 : filtre les appareils hors ligne de l'inventaire`.
 
 ## 5. Critères d'acceptation (repris de Benoua)
 
-- [x] Aucun appareil hors ligne visible sur l'écran Réseau, quelle que soit la puce.
-- [x] Le résumé de l'écran et le compteur de la carte Scan ne comptent que les appareils en ligne.
-- [x] Un appareil qui repasse en ligne réapparaît au prochain chargement.
-- [x] Écran vide propre quand tous les appareils sont hors ligne.
+- [ ] Aucun appareil hors ligne visible sur l'écran Réseau, quelle que soit la puce.
+- [ ] Le résumé de l'écran et le compteur de la carte Scan ne comptent que les appareils en ligne.
+- [ ] Un appareil qui repasse en ligne réapparaît au prochain chargement.
+- [ ] Écran vide propre quand tous les appareils sont hors ligne.
 - [x] `.\gradlew.bat testDebugUnitTest assembleDebug` vert ; tests existants inchangés.
 
 ## 6. Risques
