@@ -14,12 +14,16 @@ import kotlinx.coroutines.launch
 
 sealed interface StatsUiState {
     data object Loading : StatsUiState
-    /** [watch]: the least reliable entities of the period ("À surveiller"), empty when /stats/entities fails. */
+    /**
+     * [watch]: the least reliable entities of the period ("À surveiller"), empty when /stats/entities fails.
+     * [watchTotal]: every entity with at least one outage (V3.5, VAO-19), before the five-row cut of [watch].
+     */
     data class Data(
         val period: Int,
         val components: ComponentsStats,
         val box: BoxStats,
         val watch: List<EntityStats> = emptyList(),
+        val watchTotal: Int = watch.size,
     ) : StatsUiState
     data class Unreachable(val lastKnown: Data?) : StatsUiState
     data object Unavailable : StatsUiState   // agent without /stats (404)
@@ -72,10 +76,12 @@ class StatsViewModel(private val api: StatsSource) : ViewModel() {
         val entities = async { api.statsEntities(days, Thresholds.ENTITIES_LIMIT) }
         val c = components.await()
         val b = box.await()
-        val watch = (entities.await() as? ApiResult.Ok)?.value?.entities?.let(::watchList).orEmpty()
+        val entityStats = (entities.await() as? ApiResult.Ok)?.value?.entities.orEmpty()
+        val watch = watchList(entityStats)
         _uiState.value = when {
             c is ApiResult.Ok && b is ApiResult.Ok ->
-                StatsUiState.Data(days, c.value, b.value, watch).also { lastKnown = it }
+                // V3.5 (VAO-19): the link counts every entity with an outage, not the five rows of the card.
+                StatsUiState.Data(days, c.value, b.value, watch, watchTotalCount(entityStats)).also { lastKnown = it }
             c is ApiResult.Unauthorized || b is ApiResult.Unauthorized -> StatsUiState.Unauthorized
             c is ApiResult.NotFound || b is ApiResult.NotFound -> StatsUiState.Unavailable
             else -> StatsUiState.Unreachable(lastKnown)

@@ -240,7 +240,7 @@ private fun StatsContent(
     val measured = data.components.components.associate { it.id to ChartGeometry.measuredDays(it.daily, data.period, end) }
     val partial = coverageNote(data.components.observedPct, data.period) != null
     val coverage = coverageNote(data.components.observedPct, data.period, measured.values.maxOrNull())
-    val watchTotal = data.watch.size
+    val watchTotal = data.watchTotal
     // V3.3: in Expanded (tablet in landscape), "Trafic descendant" on the left, availability and "À surveiller"
     // on the right, with a taller chart; elsewhere the cards follow each other as in V3.2.
     if (LocalAppLayout.current == AppLayout.Expanded) {

@@ -98,3 +98,8 @@ class EntityWithOutageTest {
 
 - **Conflit avec VAO-30** : la nouvelle puce décale l'index de défilement (`typeChipIndex` compte 4 puces fixes aujourd'hui, 5 après cette tâche). Si les deux PR fusionnent, `EntityChipScrollTest` (suivi par git) devra être ajusté : exception TDD à valider par l'utilisateur au moment du merge, ou paramètre `fixedChips` ajouté à la fonction. À trancher au merge, pas ici.
 - Sans `/stats/entities` (ancien agent), `outageCount` vaut 0 : la puce affiche 0 et la liste est vide - même comportement que la carte À surveiller, qui ne s'affiche pas sans statistiques.
+
+## 7. Suite (décisions du leader après la première livraison)
+
+- **Compteur du lien** : « Voir les N entités avec coupure » affiche le total réel (`watchTotalCount` dans `StatsModel.kt`, non plafonné aux 5 lignes de la carte) ; `StatsUiState.Data.watchTotal` le porte et `StatsScreen` l'utilise. Test `StatsWatchTotalTest`.
+- **Ordre** : le groupement par appareil d'Entités est conservé ; « même ordre que la carte » se lit « même ensemble d'entités », pas même tri (note ajoutée à la spec).
