@@ -218,6 +218,15 @@ def _agg(values: list[float | None]) -> dict:
 _SPEED_FIELDS = ("rate_down_mbps", "rate_up_mbps", "line_down_mbps", "line_up_mbps")
 
 
+def _max_at(rows: list) -> str | None:
+    """Sampled_at of the downstream peak (the first sample on a tie), None without measure (VAO-23)."""
+    peak = None
+    for r in rows:  # ordered by sampled_at
+        if r[1] is not None and (peak is None or r[1] > peak[1]):
+            peak = r
+    return peak[0] if peak is not None else None
+
+
 class StatsService:
     """Builds the JSON dictionaries served by the /stats routes."""
 
@@ -277,9 +286,12 @@ class StatsService:
         def summarize(sub: list) -> dict:
             return {f: _agg([r[i + 1] for r in sub]) for i, f in enumerate(_SPEED_FIELDS)}
 
+        summary = summarize(rows)
+        summary["max_at"] = _max_at(rows)  # VAO-23: the instant peak is timestamped too
+
         return {
             "generated_at": to_iso(now), "days": days, "availability": availability,
-            "speeds": {"summary": summarize(rows),
+            "speeds": {"summary": summary,
                        "daily": [{"date": d, **summarize(by_day[d])} for d in sorted(by_day)]},
         }
 
