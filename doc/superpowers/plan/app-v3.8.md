@@ -36,7 +36,7 @@
 
 ### VAO-71-3 : vérification sur appareils (testeur)
 **Durée estimée :** 30 min
-- [ ] Tablette d'abord (cible Expanded) puis Galaxy S25 : accueil clair/sombre, rangée « Réseau », sous-titre inchangé, destination « Réseau » ; captures `ui-captures/` (non commitées), `logcat AndroidRuntime:E` vide. Compte rendu dans `verification-v3.md`.
+- [x] Tablette d'abord (cible Expanded) puis Galaxy S25 : accueil clair/sombre, rangée « Réseau », sous-titre inchangé, destination « Réseau » ; captures `ui-captures/` (non commitées), `logcat AndroidRuntime:E` vide. Compte rendu dans `verification-v3.md`.
 
 ### VAO-71-4 : PR, revue Pierre et merge
 **Durée estimée :** 15 min
