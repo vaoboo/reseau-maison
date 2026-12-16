@@ -105,6 +105,21 @@ async def test_fetch_devices_raises_on_http_error(status):
     assert info.value.status_code == status
 
 
+async def test_fetch_devices_logs_template_error_detail_without_token(caplog):
+    body = json.dumps({"message": "TemplateError: 'device_attr' is undefined"})
+
+    def handler(request):
+        return httpx.Response(400, text=body, headers={"content-type": "application/json"})
+
+    async with _client(handler) as http:
+        ha = HomeAssistantClient(HA_URL, HA_TOKEN, http)
+        with pytest.raises(HaUnreachable) as info:
+            await ha.fetch_devices()
+    assert info.value.status_code == 400
+    assert "400" in caplog.text and "device_attr" in caplog.text
+    assert HA_TOKEN not in caplog.text
+
+
 async def test_fetch_devices_raises_on_timeout():
     def handler(request):
         raise httpx.ReadTimeout("slow")
