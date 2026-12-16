@@ -437,6 +437,7 @@ Version 3.6.2 (versionCode 10), plan `doc/superpowers/plan/app-v3.6.md`, tickets
 - Schéma v4 (`user_version = 4`) : `network_devices` et historique via `component_outages` (`net:<mac>`) ; route `/network` sans adresse IP.
 - « Inconnu » quand aucun nom d'hôte n'est disponible ; absent plus de 7 jours hors décompte, purge à 65 jours ; rapprochement MAC puis nom normalisé.
 - Alerte sur tout nouvel appareil avec nom ; MAC localement administrées exclues ; une notification par cycle, jamais deux fois la même MAC.
+- Depuis VAO-69, les appareils hors ligne ne sont ni affichés ni comptés sur l'écran Réseau ni sur la carte Scan de l'Accueil ; `/network` les renvoie toujours.
 
 ### VAO-53 : statut global limité aux 3 composants
 - Le décompte, le niveau, le titre, le détail et la fraîcheur de la bannière d'Accueil ne portent que sur Freebox, Home Assistant et Agent sur le PC (3 composants) ; Tapo, Meross, `ha:` et `net:` ne modifient ni le titre, ni le niveau, ni le décompte.

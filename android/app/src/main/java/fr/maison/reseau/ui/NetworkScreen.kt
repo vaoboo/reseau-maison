@@ -36,6 +36,8 @@ import fr.maison.reseau.NetworkFilter
 import fr.maison.reseau.NetworkResponse
 import fr.maison.reseau.R
 import fr.maison.reseau.networkDisplayName
+import fr.maison.reseau.onlineNetworkCounts
+import fr.maison.reseau.onlineNetworkDevices
 import fr.maison.reseau.sortNetworkDevices
 
 private sealed interface NetworkUiState {
@@ -87,7 +89,8 @@ private fun NetworkData(
         }
         return
     }
-    val c = response.counts
+    val online = onlineNetworkDevices(response.devices)
+    val c = onlineNetworkCounts(response.devices)
     Text(
         stringResource(R.string.network_summary, c.total, c.wired, c.wifi),
         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
@@ -103,7 +106,7 @@ private fun NetworkData(
         FilterChip(stringResource(R.string.network_filter_wired), filter == NetworkFilter.Wired, onClick = { onFilter(NetworkFilter.Wired) })
         FilterChip(stringResource(R.string.network_filter_wifi), filter == NetworkFilter.Wifi, onClick = { onFilter(NetworkFilter.Wifi) })
     }
-    val devices = sortNetworkDevices(response.devices, filter)
+    val devices = sortNetworkDevices(online, filter)
     if (devices.isEmpty()) {
         Box(Modifier.fillMaxSize(), Alignment.Center) {
             Text(stringResource(R.string.network_empty), color = LocalAppColors.current.onSurfaceVariant, fontSize = 16.sp)

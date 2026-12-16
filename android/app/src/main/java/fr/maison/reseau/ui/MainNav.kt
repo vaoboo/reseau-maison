@@ -74,6 +74,7 @@ import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.ThemePrefs
 import fr.maison.reseau.displayName
 import fr.maison.reseau.isUnavailable
+import fr.maison.reseau.onlineNetworkCounts
 import java.time.Clock
 
 enum class Screen { Home, Stats, Entities, Detail, Settings, Devices, Network }
@@ -215,7 +216,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                 var networkCount by remember(url, token) { mutableStateOf<Int?>(null) }
                                 LaunchedEffect(url, token) {
                                     networkCount = when (val r = AgentApi(url, token).network()) {
-                                        is ApiResult.Ok -> r.value.takeIf { it.available }?.counts?.total
+                                        is ApiResult.Ok -> r.value.takeIf { it.available }?.let { onlineNetworkCounts(it.devices).total }
                                         else -> null
                                     }
                                 }
