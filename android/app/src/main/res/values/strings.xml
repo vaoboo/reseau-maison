@@ -80,7 +80,7 @@
     <string name="component_freebox">Freebox</string>
     <string name="component_home_assistant">Home Assistant</string>
     <string name="component_tapo">Appareils Tapo</string>
-    <string name="component_agent">Agent sur le PC</string>
+    <string name="component_agent">Agent (PC)</string>
     <string name="kpi_availability">Disponibilité de la box</string>
     <string name="kpi_availability_sub">sur 30 jours</string>
     <string name="kpi_speed">Trafic moyen</string>
@@ -88,7 +88,7 @@
     <string name="home_more">Plus d\'options</string>
     <string name="home_components">Appareils</string>
     <string name="home_devices_followed">Appareils suivis</string>
-    <string name="home_devices_summary">%1$d en ligne · %2$d hors ligne</string>
+    <string name="home_devices_summary">%1$d\u00A0en\u00A0ligne · %2$d\u00A0hors\u00A0ligne</string>
     <string name="home_network">Réseau</string>
     <string name="home_network_count">%1$d appareils connectés</string>
     <string name="agent_label">Agent</string>
@@ -117,6 +117,9 @@
     <string name="network_new_pill">Nouveau</string>
     <string name="network_error">Inventaire réseau indisponible</string>
     <string name="network_empty">Aucun appareil à afficher</string>
+    <string name="network_search">Rechercher parmi %1$d appareils</string>
+    <string name="network_search_clear">Effacer la recherche</string>
+    <string name="network_empty_search">Aucun appareil ne correspond à « %1$s »</string>
     <string name="stats_devices_group">Appareils · %1$d · %2$d %%</string>
     <string name="stats_group_toggle">afficher ou masquer les appareils</string>
     <string name="chip_online">En ligne</string>

@@ -294,6 +294,7 @@ Ordre imposé : **VAO-50 → VAO-52 → VAO-51**. VAO-51 et VAO-52 ne sont jamai
 ### VAO-51 — schéma v4
 
 - `PRAGMA user_version = 4`. Nouvelle table `network_devices` : MAC, libellé ou nom d'hôte (facultatif), premier et dernier visa, avec rapprochement MAC puis nom normalisé.
+- Depuis VAO-61, l'inventaire a plusieurs sources (Freebox et mesh Deco) ; elles sont fusionnées par MAC avant l'écriture, le schéma ne change pas.
 - Historique de présence dans `component_outages` avec code `net:<mac>` ; `device_removed` (déjà accepté en v3) ferme une coupure si l'appareil disparaît définitivement.
 - Route `/network` en lecture seule, sans adresse IP ; carte « Réseau » sur l'Accueil à part de la section « Appareils ».
 - « Inconnu » quand aucun nom d'hôte n'est disponible ; un appareil absent depuis plus de 7 jours est hors décompte ; purge à 65 jours comme les autres historiques.

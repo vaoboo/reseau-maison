@@ -272,23 +272,25 @@ private fun HomeComponents(
             when (row) {
                 is HomeCardRow.Infra -> {
                     val c = row.component
-                    val onClick: (() -> Unit)? = when (c.id) {
-                        "freebox" -> onOpenStats
-                        "home_assistant" -> onOpenEntities
-                        "tapo" -> if (status != null) onOpenTapo else null
-                        else -> null
+                    // VAO-63 : « agent » ouvre Statistiques comme Freebox (voir homeInfraAction).
+                    val onClick: (() -> Unit)? = when (homeInfraAction(c.id, hasStatus = status != null)) {
+                        HomeInfraAction.Stats -> onOpenStats
+                        HomeInfraAction.Entities -> onOpenEntities
+                        HomeInfraAction.TapoPanel -> onOpenTapo
+                        HomeInfraAction.None -> null
                     }
                     ComponentRow(c, now, !reachable, onClick = onClick)
                 }
                 HomeCardRow.Scan -> ListRow(
                     stringResource(R.string.home_network),
-                    // VAO-55 : l'état de l'agent complète la synthèse réseau quand /status le fournit.
-                    subtitle = listOfNotNull(
+                    // VAO-55 + VAO-66 : l'état de l'agent complète la synthèse réseau en forme
+                    // courte liée (« Agent : en ligne · il y a … »), quand /status le fournit.
+                    subtitle = scanRowSubtitle(
                         networkSummary ?: stringResource(R.string.home_network_unknown),
                         status?.components?.firstOrNull { it.id == "agent" }?.let {
                             agentStatusText(it.agentStatus, it.agentLastSuccess, it.agentLastSeen, now, bannerStrings())
                         },
-                    ).joinToString(" · "),
+                    ),
                     titleMaxLines = 2,
                     subtitleMaxLines = 2,
                     leading = { IconBadge(AppIcons.Router) },
@@ -297,11 +299,7 @@ private fun HomeComponents(
                 )
                 HomeCardRow.Followed -> {
                     val offline = section.offline
-                    val dot = when {
-                        !reachable -> RowDot.Grey
-                        offline > 0 -> RowDot.Red
-                        else -> RowDot.Green
-                    }
+                    val dot = followedRowDot(reachable, section.total, offline)
                     val chip = when (dot) {
                         RowDot.Green -> StatusLevel.Ok to stringResource(R.string.chip_online)
                         RowDot.Red -> StatusLevel.Error to stringResource(R.string.chip_offline)
@@ -309,7 +307,11 @@ private fun HomeComponents(
                     }
                     ListRow(
                         stringResource(R.string.home_devices_followed),
-                        subtitle = homeDevicesSummary(section.online, offline, stringResource(R.string.home_devices_summary)),
+                        subtitle = followedRowSubtitle(
+                            reachable, section.total, section.online, offline,
+                            stringResource(R.string.home_devices_summary),
+                            stringResource(R.string.devices_empty),
+                        ),
                         titleMaxLines = 2,
                         subtitleMaxLines = 2,
                         leading = { IconBadge(AppIcons.Devices) },
@@ -419,6 +421,38 @@ private fun BannerUnreachableDarkPreview() {
         }
     }
 }
+// VAO-66 (R5) : rangée Scan à la police 1,3 sur la largeur du S25 (412 dp) —
+// forme courte liée (scanRowSubtitle), aucune césure dans « il y a … ».
+@Preview(showBackground = true, fontScale = 1.3f, widthDp = 412)
+@Composable
+private fun ScanRowLargeFontPreview() {
+    AppTheme(ThemeMode.Light) { ScanRowPreviewContent() }
+}
+
+@Preview(showBackground = true, fontScale = 1.3f, widthDp = 412)
+@Composable
+private fun ScanRowLargeFontDarkPreview() {
+    AppTheme(ThemeMode.Dark) { ScanRowPreviewContent() }
+}
+
+@Composable
+private fun ScanRowPreviewContent() {
+    val now = java.time.Instant.parse("2026-12-11T10:00:00Z")
+    AppCard {
+        ListRow(
+            stringResource(R.string.home_network),
+            subtitle = scanRowSubtitle(
+                stringResource(R.string.home_network_count, 41),
+                agentStatusText("ok", now.epochSecond - 18, now.epochSecond - 2, now, UiStrings()),
+            ),
+            titleMaxLines = 2,
+            subtitleMaxLines = 2,
+            leading = { IconBadge(AppIcons.Router) },
+            trailing = { Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = LocalAppColors.current.onSurfaceVariant) },
+        )
+    }
+}
+
 @Composable
 private fun VpnPill(active: Boolean, agentReachable: Boolean) {
     val colors = LocalAppColors.current
@@ -514,7 +548,7 @@ private fun ComponentRow(c: ComponentStatus, now: Instant, unreachable: Boolean,
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 StatusChip(chip.first, chip.second, compact = true)
-                // A chevron marks the rows that open something (Freebox, Home Assistant, Tapo).
+                // A chevron marks the rows that open something (Freebox, Home Assistant, Tapo, Agent (PC)).
                 if (onClick != null) Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = LocalAppColors.current.onSurfaceVariant)
             }
         },
