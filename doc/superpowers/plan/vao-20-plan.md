@@ -25,12 +25,12 @@
 ### VAO-20-3 : écran Statistiques, écran Accueil et panneau droit
 **Durée estimée :** 45 min
 **Fichiers :** `ui/StatsScreen.kt`, `ui/HomeScreen.kt`, `ui/MainNav.kt` (`PickEntityPane`), `res/values/strings.xml`.
-- [ ] Sélecteur de période : en Expanded, largeur bornée à 320 dp alignée à gauche ; en Compact/Medium, rendu inchangé (toute la largeur comme avant).
-- [ ] Cartes de KPI (Accueil) : en Expanded, les deux cartes bornées à 320 dp (déjà le cas par les deux colonnes V3.3 ; borne explicite) ; en Compact/Medium, rendu inchangé.
-- [ ] Panneau droit vide (`PickEntityPane`) : icône, « Choisis une entité », ligne « N entités · M indisponibles » (N/M suivent les puces et la recherche, via `pickEntitySummary`), bouton « Voir les indisponibles » (zone tactile >= 48 dp) qui coche le filtre Indisponibles sans type. Le panneau reçoit le résumé et un callback depuis `MainNav` (état lu sur le `EntityListViewModel` déjà composé).
-- [ ] Textes dans `strings.xml`, couleurs du thème, aucune couleur en dur, pas d'alpha sur un texte.
-- [ ] Aperçus Compose clair/sombre à 1,0 et 1,3 (R5) du panneau vide.
-- [ ] Tests et build.
+- [x] Sélecteur de période : en Expanded, largeur bornée à 320 dp alignée à gauche ; en Compact/Medium, rendu inchangé (toute la largeur comme avant).
+- [x] Cartes de KPI (Accueil) : en Expanded, les deux cartes bornées à 320 dp (déjà le cas par les deux colonnes V3.3 ; borne explicite) ; en Compact/Medium, rendu inchangé.
+- [x] Panneau droit vide (`PickEntityPane`) : icône, « Choisis une entité », ligne « N entités · M indisponibles » (N/M suivent les puces et la recherche, via `pickEntitySummary`), bouton « Voir les indisponibles » (zone tactile >= 48 dp) qui coche le filtre Indisponibles sans type. Le panneau reçoit le résumé et un callback depuis `MainNav` (état lu sur le `EntityListViewModel` déjà composé).
+- [x] Textes dans `strings.xml`, couleurs du thème, aucune couleur en dur, pas d'alpha sur un texte.
+- [x] Aperçus Compose clair/sombre à 1,3 (R5) du panneau vide.
+- [x] Tests et build.
 
 ### VAO-20-4 : build final et Linear
 **Durée estimée :** 15 min

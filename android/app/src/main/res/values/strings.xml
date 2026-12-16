@@ -57,6 +57,8 @@
     <string name="entities_empty_filter">Aucune entité ne correspond à ce filtre</string>
     <string name="entities_empty_show_all">Voir toutes les entités</string>
     <string name="entities_pick">Choisis une entité</string>
+    <string name="entities_pick_summary">%1$d entités · %2$d indisponibles</string>
+    <string name="entities_pick_show_unavailable">Voir les indisponibles</string>
     <string name="entity_unavailable">Indisponible</string>
     <string name="entity_not_found">Entité introuvable</string>
     <string name="entity_type">Type</string>
