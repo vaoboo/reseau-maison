@@ -115,6 +115,9 @@
     <string name="network_new_pill">Nouveau</string>
     <string name="network_error">Inventaire réseau indisponible</string>
     <string name="network_empty">Aucun appareil à afficher</string>
+    <string name="network_search">Rechercher parmi %1$d appareils</string>
+    <string name="network_search_clear">Effacer la recherche</string>
+    <string name="network_empty_search">Aucun appareil ne correspond à « %1$s »</string>
     <string name="stats_devices_group">Appareils · %1$d · %2$d %%</string>
     <string name="stats_group_toggle">afficher ou masquer les appareils</string>
     <string name="chip_online">En ligne</string>
