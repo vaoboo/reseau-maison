@@ -22,6 +22,8 @@ class FakeDeco:
         self.aes_iv = None
         self.id = None
         self.client_calls = 0
+        self.expire_once = False
+        self.empty_body = False
 
     def _decrypt_rsa(self, hexed: str) -> bytes:
         return PKCS1_v1_5.new(self.key).decrypt(bytes.fromhex(hexed), b"")
@@ -63,6 +65,11 @@ class FakeDeco:
             sign, data = fields["sign"], fields["data"]
             assert self._decrypt_rsa(sign).decode() == f"k={self.aes_key.decode()}&i={self.aes_iv.decode()}&s={self.seq + len(data)}"
             assert json.loads(self._decrypt_aes(data)) == {"operation": "read"}
+            if self.expire_once:
+                self.expire_once = False
+                return httpx.Response(200, text=self._encrypt_aes(json.dumps({"error_code": -5002})))
+            if self.empty_body:
+                return httpx.Response(200, text="")
             reply = {"error_code": 0, "result": {"client_list": self.clients}}
             return httpx.Response(200, text=self._encrypt_aes(json.dumps(reply)))
         return httpx.Response(404)

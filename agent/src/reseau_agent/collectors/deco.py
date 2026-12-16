@@ -5,11 +5,15 @@ import base64
 import hashlib
 import json
 import secrets
+from datetime import datetime
 
 import httpx
 from Crypto.Cipher import AES, PKCS1_v1_5
 from Crypto.PublicKey import RSA
 from Crypto.Util.Padding import pad, unpad
+
+from reseau_agent.collectors.mac import normalize_mac, vendor_prefix
+from reseau_agent.models import NetworkDevice, NetworkSnapshot
 
 
 def security_encode(left: str, right: str, alphabet: str) -> str:
@@ -47,6 +51,38 @@ class DecoAuthError(Exception):
 
 class DecoUnreadableError(Exception):
     """Réponse absente, illisible ou padding invalide."""
+
+
+AUTH_ERROR = "Deco : mot de passe refusé"
+UNREACHABLE_ERROR = "Deco injoignable"
+UNREADABLE_ERROR = "Deco : réponse illisible"
+
+
+def _decode_name(value: object) -> str | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        return base64.b64decode(value, validate=True).decode("utf-8").strip() or None
+    except ValueError:
+        return value.strip()
+
+
+def _clients(rows: list, now: datetime) -> list[NetworkDevice]:
+    found: dict[str, NetworkDevice] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        mac = normalize_mac(row.get("mac"))
+        if mac is None:
+            continue
+        connection = row.get("connection_type")
+        link = "wifi" if isinstance(connection, str) and "band" in connection.lower() else "wired"
+        online = row.get("online")
+        found[mac] = NetworkDevice(
+            mac=mac, hostname=_decode_name(row.get("name")), vendor=vendor_prefix(mac),
+            link=link, online=online if isinstance(online, bool) else True, seen_at=now,
+        )
+    return [found[mac] for mac in sorted(found)]
 
 
 _MIN_AES_KEY = 10 ** 15
@@ -124,3 +160,28 @@ class DecoCollector:
             self._clear_session()
             raise DecoUnreadableError("session expirée")
         return body
+
+    async def fetch_network(self, now: datetime) -> NetworkSnapshot:
+        try:
+            if self._id is None:
+                await self._login()
+            try:
+                answer = await self._request(
+                    "admin/client", "client_list", {"operation": "read"}
+                )
+            except DecoUnreadableError:
+                await self._login()
+                answer = await self._request(
+                    "admin/client", "client_list", {"operation": "read"}
+                )
+            clients = answer.get("result", {}).get("client_list")
+            if not isinstance(clients, list):
+                raise DecoUnreadableError("client_list absent")
+            return NetworkSnapshot(_clients(clients, now), now, True, None)
+        except DecoAuthError:
+            return NetworkSnapshot([], now, False, AUTH_ERROR)
+        except DecoUnreadableError:
+            return NetworkSnapshot([], now, False, UNREADABLE_ERROR)
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            self._clear_session()
+            return NetworkSnapshot([], now, False, UNREACHABLE_ERROR)
