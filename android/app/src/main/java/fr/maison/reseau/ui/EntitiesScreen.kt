@@ -51,6 +51,7 @@ import fr.maison.reseau.EntityRow
 import fr.maison.reseau.R
 import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.deviceClass
+import fr.maison.reseau.cutTitleInTheMiddle
 import fr.maison.reseau.displayName
 import fr.maison.reseau.isGreyOff
 import fr.maison.reseau.searchIndex
@@ -309,6 +310,8 @@ private fun EntityRowItem(
     val pctA11y = availabilityDescription(r.availabilityPct)
     ListRow(
         title = title,
+        // VAO-29 (R1): an entity without a Home Assistant name shows its entity_id, cut in the middle.
+        titleMiddleEllipsis = cutTitleInTheMiddle(r.entity),
         titleColor = inks.title.color(c),
         // V3.3: the entity shown in the detail pane (tablet in landscape) is highlighted and announced selected.
         modifier = if (selected) Modifier.background(c.primaryContainer).semantics { this.selected = true } else Modifier,
