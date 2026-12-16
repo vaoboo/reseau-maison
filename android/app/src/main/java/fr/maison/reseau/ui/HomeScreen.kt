@@ -278,13 +278,14 @@ private fun HomeComponents(
                 }
                 HomeCardRow.Scan -> ListRow(
                     stringResource(R.string.home_network),
-                    // VAO-55 : l'état de l'agent complète la synthèse réseau quand /status le fournit.
-                    subtitle = listOfNotNull(
+                    // VAO-55 + VAO-66 : l'état de l'agent complète la synthèse réseau en forme
+                    // courte liée (« Agent : en ligne · il y a … »), quand /status le fournit.
+                    subtitle = scanRowSubtitle(
                         networkSummary ?: stringResource(R.string.home_network_unknown),
                         status?.components?.firstOrNull { it.id == "agent" }?.let {
                             agentStatusText(it.agentStatus, it.agentLastSuccess, it.agentLastSeen, now, bannerStrings())
                         },
-                    ).joinToString(" · "),
+                    ),
                     titleMaxLines = 2,
                     subtitleMaxLines = 2,
                     leading = { IconBadge(AppIcons.Router) },
@@ -415,6 +416,38 @@ private fun BannerUnreachableDarkPreview() {
         }
     }
 }
+// VAO-66 (R5) : rangée Scan à la police 1,3 sur la largeur du S25 (412 dp) —
+// forme courte liée (scanRowSubtitle), aucune césure dans « il y a … ».
+@Preview(showBackground = true, fontScale = 1.3f, widthDp = 412)
+@Composable
+private fun ScanRowLargeFontPreview() {
+    AppTheme(ThemeMode.Light) { ScanRowPreviewContent() }
+}
+
+@Preview(showBackground = true, fontScale = 1.3f, widthDp = 412)
+@Composable
+private fun ScanRowLargeFontDarkPreview() {
+    AppTheme(ThemeMode.Dark) { ScanRowPreviewContent() }
+}
+
+@Composable
+private fun ScanRowPreviewContent() {
+    val now = java.time.Instant.parse("2026-12-11T10:00:00Z")
+    AppCard {
+        ListRow(
+            stringResource(R.string.home_network),
+            subtitle = scanRowSubtitle(
+                stringResource(R.string.home_network_count, 41),
+                agentStatusText("ok", now.epochSecond - 18, now.epochSecond - 2, now, UiStrings()),
+            ),
+            titleMaxLines = 2,
+            subtitleMaxLines = 2,
+            leading = { IconBadge(AppIcons.Router) },
+            trailing = { Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = LocalAppColors.current.onSurfaceVariant) },
+        )
+    }
+}
+
 @Composable
 private fun VpnPill(active: Boolean, agentReachable: Boolean) {
     val colors = LocalAppColors.current
