@@ -24,6 +24,7 @@ class FakeDeco:
         self.client_calls = 0
         self.expire_once = False
         self.empty_body = False
+        self.non_object_body = False
         self.result_null_once = False
 
     def _decrypt_rsa(self, hexed: str) -> bytes:
@@ -71,6 +72,8 @@ class FakeDeco:
                 return httpx.Response(200, text=self._encrypt_aes(json.dumps({"error_code": -5002})))
             if self.empty_body:
                 return httpx.Response(200, text="")
+            if self.non_object_body:
+                return httpx.Response(200, text=self._encrypt_aes(json.dumps([])))
             if self.result_null_once:
                 self.result_null_once = False
                 return httpx.Response(200, text=self._encrypt_aes(json.dumps({"error_code": 0, "result": None})))

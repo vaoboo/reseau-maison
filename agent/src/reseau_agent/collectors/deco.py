@@ -156,6 +156,9 @@ class DecoCollector:
         except (ValueError, IndexError) as err:
             self._clear_session()
             raise DecoUnreadableError("réponse illisible") from err
+        if not isinstance(body, dict):
+            self._clear_session()
+            raise DecoUnreadableError("réponse illisible")
         if body.get("error_code") == -5002:
             self._clear_session()
             raise DecoUnreadableError("session expirée")
@@ -186,6 +189,6 @@ class DecoCollector:
         except DecoUnreadableError:
             self._clear_session()
             return NetworkSnapshot([], now, False, UNREADABLE_ERROR)
-        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, TypeError):
             self._clear_session()
             return NetworkSnapshot([], now, False, UNREACHABLE_ERROR)
