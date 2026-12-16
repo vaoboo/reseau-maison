@@ -120,7 +120,7 @@ private fun NetworkData(
     val setFilter = { f: NetworkFilter -> onFilter(f); toTop(); Unit }
     SearchField(
         query,
-        stringResource(R.string.network_search, response.devices.size),
+        stringResource(R.string.network_search, online.size),
         stringResource(R.string.network_search_clear),
     ) { onQuery(it); toTop() }
     Row(Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
