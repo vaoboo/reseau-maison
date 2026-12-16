@@ -482,3 +482,7 @@ Version 3.8 (versionCode 13), plan `doc/superpowers/plan/app-v3.8.md`, ticket Li
 - Version 3.8.1 (versionCode 14) : réintègre dans la branche de version les correctifs déjà livrés sur `main`, absents de la 3.8 - VAO-69 (les appareils hors ligne ne sont ni affichés ni comptés sur l'écran Réseau ni sur la carte de l'Accueil) et VAO-63 (la rangée « Agent (PC) » de l'Accueil ouvre Statistiques comme Freebox).
 - La recherche de l'écran Réseau compte les seuls appareils en ligne, comme la liste et le résumé.
 - Aucun modèle de données ne change ; l'application reste en lecture seule.
+
+### VAO-72 : nom affiché « CAIA »
+- « CAIA » remplace « VaoHome_IA » comme nom affiché (lanceur et Accueil) ; identifiant de package `fr.maison.reseau` inchangé, les réglages saisis sur les appareils sont conservés.
+- Aucun modèle de données ne change.
