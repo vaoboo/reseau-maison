@@ -85,8 +85,8 @@ fun groupByDomain(entities: List<Entity>): Map<String, List<Entity>> =
 
 private val COMBINING_MARKS = Regex("\\p{Mn}+")
 
-/** Lower case without accents, for the search. */
-private fun fold(s: String): String =
+/** Lower case without accents, for the search. Shared with the network search (VAO-67). */
+internal fun fold(s: String): String =
     Normalizer.normalize(s, Normalizer.Form.NFD).replace(COMBINING_MARKS, "").lowercase(Locale.ROOT)
 
 /** entityId -> folded "name\nid", computed once per data set so typing does not re-fold every row. */

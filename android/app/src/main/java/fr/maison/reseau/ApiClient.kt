@@ -22,6 +22,10 @@ data class ComponentStatus(
     @SerialName("checked_at") val checkedAt: String,
     /** Tapo only: entity ids of the offline devices (V3.2 agent); empty on an older agent. */
     val offline: List<String> = emptyList(),
+    /** VAO-55 (V3.7) : état dédié de l'agent (composant `agent` seulement) ; nulls sur un agent plus ancien. */
+    @SerialName("agent_status") val agentStatus: String? = null,
+    @SerialName("agent_last_success") val agentLastSuccess: Long? = null,
+    @SerialName("agent_last_seen") val agentLastSeen: Long? = null,
 )
 
 @Serializable

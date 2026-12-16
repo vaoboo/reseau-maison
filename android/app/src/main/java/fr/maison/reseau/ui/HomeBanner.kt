@@ -20,15 +20,20 @@ data class HomeBannerModel(
 private val PARIS: ZoneId = ZoneId.of("Europe/Paris")
 private val HHMM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
-/** Components shown/counted by the global banner. */
+/** Ids of the components counted by the global banner (VAO-53): Freebox, Home Assistant and Agent on the PC. */
 internal val BANNER_COMPONENT_IDS = setOf("freebox", "home_assistant", "agent")
 
-fun bannerComponents(statuses: StatusResponse?): List<ComponentStatus> =
-    statuses?.components.orEmpty()
+/** Only the counted components (see [BANNER_COMPONENT_IDS]) are returned; Tapo, Meross, ha: and net: are out of the global banner. */
+fun bannerComponents(statuses: StatusResponse?): List<ComponentStatus> {
+    val comps = statuses?.components.orEmpty()
+    return comps.filter { it.id in BANNER_COMPONENT_IDS }
+}
 
 /**
  * Global banner (home screen). Not-configured (empty address) comes first: neutral, no network call.
  * Agent unreachable wins whatever the VPN state (B7); data whose newest check is older than 5 min is unknown.
+ * Only the counted components (see [BANNER_COMPONENT_IDS]) are counted: Tapo, Meross, ha: and net: never
+ * degrade the banner nor inflate its count (VAO-53).
  * [statuses] is the last known /status. [configured] is false when the agent address is empty.
  */
 fun homeBanner(
@@ -87,13 +92,8 @@ fun componentName(c: ComponentStatus, strings: UiStrings = UiStrings()): String 
     else -> c.label.ifBlank { c.id }
 }
 
-private fun singleDownTitle(c: ComponentStatus, strings: UiStrings = UiStrings()): String {
-    val online = c.metrics["online"]?.toInt()
-    val total = c.metrics["total"]?.toInt()
-    return if (c.id == "tapo" && online != null && total != null && total > online) {
-        String.format(strings.tapoDown, total - online)
-    } else String.format(strings.downOne, componentName(c, strings))
-}
+private fun singleDownTitle(c: ComponentStatus, strings: UiStrings = UiStrings()): String =
+    String.format(strings.downOne, componentName(c, strings))
 
 /** Tapo row pill text from strings (all online / some offline / none). */
 fun tapoChipText(online: Int, total: Int, strings: UiStrings = UiStrings()): String = when {

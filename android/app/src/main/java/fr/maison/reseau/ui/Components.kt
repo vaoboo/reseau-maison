@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -34,7 +36,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -45,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -182,6 +188,8 @@ fun IconBadge(
  * With [titleMaxLines] or [subtitleMaxLines] above 1 (V3.2), or an [idLine] (V3.4), [height] becomes a minimum and
  * the row grows. [idLine] (V3.4, VAO-8): an identifier on its own line between the title and the subtitle, one line,
  * cut in the middle if too long (rule R1: never broken inside the word); null by default, other screens unchanged.
+ * [titleMiddleEllipsis] (VAO-65): the title itself is cut in the middle on its single line (R1), instead of the
+ * default end ellipsis; false by default, other screens unchanged.
  * [titleColor] (V3.4, VAO-10): `onSurface` by default; `onPrimaryContainer` on the selected entity row.
  */
 @Composable
@@ -194,6 +202,7 @@ fun ListRow(
     titleMaxLines: Int = 1,
     subtitleMaxLines: Int = 1,
     subtitleColor: Color = LocalAppColors.current.onSurfaceVariant,
+    titleMiddleEllipsis: Boolean = false,
     idLine: String? = null,
     titleColor: Color = LocalAppColors.current.onSurface,
     leading: (@Composable () -> Unit)? = null,
@@ -210,7 +219,13 @@ fun ListRow(
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(title, style = text(16, 24, color = titleColor), maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
+            Text(
+                title,
+                style = text(16, 24, color = titleColor),
+                maxLines = titleMaxLines,
+                softWrap = !titleMiddleEllipsis,
+                overflow = if (titleMiddleEllipsis) TextOverflow.MiddleEllipsis else TextOverflow.Ellipsis,
+            )
             if (idLine != null) {
                 Text(idLine, style = text(14, 20, color = subtitleColor), maxLines = 1, softWrap = false, overflow = TextOverflow.MiddleEllipsis)
             }
@@ -328,6 +343,50 @@ fun FilterChip(
     }
 }
 
+/**
+ * Search field shared by Entities and the network inventory (VAO-67): height 56, radius 28,
+ * `neutralChip` background, hint on one line (R1, ellipsis at the end). As soon as [query] is not
+ * empty, a 48 dp clear button ([clearLabel] for TalkBack) empties the field, closes the keyboard
+ * and leaves the field (V3.2-20); scrolling back to the top is the caller's job.
+ */
+@Composable
+fun SearchField(query: String, hint: String, clearLabel: String, onChange: (String) -> Unit) {
+    val c = LocalAppColors.current
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    Row(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(56.dp)
+            .clip(RoundedCornerShape(28.dp)).background(c.neutralChip)
+            .padding(start = 20.dp, end = if (query.isEmpty()) 20.dp else 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(AppIcons.Search, null, Modifier.size(24.dp), tint = c.onSurfaceVariant)
+        BasicTextField(
+            value = query,
+            onValueChange = onChange,
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+            textStyle = text(16, 24, color = c.onSurface),
+            cursorBrush = SolidColor(c.primary),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            decorationBox = { inner ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (query.isEmpty()) {
+                        Text(hint, style = text(16, 24, color = c.onSurfaceVariant), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    inner()
+                }
+            },
+        )
+        if (query.isNotEmpty()) {
+            IconButton(onClick = { onChange(""); keyboard?.hide(); focusManager.clearFocus() }, modifier = Modifier.size(48.dp)) {
+                Icon(AppIcons.Close, clearLabel, tint = c.onSurfaceVariant)
+            }
+        }
+    }
+}
+
 /** Top bar, 64 dp: title 22/28 plus [actions] on the right; with [onBack] a 48 dp back button leads. */
 @Composable
 fun TopBar(
@@ -374,7 +433,7 @@ private fun AppCardPreview() = PreviewBoth { AppCard { ListRow("Freebox", subtit
 @Preview(showBackground = true)
 @Composable
 private fun StatusBannerPreview() = PreviewBoth {
-    StatusBanner(StatusLevel.Ok, "Tout est en ligne", "4 composants")
+    StatusBanner(StatusLevel.Ok, "Tout est en ligne", "3 composants")
     StatusBanner(StatusLevel.Error, "Indisponible", "depuis 11:04")
 }
 
@@ -432,9 +491,17 @@ private fun ListRowLargeFontPreview() = PreviewBoth {
 @Composable
 private fun DayStripPreview() = PreviewBoth { DayStrip(60, setOf(10, 11, 40)) }
 
+// VAO-67 (R5): the shared search field at font scale 1.3, empty (hint on one line) and filled (48 dp clear button).
+@Preview(showBackground = true, fontScale = 1.3f, widthDp = 380)
+@Composable
+private fun SearchFieldLargeFontPreview() = PreviewBoth {
+    SearchField("", "Rechercher parmi 41 appareils", "Effacer la recherche") {}
+    SearchField("sonos", "Rechercher parmi 41 appareils", "Effacer la recherche") {}
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun TopBarPreview() = PreviewBoth {
-    TopBar("VaoHome") { TopBarAction(AppIcons.Refresh, "Actualiser") {}; TopBarAction(AppIcons.MoreVert, "Plus d'options") {} }
+    TopBar("VaoHome_IA") { TopBarAction(AppIcons.Refresh, "Actualiser") {}; TopBarAction(AppIcons.MoreVert, "Plus d'options") {} }
     TopBar("Prise du bureau", onBack = {})
 }

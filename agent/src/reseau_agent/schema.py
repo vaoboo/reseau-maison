@@ -167,7 +167,8 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
             with _transaction(conn):
                 _create_v2_schema(conn)
                 conn.execute("PRAGMA user_version = 4")
-                return
+            # VAO-55 (V3.7) : une base neuve doit aussi recevoir agent_status (v5),
+            # sans attendre un redémarrage ; on laisse donc les migrations suivantes tourner.
         version = _user_version(conn)
     if version < 3:
         migrate_v2_to_v3(conn)

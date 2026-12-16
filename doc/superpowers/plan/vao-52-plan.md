@@ -74,7 +74,7 @@
    dans la même carte et ajoute la ligne « Appareils suivis » (N en ligne · K hors ligne),
    pastille rouge si K > 0, chevron, ouverture de l'écran ; repli de la section Meross de VAO-50
    dans cette ligne. Aucun bloc séparé, aucune liste de N appareils sur l'Accueil.
-   La bannière ignore Tapo et les appareils suivis : elle ne lit que `freebox`, `home_assistant` et `agent`.
+   La bannière ignore Tapo et les appareils suivis : elle ne lit que `freebox`, `home_assistant` et `agent` (implémenté par VAO-53).
 7. **VAO-52 : écran Appareils** — `ui/DevicesScreen.kt`, `MainNav.kt`
    groupes par catégorie avec « · N · X % », lignes de 68, état en clair (« hors ligne depuis 2 h 14 »),
    pourcentage au-dessus de « 60 jours », puces (Tous, Hors ligne, puis catégories), états vide et erreur.
@@ -100,7 +100,7 @@
 - [ ] Un appareil retiré de Home Assistant ne reste pas « en panne » à vie (`device_removed`).
 - [ ] L'Accueil n'a **qu'une** section « Appareils » : quatre lignes d'infrastructure puis une seule ligne « Appareils suivis », jamais N lignes d'appareils.
 - [ ] Statistiques : groupe replié par défaut, les quatre composants d'infrastructure restent visibles.
-- [ ] La bannière compte 3 composants (Freebox, Home Assistant, Agent sur le PC) : ni Tapo, ni Meross, ni les appareils suivis ne gonflent son décompte ou son niveau global.
+- [x] La bannière compte 3 composants (Freebox, Home Assistant, Agent sur le PC) : ni Tapo, ni Meross, ni les appareils suivis ne gonflent son décompte ou son niveau global.
 - [ ] Aucun domaine exclu (`device_tracker`, `sensor`, `binary_sensor`, `switch`, `light`) ne devient un composant.
 - [ ] Aucune nouvelle dépendance ; textes dans `strings.xml` ; application en lecture seule.
 - [ ] `testDebugUnitTest` vert ; un seul build par commit.
