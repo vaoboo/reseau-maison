@@ -77,6 +77,7 @@ Le script refuse d'activer les comparaisons tant que `sprints_observed < 3`, mê
 ## Tokens
 
 - Aucune API de télémétrie OpenCode n'est vérifiée dans ce repo : **pas de capture automatique prétendue**.
+- **Obligation pour tout développeur** : chaque commit de développement doit porter `tok:N` avec les tokens **réels** consommés pour la tâche (par exemple `VAO-70 : … tok:1200`). Claire agrège ces annotations (médiane tokens/ticket, couverture dans le rapport) ; un commit sans annotation est signalé comme non mesuré, jamais complété par un chiffre inventé.
 - Valeurs acceptées, par priorité : `--tokens N` pour la session/ticket courant ; annotation `tok:N` dans un commit ; champ `tokens` d'un ticket de l'export Linear.
 - Afficher « non renseigné » plutôt qu'un zéro quand la donnée manque.
 

@@ -6,16 +6,18 @@
 - Références (elles font foi, dans cet ordre) : la maquette `doc/superpowers/maquettes/`, la spec `doc/superpowers/specs/app-v3-design.md`, les plans `doc/superpowers/plan/app-v3.md`, `doc/superpowers/plan/app-v3.1.md`, `doc/superpowers/plan/app-v3.2.md` et `doc/superpowers/plan/app-v3.3.md`, les modèles de données dans `doc/superpowers/specs/`.
 
 ## Équipe d'agents
-Le travail est piloté depuis le projet Linear « Réseau Maison » (équipe VAO). Règles dans `doc/equipe/regles-linear.md`. Le leader est la commande `/equipe`. Chaque action est tracée par un commentaire signé dans le ticket et chaque commit commence par l'identifiant du ticket. Plus d'autorisation manuelle : un ticket analysé par Benoua sans question ouverte passe directement en Todo et est développé, et un ticket In Review testé (tests unitaires et compilation verts) est déployé sur les appareils sans attendre d'étiquette `go-déploiement`. Merge et push : toujours après accord explicite.
+Le travail est piloté depuis le projet Linear « Réseau Maison » (équipe VAO). Règles dans `doc/equipe/regles-linear.md`. Le leader est la commande `/equipe`. Chaque action est tracée par un commentaire signé dans le ticket et chaque commit commence par l'identifiant du ticket. Plus d'autorisation manuelle : un ticket analysé par Benoua sans question ouverte passe directement en Todo et est développé, et un ticket In Review testé (tests unitaires et compilation verts) est déployé sur les appareils sans attendre d'étiquette `go-déploiement`.
 
 ## Règles absolues
-- Ne fais ni merge ni push sans me demander.
+- Ne fais ni merge ni push sans me demander **sauf si** `PIERRE_AUTONOMOUS_MERGE=true` et que Pierre a validé tous les critères de qualité (tests verts, pas de nouvelle dépendance, pas d'IP/tokens dans le code, respect du protocole TDD strict).
+  - Dans ce cas, Pierre peut auto-merger la PR et en poster la confirmation sur Linear, mais le décision finale reste à l'utilisateur : `toujours après accord explicite` comme le prévoit le protocole de l'équipe.
 - Ne copie, ne lis à voix haute et n'écris jamais `config.toml`, un jeton, l'adresse privée de l'agent ni le topic ntfy : ni dans le code, ni dans l'APK, ni dans un commit, ni dans un message. Si l'application a besoin d'être configurée, demande-moi de la configurer moi-même sur le téléphone (écran Réglages).
 - Aucune nouvelle dépendance (pas de bibliothèque de navigation, de graphiques ni `material-icons-extended`).
 - L'application reste en lecture seule : aucune commande n'est envoyée à l'agent.
 - À chaque évolution de l'application, mets à jour ensemble la spec, le plan et les modèles de données dans `doc/superpowers/`.
 - Ne commite jamais le dossier `ui-captures/` ni `ui_preview.png` (ils peuvent montrer des adresses ou des données de ma maison). Vérifie que `.gitignore` contient `ui-captures/` et `ui_preview.png`.
 - Une tâche du plan = un commit. Logique pure : test d'abord.
+- Chaque commit de développement annote les tokens réels consommés pour la tâche (`tok:N` dans le message, obligatoire pour tout développeur/agent qui committe) pour que Claire (agent KPI) mesure tokens/ticket et vélocité. Ne jamais inventer un nombre sans rapport avec la session réelle.
 
 ## Environnement de build et de test
 - Windows, PowerShell, depuis la racine du projet Android (là où se trouve `gradlew.bat`).
