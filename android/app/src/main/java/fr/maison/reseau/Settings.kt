@@ -29,3 +29,7 @@ class SettingsStore(context: Context) {
         const val KEY_TOKEN = "token"
     }
 }
+
+/** Vrai quand l'adresse ou le jeton saisis diffèrent des valeurs enregistrées (espaces ignorés). */
+fun settingsChanged(draftUrl: String, draftToken: String, savedUrl: String, savedToken: String): Boolean =
+    draftUrl.trim() != savedUrl.trim() || draftToken.trim() != savedToken.trim()
