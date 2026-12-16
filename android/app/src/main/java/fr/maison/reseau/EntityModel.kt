@@ -14,7 +14,38 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 
-fun displayName(e: Entity): String = e.friendlyName ?: e.entityId
+private val HTML_ENTITY = Regex("&(#[0-9]+|#[xX][0-9a-fA-F]+|amp|quot|lt|gt|nbsp);")
+
+/**
+ * VAO-32: Home Assistant escapes entity and device names as HTML (`50&quot; QLED`). Entities are decoded once,
+ * in a single pass, so `&amp;quot;` gives `&quot;` and never `"`. Unknown entities are left as sent.
+ */
+fun decodeHtmlEntities(value: String): String {
+    if ('&' !in value) return value
+    return HTML_ENTITY.replace(value) { m ->
+        val body = m.groupValues[1]
+        when (body) {
+            "amp" -> "&"
+            "quot" -> "\""
+            "lt" -> "<"
+            "gt" -> ">"
+            "nbsp" -> "\u00A0"
+            else -> {
+                val codePoint = if (body.startsWith("#x") || body.startsWith("#X")) {
+                    body.substring(2).toIntOrNull(16)
+                } else {
+                    body.substring(1).toIntOrNull()
+                }
+                if (codePoint != null && Character.isValidCodePoint(codePoint)) String(Character.toChars(codePoint)) else m.value
+            }
+        }
+    }
+}
+
+fun displayName(e: Entity): String = decodeHtmlEntities(e.friendlyName ?: e.entityId)
+
+/** R1 (VAO-29) : le titre est l'identifiant quand l'entité n'a pas de nom - la coupure va au milieu. */
+fun cutTitleInTheMiddle(entity: Entity): Boolean = entity.friendlyName.isNullOrBlank()
 
 fun displayState(e: Entity): String =
     if (e.unit.isNullOrBlank()) e.state else "${e.state} ${e.unit}"
@@ -91,13 +122,15 @@ internal fun fold(s: String): String =
 
 /** entityId -> folded "name\nid", computed once per data set so typing does not re-fold every row. */
 fun searchIndex(rows: List<EntityRow>): Map<String, String> =
-    rows.associate { it.entity.entityId to fold((it.entity.friendlyName ?: "") + "\n" + it.entity.entityId) }
+    rows.associate {
+        it.entity.entityId to fold(decodeHtmlEntities(it.entity.friendlyName ?: "") + "\n" + it.entity.entityId)
+    }
 
 fun filterEntities(entities: List<Entity>, query: String): List<Entity> {
     val q = fold(query.trim())
     if (q.isEmpty()) return entities
     return entities.filter {
-        fold(it.entityId).contains(q) || it.friendlyName?.let(::fold)?.contains(q) == true
+        fold(it.entityId).contains(q) || it.friendlyName?.let { name -> fold(decodeHtmlEntities(name)).contains(q) } == true
     }
 }
 
@@ -342,6 +375,16 @@ fun isUnavailable(r: EntityRow): Boolean =
 
 data class TypeChip(val type: String, val label: String)
 
+/** Puces fixes avant les puces de type : Toutes, Indisponibles, Disponibles, Avec coupures et le séparateur. */
+const val TYPE_CHIP_FIXED_COUNT = 5
+
+/** Position de la puce de type cochée dans la rangée (après les puces fixes, séparateur compris). */
+fun typeChipIndex(type: String?, chips: List<TypeChip>): Int? {
+    if (type == null) return null
+    val index = chips.indexOfFirst { it.type == type }
+    return if (index < 0) null else index + TYPE_CHIP_FIXED_COUNT
+}
+
 /** The chip type of a domain: "Boutons" gathers `button` and `input_button`. */
 private fun chipType(domain: String): String = if (domain in BUTTON_DOMAINS) BUTTONS_TYPE else domain
 
@@ -480,8 +523,11 @@ fun groupRows(rows: List<EntityRow>, devicesKnown: Boolean, noDeviceLabel: Strin
         return EntityGroup(key, label, sortedRows(list.map { GroupedRow(it, titles.getValue(it.entity.entityId), hints[it.entity.entityId]) }))
     }
     val devices = byDevice.keys.filterNotNull()
-        .sortedWith(compareBy<Pair<String, String>> { fold(it.second) }.thenBy { it.first })
-        .map { (id, name) -> group("device:$id", name, byDevice.getValue(id to name), name) }
+        .sortedWith(compareBy<Pair<String, String>> { fold(decodeHtmlEntities(it.second)) }.thenBy { it.first })
+        .map { (id, rawName) ->
+            val name = decodeHtmlEntities(rawName)
+            group("device:$id", name, byDevice.getValue(id to rawName), name)
+        }
     val none = byDevice[null]?.let { listOf(group(NO_DEVICE_KEY, noDeviceLabel, it, null)) }.orEmpty()
     return devices + none
 }

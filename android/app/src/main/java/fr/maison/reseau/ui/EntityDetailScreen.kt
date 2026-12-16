@@ -52,6 +52,7 @@ import fr.maison.reseau.R
 import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.StatsPart
 import fr.maison.reseau.groupAttributes
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import fr.maison.reseau.displayName
@@ -62,12 +63,11 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 private const val OUTAGES_COLLAPSED = 3
-private const val PERIOD_DAYS = 60
 
 private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color) =
     TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, color = color)
 
-/** Entity detail ([showBack]: false in the list pane of V3.3): banner, availability over 60 days, last outages, attributes. [down]: the entity is unavailable. */
+/** Entity detail ([showBack]: false in the list pane of V3.3): banner, availability over the shared [period], last outages, attributes. [down]: the entity is unavailable. */
 @Composable
 fun EntityDetailScreen(
     viewModel: EntityDetailViewModel,
@@ -75,6 +75,7 @@ fun EntityDetailScreen(
     onOpenSettings: () -> Unit,
     onBack: () -> Unit,
     showBack: Boolean = true,
+    period: Int = Thresholds.DEFAULT_PERIOD,
 ) {
     val c = LocalAppColors.current
     val ui by viewModel.state.collectAsStateWithLifecycle()
@@ -125,8 +126,8 @@ fun EntityDetailScreen(
             when (val st = ui.stats) {
                 StatsPart.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() }
                 is StatsPart.Data -> {
-                    AvailabilityCard(st, today, zone)
-                    OutagesCard(st.outages, zone, today)
+                    AvailabilityCard(st, today, zone, period)
+                    OutagesCard(st.outages, zone, today, period)
                 }
                 StatsPart.Unauthorized -> StatsErrorCard(
                     stringResource(R.string.main_unauthorized),
@@ -159,14 +160,22 @@ private fun CardTitle(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = style(14, 20, FontWeight.Medium, LocalAppColors.current.onSurfaceVariant))
 
 @Composable
-private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate, zone: ZoneId) {
+private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate, zone: ZoneId, period: Int) {
     val c = LocalAppColors.current
     val end = today
+    // VAO-25: the figure takes its threshold colour and its qualifier, announced together by TalkBack.
+    val pctText = availabilityText(st.availabilityPct)
+    val pctA11y = availabilityDescription(st.availabilityPct)
     AppCard {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CardTitle(stringResource(R.string.entity_availability_title))
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(formatPct(st.availabilityPct), style = style(28, 36, color = c.onSurface))
+            CardTitle(stringResource(R.string.entity_availability_title, period))
+            // The qualifier makes the figure longer: it keeps its line and the summary goes below.
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    pctText,
+                    modifier = pctA11y?.let { d -> Modifier.semantics { contentDescription = d } } ?: Modifier,
+                    style = style(28, 36, color = pctColor(st.availabilityPct)),
+                )
                 Text(
                     stringResource(
                         R.string.entity_availability_summary,
@@ -176,7 +185,7 @@ private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate, zone: ZoneId)
                     style = style(14, 20, color = c.onSurfaceVariant),
                 )
             }
-            coverageNote(st.observedPct, PERIOD_DAYS, ChartGeometry.measuredDays(st.daily, PERIOD_DAYS, end))?.let {
+            coverageNote(st.observedPct, period, ChartGeometry.measuredDays(st.daily, period, end))?.let {
                 Text(it, style = style(12, 16, color = c.onSurfaceVariant))
             }
             var sheet by rememberSaveable { mutableStateOf(false) }
@@ -186,11 +195,11 @@ private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate, zone: ZoneId)
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 DayStrip(
-                    PERIOD_DAYS,
-                    ChartGeometry.downDays(st.daily, PERIOD_DAYS, end),
-                    unknown = ChartGeometry.unknownDays(st.daily, PERIOD_DAYS, end),
+                    period,
+                    ChartGeometry.downDays(st.daily, period, end),
+                    unknown = ChartGeometry.unknownDays(st.daily, period, end),
                 )
-                val dates = ChartGeometry.axisDates(end, PERIOD_DAYS)
+                val dates = ChartGeometry.axisDates(end, period)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(formatShortDate(dates.first()), style = style(11, 16, color = c.onSurfaceVariant))
                     Text(formatShortDate(dates.last()), style = style(11, 16, color = c.onSurfaceVariant))
@@ -198,7 +207,7 @@ private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate, zone: ZoneId)
             }
             if (sheet) {
                 DaySheet(
-                    stringResource(R.string.entity_availability_title),
+                    stringResource(R.string.entity_availability_title, period),
                     st.daily,
                     onDismiss = { sheet = false },
                     outages = st.outages.map { it.outage },
@@ -211,7 +220,7 @@ private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate, zone: ZoneId)
 }
 
 @Composable
-private fun OutagesCard(outages: List<OutageItem>, zone: ZoneId, today: LocalDate) {
+private fun OutagesCard(outages: List<OutageItem>, zone: ZoneId, today: LocalDate, period: Int) {
     val c = LocalAppColors.current
     var expanded by rememberSaveable { mutableStateOf(false) }
     val shown = if (expanded) outages else outages.take(OUTAGES_COLLAPSED)
@@ -221,7 +230,7 @@ private fun OutagesCard(outages: List<OutageItem>, zone: ZoneId, today: LocalDat
             if (outages.isEmpty()) {
                 // Always shown (V3.2): an empty card says there is nothing, rather than disappearing.
                 Text(
-                    stringResource(R.string.entity_outages_none, PERIOD_DAYS),
+                    stringResource(R.string.entity_outages_none, period),
                     Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
                     style = style(14, 20, color = c.onSurfaceVariant),
                 )

@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -290,32 +292,47 @@ fun DayStripLegend(modifier: Modifier = Modifier) {
     }
 }
 
-/** Period selector: height 40, radius 20, outline border; the active segment has a check on primaryContainer. */
+/**
+ * Period selector: drawing 40 dp high, radius 20, outline border; the active segment has a check on
+ * primaryContainer. VAO-24: the touch target of each segment is 48 dp
+ * ([minimumInteractiveComponentSize]), the 40 dp pill stays centered and unchanged.
+ */
 @Composable
 fun SegmentedSelector(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = LocalAppColors.current
     val shape = RoundedCornerShape(20.dp)
-    Row(modifier.fillMaxWidth().height(40.dp).clip(shape).border(1.dp, c.outline, shape).selectableGroup()) {
-        options.forEachIndexed { i, label ->
-            val active = i == selected
-            if (i > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(c.outline))
-            Row(
-                Modifier.weight(1f).fillMaxHeight()
-                    .background(if (active) c.primaryContainer else Color.Transparent)
-                    .selectable(selected = active, role = Role.RadioButton, onClick = { onSelect(i) }),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            ) {
-                if (active) Icon(AppIcons.Check, null, Modifier.size(16.dp), tint = c.onPrimaryContainer)
-                Text(label, style = text(14, 20, FontWeight.Medium, if (active) c.onPrimaryContainer else c.onSurface))
+    Box(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().height(40.dp).align(Alignment.Center).clip(shape).border(1.dp, c.outline, shape),
+        ) {
+            options.forEachIndexed { i, _ ->
+                val active = i == selected
+                if (i > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(c.outline))
+                Box(Modifier.weight(1f).fillMaxHeight().background(if (active) c.primaryContainer else Color.Transparent))
+            }
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup()) {
+            options.forEachIndexed { i, label ->
+                val active = i == selected
+                if (i > 0) Box(Modifier.width(1.dp))
+                Row(
+                    Modifier.weight(1f).minimumInteractiveComponentSize()
+                        .selectable(selected = active, role = Role.RadioButton, onClick = { onSelect(i) }),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                ) {
+                    if (active) Icon(AppIcons.Check, null, Modifier.size(16.dp), tint = c.onPrimaryContainer)
+                    Text(label, style = text(14, 20, FontWeight.Medium, if (active) c.onPrimaryContainer else c.onSurface))
+                }
             }
         }
     }
 }
 
 /**
- * Filter chip: height 40, radius 10, 14 medium text. Selected: check icon on primaryContainer, no border;
- * otherwise outline border. [leadingIcon] (e.g. a red warning) shows when unselected or next to the check.
+ * Filter chip: drawing 40 dp high, radius 10, 14 medium text. Selected: check icon on primaryContainer,
+ * no border; otherwise outline border. [leadingIcon] (e.g. a red warning) shows when unselected or next
+ * to the check. VAO-24: the touch target is an explicit 48 dp container ([heightIn]), drawing unchanged.
  */
 @Composable
 fun FilterChip(
@@ -330,16 +347,22 @@ fun FilterChip(
     val shape = RoundedCornerShape(10.dp)
     val fg = if (selected) c.onPrimaryContainer else c.onSurface
     val icon = if (selected) AppIcons.Check else leadingIcon
-    Row(
-        modifier.height(40.dp).clip(shape)
-            .let { if (selected) it.background(c.primaryContainer) else it.border(1.dp, c.outline, shape) }
-            .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
-            .padding(start = if (icon != null) 10.dp else 14.dp, end = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    // VAO-24: an explicit 48 dp container (heightIn) is the touch target, not the rounded minimum
+    // size; the drawing stays 40 dp, centered.
+    Box(
+        modifier.heightIn(min = 48.dp).selectable(selected = selected, role = Role.Checkbox, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = if (selected) fg else leadingTint)
-        Text(label, style = text(14, 20, FontWeight.Medium, fg))
+        Row(
+            Modifier.height(40.dp).clip(shape)
+                .let { if (selected) it.background(c.primaryContainer) else it.border(1.dp, c.outline, shape) }
+                .padding(start = if (icon != null) 10.dp else 14.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = if (selected) fg else leadingTint)
+            Text(label, style = text(14, 20, FontWeight.Medium, fg))
+        }
     }
 }
 
@@ -348,6 +371,8 @@ fun FilterChip(
  * `neutralChip` background, hint on one line (R1, ellipsis at the end). As soon as [query] is not
  * empty, a 48 dp clear button ([clearLabel] for TalkBack) empties the field, closes the keyboard
  * and leaves the field (V3.2-20); scrolling back to the top is the caller's job.
+ * VAO-24: the hint is the permanent TalkBack name of the field (kept even when it holds text) and
+ * the keyboard search key closes the keyboard and leaves the field.
  */
 @Composable
 fun SearchField(query: String, hint: String, clearLabel: String, onChange: (String) -> Unit) {
@@ -365,11 +390,12 @@ fun SearchField(query: String, hint: String, clearLabel: String, onChange: (Stri
         BasicTextField(
             value = query,
             onValueChange = onChange,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).semantics { contentDescription = hint },
             singleLine = true,
             textStyle = text(16, 24, color = c.onSurface),
             cursorBrush = SolidColor(c.primary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); focusManager.clearFocus() }),
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) {

@@ -385,6 +385,14 @@ private fun SpeedCard(
             coverage?.let {
                 Text(it, Modifier.fillMaxWidth(), style = style(12, 16, color = c.onSurfaceVariant), textAlign = TextAlign.End)
             }
+            // VAO-23: mean and maximum of the drawn points, so the curve and the figures below are linked.
+            dailyPointsSummary(values.filterNotNull())?.let {
+                Text(
+                    stringResource(R.string.stats_drawn_points, formatMbps(it.mean), formatMbps(it.max)),
+                    Modifier.fillMaxWidth(),
+                    style = style(12, 16, color = c.onSurfaceVariant),
+                )
+            }
             // V3.2-18 (G3): with too few measured days the curve would be a stub against the right edge,
             // so a message takes its place (the three figures stay).
             val measuredSpeedDays = values.count { it != null }
@@ -408,10 +416,18 @@ private fun SpeedCard(
                     )
                 }
             }
+            // VAO-23: the three figures below are raw samples (summary), not the daily points of the curve.
+            Text(stringResource(R.string.stats_raw_measures), style = style(12, 16, FontWeight.Medium, c.onSurfaceVariant))
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Figure(stringResource(R.string.stats_average), formatMbps(summary?.avg), Modifier.weight(1f))
                 Figure(stringResource(R.string.stats_minimum), formatMbps(summary?.min), Modifier.weight(1f))
-                Figure(stringResource(R.string.stats_maximum), formatMbps(summary?.max), Modifier.weight(1f))
+                // VAO-23: the instantaneous peak carries its own stamp, short format of Format.kt.
+                Figure(
+                    stringResource(R.string.stats_maximum),
+                    formatMbps(summary?.max),
+                    Modifier.weight(1f),
+                    note = peakAtLabel(box.speeds.summary?.maxAt, ZoneId.of("Europe/Paris"), end),
+                )
             }
             val line = box.speeds.summary?.lineDown
             lineRateRange(line?.min, line?.max)?.let {
@@ -427,11 +443,12 @@ private fun SpeedCard(
 }
 
 @Composable
-private fun Figure(label: String, value: String, modifier: Modifier) {
+private fun Figure(label: String, value: String, modifier: Modifier, note: String? = null) {
     val c = LocalAppColors.current
     Column(modifier) {
         Text(label, style = style(12, 16, color = c.onSurfaceVariant))
         Text(value, style = style(18, 24, color = c.onSurface))
+        note?.let { Text(it, style = style(12, 16, color = c.onSurfaceVariant)) }
     }
 }
 
@@ -486,7 +503,7 @@ private fun previewStaleData(): StatsUiState.Data {
             days,
             availability = ComponentStats("freebox", availabilityPct = 99.8),
             speeds = Speeds(
-                SpeedSummary(rateDown = Range(41.0, 2.0, 612.0), lineDown = Range(940.0, 940.0, 1000.0)),
+                SpeedSummary(rateDown = Range(41.0, 2.0, 612.0), lineDown = Range(940.0, 940.0, 1000.0), maxAt = "2026-12-10T12:30:00Z"),
                 dates.mapIndexed { i, d -> SpeedDay(d, rateDown = Range(avg = 30.0 + (i % 7) * 4.0)) },
             ),
         ),

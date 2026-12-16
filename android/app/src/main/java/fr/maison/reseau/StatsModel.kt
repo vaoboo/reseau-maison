@@ -46,6 +46,8 @@ data class SpeedSummary(
     @SerialName("rate_up_mbps") val rateUp: Range? = null,
     @SerialName("line_down_mbps") val lineDown: Range? = null,
     @SerialName("line_up_mbps") val lineUp: Range? = null,
+    /** VAO-23: sampled_at of the downstream peak; null without measure or with an old agent. */
+    @SerialName("max_at") val maxAt: String? = null,
 )
 
 @Serializable

@@ -55,8 +55,15 @@ class StatsViewModel(private val api: StatsSource) : ViewModel() {
     private var refreshJob: Job? = null
     private var kpiJob: Job? = null
 
-    /** Serialized: while a refresh is in flight, callers get that same job. */
-    fun refresh(): Job {
+    /**
+     * Serialized: while a refresh is in flight, callers get that same job. [period] is the shared period of
+     * MainNav (VAO-26): a new one cancels the flight and is used by the next series; null keeps the current one.
+     */
+    fun refresh(period: Int? = null): Job {
+        if (period != null && period in Thresholds.PERIODS && period != _selectedPeriod.value) {
+            _selectedPeriod.value = period
+            refreshJob?.cancel()
+        }
         refreshJob?.takeIf { it.isActive }?.let { return it }
         return viewModelScope.launch { doRefresh() }.also { refreshJob = it }
     }

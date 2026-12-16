@@ -72,8 +72,8 @@ sealed interface ApiResult<out T> {
 interface StatsSource {
     suspend fun statsComponents(days: Int): ApiResult<ComponentsStats>
     suspend fun statsBox(days: Int): ApiResult<BoxStats>
-    suspend fun statsEntities(days: Int, limit: Int = 500, offset: Int = 0): ApiResult<EntitiesStats>
-    suspend fun statsEntity(entityId: String, days: Int): ApiResult<EntityDetailStats>
+    suspend fun statsEntities(days: Int = DEFAULT_PERIOD, limit: Int = 500, offset: Int = 0): ApiResult<EntitiesStats>
+    suspend fun statsEntity(entityId: String, days: Int = DEFAULT_PERIOD): ApiResult<EntityDetailStats>
 
     /**
      * VAO-73: entity ids currently listed by Home Assistant (/entities), the source of truth of the

@@ -62,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.maison.reseau.AgentApi
 import fr.maison.reseau.ApiResult
+import fr.maison.reseau.DEFAULT_PERIOD
 import fr.maison.reseau.EntityDetailViewModel
 import fr.maison.reseau.EntityFilter
 import fr.maison.reseau.EntityListState
@@ -72,9 +73,11 @@ import fr.maison.reseau.OPENING_FILTER
 import fr.maison.reseau.PickSummary
 import fr.maison.reseau.R
 import fr.maison.reseau.SettingsStore
+import fr.maison.reseau.StatsUiState
 import fr.maison.reseau.StatsViewModel
 import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.ThemePrefs
+import fr.maison.reseau.clampPeriod
 import fr.maison.reseau.displayName
 import fr.maison.reseau.isUnavailable
 import fr.maison.reseau.onlineNetworkCounts
@@ -129,6 +132,9 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
     // V3.2-20 (G8): the Statistics scroll position lives here so that it survives a Detail round trip;
     // it starts at the top again when Statistics is opened from another screen (new key).
     var statsOpening by rememberSaveable { mutableIntStateOf(0) }
+    // VAO-26: one period for Statistics, Entities and Detail, chosen in Statistics; survives rotation
+    // and the Detail round trip, 60 days at launch.
+    var period by rememberSaveable { mutableIntStateOf(DEFAULT_PERIOD) }
     val statsScroll = rememberSaveable(statsOpening, saver = ScrollState.Saver) { ScrollState(0) }
     val configured = url.isNotBlank() && token.isNotBlank()
     // V3.3: the width class of the window decides the layout; Compact (the phone) keeps the V3.2 rendering.
@@ -250,12 +256,20 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     factory = StatsViewModel.Factory(AgentApi(url, token)),
                                 )
                                 val statsState by statsVm.uiState.collectAsStateWithLifecycle()
-                                val period by statsVm.selectedPeriod.collectAsStateWithLifecycle()
-                                LaunchedEffect(statsVm) { statsVm.refresh() }  // tab opening; period change refreshes itself
+                                // VAO-26: the shared period drives the refresh (tab opening and period changes).
+                                LaunchedEffect(statsVm, period) { statsVm.refresh(period) }
+                                // The agent caps `days` at what it keeps (keep_days) and says so in its answer:
+                                // the selector follows the period really served instead of promising more.
+                                LaunchedEffect(statsState) {
+                                    val data = statsState as? StatsUiState.Data ?: return@LaunchedEffect
+                                    if (data.period != period) return@LaunchedEffect
+                                    val clamped = clampPeriod(period, data.components.days)
+                                    if (clamped != period) period = clamped
+                                }
                                 StatsScreen(
                                     statsState,
                                     period,
-                                    onSelectPeriod = { statsVm.selectPeriod(it) },
+                                    onSelectPeriod = { period = it },
                                     onRefresh = { statsVm.refresh() },
                                     onOpenSettings = ::openSettings,
                                     onOpenEntity = { openDetail(it, Screen.Stats) },
@@ -290,15 +304,15 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     if (e != null) {
                                         val detailVm: EntityDetailViewModel = viewModel(
                                             key = "detail:$url:$token:${e.entityId}:$detailOpening",
-                                            factory = EntityDetailViewModel.Factory(AgentApi(url, token), e),
+                                            factory = EntityDetailViewModel.Factory(AgentApi(url, token), e, period),
                                         )
                                         EntityDetailScreen(
                                             detailVm, down = isUnavailable(row), onOpenSettings = ::openSettings, onBack = detailBack,
-                                            showBack = !inPane,
+                                            showBack = !inPane, period = period,
                                         )
                                     } else {
                                         // Opened from Statistics before the list was ever loaded: load it (same opening), then show.
-                                        if (!inPane) LaunchedEffect(vm, entitiesOpening) { vm.loadForOpening(entitiesOpening) }
+                                        if (!inPane) LaunchedEffect(vm, entitiesOpening, period) { vm.loadForOpening(entitiesOpening, days = period) }
                                         DetailPlaceholder(entitiesState, onRetry = { vm.retry() }, onBack = if (inPane) null else detailBack)
                                     }
                                 }
@@ -306,6 +320,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     EntitiesScreen(
                                         vm,
                                         entitiesOpening,
+                                        period,
                                         listState,
                                         onOpenSettings = ::openSettings,
                                         onOpenEntity = { openDetail(it.entityId, Screen.Entities) },

@@ -38,6 +38,13 @@ object AppIcons {
         outline("Lock", "M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z", "M8 11V8a4 4 0 0 1 8 0v3")
     }
     val Moon: ImageVector by lazy { outline("Moon", "M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z") }
+    // VAO-21: eye of the token field (show/hide), same stroke style as the other icons.
+    val Eye: ImageVector by lazy {
+        outline("Eye", "M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0")
+    }
+    val EyeOff: ImageVector by lazy {
+        outline("EyeOff", "M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0", "M4 4l16 16")
+    }
     val Refresh: ImageVector by lazy { outline("Refresh", "M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5") }
     val MoreVert: ImageVector by lazy {
         build("MoreVert") {
