@@ -170,12 +170,12 @@ class DecoCollector:
                 await self._login()
             try:
                 answer = await self._request(
-                    "admin/client", "client_list", {"operation": "read"}
+                    "admin/client", "client_list", {"operation": "read", "params": {"device_mac": "default"}}
                 )
             except DecoUnreadableError:
                 await self._login()
                 answer = await self._request(
-                    "admin/client", "client_list", {"operation": "read"}
+                    "admin/client", "client_list", {"operation": "read", "params": {"device_mac": "default"}}
                 )
             result = answer.get("result")
             if not isinstance(result, dict):

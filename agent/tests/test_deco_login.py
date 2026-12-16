@@ -33,7 +33,7 @@ async def test_request_sends_a_signed_encrypted_payload_and_reads_the_reply():
     async with _client(fake) as http:
         deco = DecoCollector("http://deco", "secret", http)
         await deco._login()
-        assert await deco._request("admin/client", "client_list", {"operation": "read"}) == {
+        assert await deco._request("admin/client", "client_list", {"operation": "read", "params": {"device_mac": "default"}}) == {
             "error_code": 0,
             "result": {"client_list": [{"mac": "AA-BB-CC-DD-EE-01", "name": "Salon"}]},
         }

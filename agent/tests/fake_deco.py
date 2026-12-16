@@ -66,7 +66,7 @@ class FakeDeco:
             fields = dict(p.split("=", 1) for p in body.split("&"))
             sign, data = fields["sign"], fields["data"]
             assert self._decrypt_rsa(sign).decode() == f"k={self.aes_key.decode()}&i={self.aes_iv.decode()}&s={self.seq + len(data)}"
-            assert json.loads(self._decrypt_aes(data)) == {"operation": "read"}
+            assert json.loads(self._decrypt_aes(data)) == {"operation": "read", "params": {"device_mac": "default"}}
             if self.expire_once:
                 self.expire_once = False
                 return httpx.Response(200, text=self._encrypt_aes(json.dumps({"error_code": -5002})))
