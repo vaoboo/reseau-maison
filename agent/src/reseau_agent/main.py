@@ -342,7 +342,9 @@ async def serve(cfg: Config) -> None:
         app = create_app(cfg.api_token, store.latest, ha.fetch_states, stats, cfg.keep_days,
                          get_devices=devices.lookup,
                          get_network=lambda: list_devices_for_api(store, stats, datetime.now(timezone.utc), cfg.keep_days),
-                         get_agent_status=store.get_agent_status)
+                         get_agent_status=store.get_agent_status,
+                         followed_get=store.followed,
+                         followed_set=store.set_followed)
         server = uvicorn.Server(
             uvicorn.Config(app, host=cfg.bind_host, port=cfg.port, log_level="info")
         )
