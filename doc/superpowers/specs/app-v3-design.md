@@ -165,6 +165,8 @@ Règles de calcul côté application :
 
 **Légende des seuils (VAO-25).** Une ligne de 12 en `onSurfaceVariant` au-dessus de la liste, quand elle a des lignes : « ≥ 99 % fiable · ≥ 95 % à surveiller · sinon faible ». À la police 1,3 elle peut passer sur deux lignes (R1/R2), sans texte coupé.
 
+**Noms échappés en HTML (VAO-32).** Home Assistant renvoie certains noms d'entités et d'appareils échappés en HTML (« 50&quot; QLED »). L'application les décode pour l'affichage et la recherche (`decodeHtmlEntities` dans `EntityModel.kt`) : entités nommées courantes (« &quot; », « &amp; », « &lt; », « &gt; », « &nbsp; ») et formes numériques (« &#39; », « &#x22; »). Le décodage a lieu une seule fois (« &amp;quot; » s'affiche « &quot; ») en un seul passage. L'identifiant `entity_id` garde sa valeur brute, comme côté agent. La recherche porte sur le nom décodé : chercher « 50" » trouve « 50&quot; ». Le nom de l'appareil est décodé aussi dans les en-têtes de groupe et avant le calcul du nom court.
+
 | Exemple | Ligne d'état | Disponibilité | Pastille d'icône |
 | --- | --- | --- | --- |
 | Salon (lumière) | Allumée · 80 % | 100 % | bleue |
@@ -182,7 +184,7 @@ Le retour du Détail garde la position de la liste (ainsi que la recherche et la
 
 ### Détail d'une entité
 
-Ouvert sans barre du bas. Barre du haut : flèche Retour et le nom de l'entité (« Prise du bureau »).
+Ouvert sans barre du bas. Barre du haut : flèche Retour et le nom de l'entité (« Prise du bureau »), décodé des entités HTML comme dans la liste (VAO-32).
 
 1. **Bannière d'état** (rayon 28) : icône de 44, titre (« Indisponible », ou l'état de l'entité quand elle répond ; « Inconnu » pour l'état `unknown`, bannière verte), « depuis 11:04 · il y a 3 h », et une puce avec l'identifiant (« switch.prise\_bureau »). Rouge quand l'entité est indisponible, verte sinon.
 2. **Carte « Disponibilité sur N jours »** (N = période choisie, VAO-26) : pourcentage en grand (94,2 %), ligne « 9 coupures · 3 j 12 h au total », bande de N barres (une par jour, `okBar` ou `error`), dates de début et de fin en dessous (« 11 oct. », « 10 déc. »). VAO-25 : le pourcentage prend sa couleur de seuil (`pctColor`) et son qualificatif (« 94,2 % · faible »), annoncés par TalkBack « disponibilité 94,2 pour cent, faible » ; le résumé des coupures passe sous le pourcentage, qui ne tient plus à côté de lui avec son qualificatif.
