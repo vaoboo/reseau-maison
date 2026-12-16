@@ -40,4 +40,4 @@
 
 ### VAO-71-4 : PR, revue Pierre et merge
 **Durée estimée :** 15 min
-- [ ] PR vers `feat/v3.7` ; revue Pierre ; si approuvée, merge par Pierre (règle du 16/12/2026), tracé en commentaire `[Pierre]` dans VAO-71.
+- [x] PR vers `feat/v3.7` ; revue Pierre ; si approuvée, merge par Pierre (règle du 16/12/2026), tracé en commentaire `[Pierre]` dans VAO-71.
