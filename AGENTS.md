@@ -100,6 +100,6 @@ These rules are enforced by `.claude/hooks/tdd_guard.py`. Bypassing is blocked a
 | `schema.py` | `SCHEMA_VERSION`, migration `v4→v5`, `agent_status` table. |
 | `store.py` | `record_agent_status()` method, schema interactions. |
 | `HomeScreen.kt` | UI cell — "Scan" label, agent chip display (reverted to stable state during VAO-55 fix). |
-| `Components.kt` | TopBar label (`VaoHome_IA` after rename). |
+| `Components.kt` | TopBar label (`CAIA` after rename). |
 | `tdd_guard.py` | Enforces test-first, RED phase, test immutability. |
-| `Linear tickets` | VAO-54 (rename to "Scan"), VAO-55 (agent state), VAO-56 (rename app to VaoHome_IA). |
+| `Linear tickets` | VAO-54 (rename to "Scan"), VAO-55 (agent state), VAO-56 (rename app to VaoHome_IA), VAO-72 (rename app to CAIA). |

@@ -28,10 +28,10 @@
 
 **Fichiers :** `android/README.md`, `AGENTS.md`, `.claude/skills/tests-appareils/SKILL.md`, `doc/superpowers/specs/app-v3-design.md` (note de version), ce plan (cases cochées).
 
-- [ ] Étape 1 : `rg "VaoHome_IA"` sur le dépôt et remplacer partout où c'est une référence vivante (README Android, AGENTS.md, skill de test, spec). Laisser l'historique (plans/specs des versions passées, tickets Linear) intact.
-- [ ] Étape 2 : ajouter une ligne dans la spec (section de la dernière version) : « CAIA remplace VaoHome_IA comme nom affiché (VAO-72) ; identifiant de package inchangé ».
-- [ ] Étape 3 : `.\gradlew.bat testDebugUnitTest assembleDebug` → SUCCÈS.
-- [ ] Étape 4 : commit `VAO-72 : documente le renommage CAIA`.
+- [x] Étape 1 : `rg "VaoHome_IA"` sur le dépôt et remplacer partout où c'est une référence vivante (README Android, AGENTS.md, skill de test, spec). Laisser l'historique (plans/specs des versions passées, tickets Linear) intact.
+- [x] Étape 2 : ajouter une ligne dans la spec (section de la dernière version) : « CAIA remplace VaoHome_IA comme nom affiché (VAO-72) ; identifiant de package inchangé ».
+- [x] Étape 3 : `.\gradlew.bat testDebugUnitTest assembleDebug` → SUCCÈS.
+- [x] Étape 4 : commit `VAO-72 : documente le renommage CAIA`.
 
 ## 4. Risques
 
