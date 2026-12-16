@@ -163,6 +163,8 @@ Règles de calcul côté application :
 5. **Ligne d'entité** : pastille d'icône ronde de 40 à gauche ; au centre le nom (16, une ligne) et une ligne d'état (14, 2 lignes au plus avec points de suspension à la fin, V3.4 VAO-8 ; ligne d'au moins 64 dp qui grandit si besoin) ; à droite le pourcentage de disponibilité (14, poids 500, coloré selon les seuils comme dans Statistiques, `pctColor` de `ui/Thresholds.kt`, V3.2) au-dessus de « 60 jours » (12).
 6. Barre du bas, onglet Entités actif.
 
+**Noms échappés en HTML (VAO-32).** Home Assistant renvoie certains noms d'entités et d'appareils échappés en HTML (« 50&quot; QLED »). L'application les décode pour l'affichage et la recherche (`decodeHtmlEntities` dans `EntityModel.kt`) : entités nommées courantes (« &quot; », « &amp; », « &lt; », « &gt; », « &nbsp; ») et formes numériques (« &#39; », « &#x22; »). Le décodage a lieu une seule fois (« &amp;quot; » s'affiche « &quot; ») en un seul passage. L'identifiant `entity_id` garde sa valeur brute, comme côté agent. La recherche porte sur le nom décodé : chercher « 50" » trouve « 50&quot; ». Le nom de l'appareil est décodé aussi dans les en-têtes de groupe et avant le calcul du nom court.
+
 | Exemple | Ligne d'état | Disponibilité | Pastille d'icône |
 | --- | --- | --- | --- |
 | Salon (lumière) | Allumée · 80 % | 100 % | bleue |
@@ -180,7 +182,7 @@ Le retour du Détail garde la position de la liste (ainsi que la recherche et la
 
 ### Détail d'une entité
 
-Ouvert sans barre du bas. Barre du haut : flèche Retour et le nom de l'entité (« Prise du bureau »).
+Ouvert sans barre du bas. Barre du haut : flèche Retour et le nom de l'entité (« Prise du bureau »), décodé des entités HTML comme dans la liste (VAO-32).
 
 1. **Bannière d'état** (rayon 28) : icône de 44, titre (« Indisponible », ou l'état de l'entité quand elle répond ; « Inconnu » pour l'état `unknown`, bannière verte), « depuis 11:04 · il y a 3 h », et une puce avec l'identifiant (« switch.prise\_bureau »). Rouge quand l'entité est indisponible, verte sinon.
 2. **Carte « Disponibilité sur 60 jours »** : pourcentage en grand (94,2 %), ligne « 9 coupures · 3 j 12 h au total », bande de 60 barres (une par jour, `okBar` ou `error`), dates de début et de fin en dessous (« 11 oct. », « 10 déc. »).

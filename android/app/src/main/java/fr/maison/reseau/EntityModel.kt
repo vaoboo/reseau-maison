@@ -119,13 +119,15 @@ internal fun fold(s: String): String =
 
 /** entityId -> folded "name\nid", computed once per data set so typing does not re-fold every row. */
 fun searchIndex(rows: List<EntityRow>): Map<String, String> =
-    rows.associate { it.entity.entityId to fold((it.entity.friendlyName ?: "") + "\n" + it.entity.entityId) }
+    rows.associate {
+        it.entity.entityId to fold(decodeHtmlEntities(it.entity.friendlyName ?: "") + "\n" + it.entity.entityId)
+    }
 
 fun filterEntities(entities: List<Entity>, query: String): List<Entity> {
     val q = fold(query.trim())
     if (q.isEmpty()) return entities
     return entities.filter {
-        fold(it.entityId).contains(q) || it.friendlyName?.let(::fold)?.contains(q) == true
+        fold(it.entityId).contains(q) || it.friendlyName?.let { name -> fold(decodeHtmlEntities(name)).contains(q) } == true
     }
 }
 
@@ -494,8 +496,11 @@ fun groupRows(rows: List<EntityRow>, devicesKnown: Boolean, noDeviceLabel: Strin
         return EntityGroup(key, label, sortedRows(list.map { GroupedRow(it, titles.getValue(it.entity.entityId), hints[it.entity.entityId]) }))
     }
     val devices = byDevice.keys.filterNotNull()
-        .sortedWith(compareBy<Pair<String, String>> { fold(it.second) }.thenBy { it.first })
-        .map { (id, name) -> group("device:$id", name, byDevice.getValue(id to name), name) }
+        .sortedWith(compareBy<Pair<String, String>> { fold(decodeHtmlEntities(it.second)) }.thenBy { it.first })
+        .map { (id, rawName) ->
+            val name = decodeHtmlEntities(rawName)
+            group("device:$id", name, byDevice.getValue(id to rawName), name)
+        }
     val none = byDevice[null]?.let { listOf(group(NO_DEVICE_KEY, noDeviceLabel, it, null)) }.orEmpty()
     return devices + none
 }
