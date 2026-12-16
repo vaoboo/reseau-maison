@@ -332,7 +332,7 @@ fun SegmentedSelector(options: List<String>, selected: Int, onSelect: (Int) -> U
 /**
  * Filter chip: drawing 40 dp high, radius 10, 14 medium text. Selected: check icon on primaryContainer,
  * no border; otherwise outline border. [leadingIcon] (e.g. a red warning) shows when unselected or next
- * to the check. VAO-24: the touch target is 48 dp ([minimumInteractiveComponentSize]), drawing unchanged.
+ * to the check. VAO-24: the touch target is an explicit 48 dp container ([heightIn]), drawing unchanged.
  */
 @Composable
 fun FilterChip(
@@ -347,16 +347,22 @@ fun FilterChip(
     val shape = RoundedCornerShape(10.dp)
     val fg = if (selected) c.onPrimaryContainer else c.onSurface
     val icon = if (selected) AppIcons.Check else leadingIcon
-    Row(
-        modifier.minimumInteractiveComponentSize().height(40.dp).clip(shape)
-            .let { if (selected) it.background(c.primaryContainer) else it.border(1.dp, c.outline, shape) }
-            .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
-            .padding(start = if (icon != null) 10.dp else 14.dp, end = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    // VAO-24: an explicit 48 dp container (heightIn) is the touch target, not the rounded minimum
+    // size; the drawing stays 40 dp, centered.
+    Box(
+        modifier.heightIn(min = 48.dp).selectable(selected = selected, role = Role.Checkbox, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = if (selected) fg else leadingTint)
-        Text(label, style = text(14, 20, FontWeight.Medium, fg))
+        Row(
+            Modifier.height(40.dp).clip(shape)
+                .let { if (selected) it.background(c.primaryContainer) else it.border(1.dp, c.outline, shape) }
+                .padding(start = if (icon != null) 10.dp else 14.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = if (selected) fg else leadingTint)
+            Text(label, style = text(14, 20, FontWeight.Medium, fg))
+        }
     }
 }
 

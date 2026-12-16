@@ -8,7 +8,7 @@
 | --- | --- |
 | Nom du champ | `contentDescription = hint` (« Rechercher parmi N entités ») posé sur le `BasicTextField` : permanent, même avec du texte saisi. Le rôle « champ de saisie » est annoncé par TalkBack. |
 | Touche Rechercher | `keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); focusManager.clearFocus() })` |
-| Cibles tactiles | `Modifier.minimumInteractiveComponentSize()` (Material 3) sur `FilterChip` et `SegmentedSelector` : zone tactile 48 dp, dessin 40 dp inchangé si possible |
+| Cibles tactiles | `Modifier.minimumInteractiveComponentSize()` (Material 3) sur `SegmentedSelector` ; correctif du 16/12/2026 : conteneur explicite `heightIn(min = 48.dp)` pour `FilterChip` (à 213 dpi le minimum arrondi donnait 63 px = 47,3 dp) : zone tactile 48 dp, dessin 40 dp inchangé |
 | Rôle des puces | `SegmentedSelector` est déjà exclusif (`selectableGroup`, RadioButton) ; les puces de filtre sont multi-sélection (V3.4) : rôle Checkbox conservé et assumé |
 | Tests | Aucune logique pure ici : la vérification est le build + `uiautomator dump` sur appareil (pas de test unitaire Compose dans le projet) |
 | Données | Aucun changement agent/API/modèle |
@@ -44,3 +44,7 @@
 
 - `minimumInteractiveComponentSize` peut agrandir la rangée de puces et décaler la mise en page : vérifier les captures après déploiement (aucune régression visuelle exigée).
 - Le champ garde son texte d'aide visuel qui disparaît à la saisie : seule l'annonce TalkBack devient permanente.
+
+## 6. Correctif après test appareil (16/12/2026)
+
+Sur la tablette (213 dpi), `uiautomator dump` mesurait la puce à 63 px = 47,3 dp : `minimumInteractiveComponentSize` arrondit sous 48 dp réels. `FilterChip` utilise maintenant un conteneur explicite `Modifier.heightIn(min = 48.dp)` (sélection sur ce conteneur, dessin de 40 dp centré), soit 64 px = 48,1 dp à 213 dpi. Le sélecteur était déjà bon (64 px).
