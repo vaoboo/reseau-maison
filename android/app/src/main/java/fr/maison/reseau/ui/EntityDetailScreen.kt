@@ -15,12 +15,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,12 +49,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.maison.reseau.Entity
+import fr.maison.reseau.FollowedUi
+import fr.maison.reseau.FollowedViewModel
 import fr.maison.reseau.EntityDetailViewModel
 import fr.maison.reseau.OutageItem
 import fr.maison.reseau.R
 import fr.maison.reseau.ThemeMode
 import fr.maison.reseau.StatsPart
 import fr.maison.reseau.groupAttributes
+import fr.maison.reseau.isFollowed
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -71,6 +77,7 @@ private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, 
 @Composable
 fun EntityDetailScreen(
     viewModel: EntityDetailViewModel,
+    followed: FollowedViewModel,
     down: Boolean,
     onOpenSettings: () -> Unit,
     onBack: () -> Unit,
@@ -116,12 +123,28 @@ fun EntityDetailScreen(
                 contentSpacing = 12.dp,
             ) {
                 val tint = if (down) c.onErrorContainer else c.onOkContainer
-                Box(
-                    Modifier.height(28.dp).clip(RoundedCornerShape(8.dp))
-                        .border(1.dp, if (down) c.error else c.okBorder, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text(entity.entityId, style = style(13, 16, FontWeight.Medium, tint)) }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        Modifier.height(28.dp).clip(RoundedCornerShape(8.dp))
+                            .border(1.dp, if (down) c.error else c.okBorder, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(entity.entityId, style = style(13, 16, FontWeight.Medium, tint)) }
+                    Spacer(Modifier.weight(1f))
+                    // VAO-76 : bloc icône + libellé de suivi, à côté de l'état (maquette v3).
+                    val followState by followed.state.collectAsStateWithLifecycle()
+                    FollowAction(
+                        followState,
+                        entity.entityId,
+                        tint = tint,
+                        onToggle = { followed.toggle(entity.entityId) },
+                        onRetry = { followed.retry() },
+                    )
+                }
             }
             when (val st = ui.stats) {
                 StatsPart.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() }
@@ -144,9 +167,57 @@ fun EntityDetailScreen(
     }
 }
 
+/**
+ * VAO-76 : bloc « icône + libellé » de suivi (maquette v3 : 56 × 66 dp minimum, libellé 11 sp).
+ * Un seul nœud fusionné pour TalkBack (l'icône est décorative, le libellé est la description).
+ */
 @Composable
-private fun StatsErrorCard(message: String, action: String, onAction: () -> Unit) {
+private fun FollowAction(
+    ui: FollowedUi,
+    entityId: String,
+    tint: Color,
+    onToggle: () -> Unit,
+    onRetry: () -> Unit,
+) {
     val c = LocalAppColors.current
+    val followed = isFollowed(ui, entityId)
+    val label = when {
+        ui.failed -> stringResource(R.string.follow_failed)
+        followed -> stringResource(R.string.follow_on)
+        else -> stringResource(R.string.follow_off)
+    }
+    val action = when {
+        ui.failed -> stringResource(R.string.follow_a11y_failed)
+        followed -> stringResource(R.string.follow_a11y_on)
+        else -> stringResource(R.string.follow_a11y_off)
+    }
+    val color = if (ui.failed) c.error else tint
+    Column(
+        Modifier.heightIn(min = 48.dp).widthIn(min = 56.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = !ui.saving, onClickLabel = action) {
+                if (ui.failed) onRetry() else onToggle()
+            }
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Icon(
+            if (followed) AppIcons.Eye else AppIcons.EyeOff,
+            contentDescription = null,
+            modifier = Modifier.size(22.dp),
+            tint = color,
+        )
+        Text(
+            label,
+            style = style(11, 14, FontWeight.Medium, color),
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun StatsErrorCard(message: String, action: String, onAction: () -> Unit) {    val c = LocalAppColors.current
     AppCard {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(message, style = style(14, 20, color = c.onSurface))

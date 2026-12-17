@@ -223,10 +223,35 @@ async def run_cycle(deps: Deps, now: datetime, loop_time: float | None = None) -
 
     try:
         entities = parse_states(states, deps.entity_exclude) if states is not None else None
+        # VAO-76 : « aucune sélection n'existe » (aucune clé) garde le comportement historique ; dès qu'une
+        # sélection existe, même vide, l'agent ne suit que son union (PUT [] arrête donc la collecte).
+        has_selection = bool(deps.store.followed_devices())
+        union = deps.store.followed_union()
+        if states:
+            # VAO-76 : une entité disparue de Home Assistant quitte toutes les sélections. Liste HA brute :
+            # une entité exclue par configuration existe toujours côté HA et ne doit pas être purgée.
+            # Garde `if states` : une réponse HA vide ne doit jamais vider toutes les sélections.
+            deps.store.prune_followed({
+                s["entity_id"] for s in states
+                if isinstance(s, dict) and isinstance(s.get("entity_id"), str)
+            })
+            has_selection = bool(deps.store.followed_devices())
+            union = deps.store.followed_union()
+        if entities is not None and has_selection:
+            entities = [e for e in entities if e.entity_id in union]
         deps.store.record_cycle(
             now, [ha_result, freebox_result, tapo_result, CheckResult("agent", True, None, {}, now)],
             speed_from_result(freebox_result), entities,
         )
+        # VAO-76 : même règle pour les composants d'appareils (HA par appareil, Meross par entité principale).
+        if has_selection:
+            followed_device_ids = {
+                device_rows[e][0] for e in union if e in device_rows and device_rows[e][0]
+            }
+            meross = [c for c in meross if c.component.removeprefix("meross:") in union]
+            ha_components = [
+                c for c in ha_components if c.component.removeprefix("ha:") in followed_device_ids
+            ]
         deps.store.record_components(now, meross, known_prefix="meross:" if devices_known else None)
         deps.store.record_components(now, ha_components, known_prefix="ha:" if devices_known else None)
     except Exception:
@@ -342,7 +367,9 @@ async def serve(cfg: Config) -> None:
         app = create_app(cfg.api_token, store.latest, ha.fetch_states, stats, cfg.keep_days,
                          get_devices=devices.lookup,
                          get_network=lambda: list_devices_for_api(store, stats, datetime.now(timezone.utc), cfg.keep_days),
-                         get_agent_status=store.get_agent_status)
+                         get_agent_status=store.get_agent_status,
+                         followed_get=store.followed,
+                         followed_set=store.set_followed)
         server = uvicorn.Server(
             uvicorn.Config(app, host=cfg.bind_host, port=cfg.port, log_level="info")
         )

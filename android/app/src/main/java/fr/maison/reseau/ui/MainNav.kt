@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.text.TextAutoSize
@@ -63,10 +64,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.maison.reseau.AgentApi
 import fr.maison.reseau.ApiResult
 import fr.maison.reseau.DEFAULT_PERIOD
+import fr.maison.reseau.DeviceIdPrefs
 import fr.maison.reseau.EntityDetailViewModel
 import fr.maison.reseau.EntityFilter
 import fr.maison.reseau.EntityListState
 import fr.maison.reseau.EntityListViewModel
+import fr.maison.reseau.FollowedViewModel
 import fr.maison.reseau.MainViewModel
 import fr.maison.reseau.OfferPrefs
 import fr.maison.reseau.OPENING_FILTER
@@ -84,7 +87,7 @@ import fr.maison.reseau.onlineNetworkCounts
 import fr.maison.reseau.pickEntitySummary
 import java.time.Clock
 
-enum class Screen { Home, Stats, Entities, Detail, Settings, Devices, Network }
+enum class Screen { Home, Stats, Entities, Detail, Settings, Devices, Network, Followed }
 
 // V3.4, rule R4 (large fonts): navigation labels stay on one line and shrink by themselves from 12 sp to 10 sp.
 const val NAV_LABEL_MAX_SP = 12
@@ -99,7 +102,7 @@ fun back(screen: Screen, settingsFrom: Screen, detailFrom: Screen = Screen.Entit
     Screen.Home -> null
     Screen.Detail -> detailFrom
     Screen.Settings -> settingsFrom
-    Screen.Stats, Screen.Entities, Screen.Devices, Screen.Network -> Screen.Home
+    Screen.Stats, Screen.Entities, Screen.Devices, Screen.Network, Screen.Followed -> Screen.Home
 }
 
 /**
@@ -139,6 +142,14 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
     val configured = url.isNotBlank() && token.isNotBlank()
     // V3.3: the width class of the window decides the layout; Compact (the phone) keeps the V3.2 rendering.
     val layout = layoutFor(LocalConfiguration.current.screenWidthDp)
+    // VAO-76 : identifiant stable de CET appareil (UUID local) et sélection de suivi stockée par l'agent.
+    val context = LocalContext.current
+    val deviceId = remember(context) { DeviceIdPrefs.from(context).id() }
+    val followedVm: FollowedViewModel = viewModel(
+        key = "followed:$url:$token:$deviceId",
+        factory = FollowedViewModel.Factory(AgentApi(url, token), deviceId),
+    )
+    LaunchedEffect(followedVm) { followedVm.load() }
 
     // V3.4 (VAO-6): every opening of Entities (tab, rail, Home row, "Voir tout") starts on OPENING_FILTER,
     // except "Voir tout" of À surveiller which asks for "Avec coupures" (V3.5, VAO-19).
@@ -209,6 +220,25 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     onOpenSettings = ::openSettings,
                                 )
                             }
+                            Screen.Followed -> {
+                                // VAO-76 : entités suivies par CET appareil (sélection stockée par l'agent).
+                                val vm: EntityListViewModel = viewModel(
+                                    key = "entities:$url:$token",
+                                    factory = EntityListViewModel.Factory(AgentApi(url, token)),
+                                )
+                                val followedState by followedVm.state.collectAsStateWithLifecycle()
+                                val entitiesState by vm.state.collectAsStateWithLifecycle()
+                                LaunchedEffect(vm, entitiesOpening) { vm.loadForOpening(entitiesOpening, days = period) }
+                                val data = entitiesState as? EntityListState.Data
+                                SuivisScreen(
+                                    rows = data?.rows.orEmpty(),
+                                    devicesKnown = data?.devicesKnown ?: false,
+                                    ids = followedState.ids ?: emptySet(),
+                                    onOpenEntity = { openDetail(it, Screen.Followed) },
+                                    onBrowseEntities = { go(Screen.Entities) },
+                                    onBack = { back(Screen.Followed, settingsFrom)?.let { screen = it }; Unit },
+                                )
+                            }
                             Screen.Network -> NetworkScreen(
                                 AgentApi(url, token),
                                 onBack = { back(Screen.Network, settingsFrom)?.let { screen = it }; Unit },
@@ -230,6 +260,11 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     factory = EntityListViewModel.Factory(AgentApi(url, token)),
                                 )
                                 val entitiesState by entitiesVm.state.collectAsStateWithLifecycle()
+                                val followedState by followedVm.state.collectAsStateWithLifecycle()
+                                // VAO-76 : compteurs de la ligne « Suivis » (sélection de cet appareil).
+                                val suivis = (entitiesState as? EntityListState.Data)?.rows?.let {
+                                    suivisCounts(it, followedState.ids ?: emptySet())
+                                }
                                 val names = remember(entitiesState) {
                                     (entitiesState as? EntityListState.Data)?.rows
                                         ?.associate { it.entity.entityId to displayName(it.entity) }.orEmpty()
@@ -245,9 +280,10 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                 HomeScreen(
                                     vm, statsVm, onOpenSettings = ::openSettings, onOpenEntities = { go(Screen.Entities) }, entityNames = names,
                                     onOpenStats = { go(Screen.Stats) },
-                                    onOpenDevices = { go(Screen.Devices) },
+                                    onOpenDevices = { go(Screen.Followed) },
                                     onOpenNetwork = { go(Screen.Network) },
                                     networkSummary = networkCount?.let { stringResource(R.string.home_network_count, it) },
+                                    suivis = suivis,
                                 )
                             }
                             Screen.Stats -> {
@@ -266,6 +302,20 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     val clamped = clampPeriod(period, data.components.days)
                                     if (clamped != period) period = clamped
                                 }
+                                // VAO-76 : groupe Appareils des statistiques limité à la sélection de cet appareil.
+                                val entitiesVm: EntityListViewModel = viewModel(
+                                    key = "entities:$url:$token",
+                                    factory = EntityListViewModel.Factory(AgentApi(url, token)),
+                                )
+                                val entitiesState by entitiesVm.state.collectAsStateWithLifecycle()
+                                val followedState by followedVm.state.collectAsStateWithLifecycle()
+                                LaunchedEffect(entitiesVm, entitiesOpening) { entitiesVm.loadForOpening(entitiesOpening, days = period) }
+                                val followedDeviceIds = remember(entitiesState, followedState.ids) {
+                                    followedComponentIds(
+                                        (entitiesState as? EntityListState.Data)?.rows.orEmpty(),
+                                        followedState.ids ?: emptySet(),
+                                    )
+                                }
                                 StatsScreen(
                                     statsState,
                                     period,
@@ -276,6 +326,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     onSeeWatchAll = { go(Screen.Entities, EntityFilter.WithOutage) },
                                     offer = offer,
                                     scrollState = statsScroll,
+                                    followedDeviceIds = followedDeviceIds,
                                 )
                             }
                             Screen.Entities, Screen.Detail -> {
@@ -307,7 +358,8 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                             factory = EntityDetailViewModel.Factory(AgentApi(url, token), e, period),
                                         )
                                         EntityDetailScreen(
-                                            detailVm, down = isUnavailable(row), onOpenSettings = ::openSettings, onBack = detailBack,
+                                            detailVm, followedVm, down = isUnavailable(row),
+                                            onOpenSettings = ::openSettings, onBack = detailBack,
                                             showBack = !inPane, period = period,
                                         )
                                     } else {

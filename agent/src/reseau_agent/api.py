@@ -1,10 +1,12 @@
 ﻿import logging
+import re
 import secrets
 from datetime import datetime, timezone
 from typing import Annotated, Awaitable, Callable
 
 from fastapi import Depends, FastAPI, Header, Query
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from reseau_agent.collectors.home_assistant import HaUnreachable
 from reseau_agent.entities import normalize_entity
@@ -18,6 +20,15 @@ GetDevices = Callable[[list[str]], Awaitable[tuple[dict[str, tuple[str | None, s
 GetNetwork = Callable[[], dict]
 # VAO-55 (V3.7) : ligne agent_status relue pour /status (epoch secondes), None chez un agent plus ancien.
 GetAgentStatus = Callable[[], dict | None]
+# VAO-76 : sélection de suivi par appareil Android (lue / remplacée).
+FollowedGet = Callable[[str], list[str]]
+FollowedSet = Callable[[str, list[str]], list[str]]
+# L'identifiant d'appareil vient de l'app : UUID local, jamais partagé. Borné pour rester une clé kv sûre.
+_DEVICE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+class FollowedBody(BaseModel):
+    entity_ids: list[str] = []
 
 LABELS = {
     "freebox": "Freebox",
@@ -60,6 +71,8 @@ def create_app(
     get_devices: GetDevices | None = None,
     get_network: GetNetwork | None = None,
     get_agent_status: GetAgentStatus | None = None,
+    followed_get: FollowedGet | None = None,
+    followed_set: FollowedSet | None = None,
 ) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     expected = f"Bearer {token}".encode()
@@ -156,5 +169,28 @@ def create_app(
             return {"available": False, "error": "indisponible", "polled_at": None,
                     "counts": {"total": 0, "wired": 0, "wifi": 0, "new": 0, "unknown": 0, "silent": 0}, "devices": []}
         return get_network()
+
+    def _device(x_device_id: str | None) -> str | JSONResponse:
+        """VAO-76 : identifiant d'appareil obligatoire, borné à l'alphabet des clés kv."""
+        if not x_device_id or not x_device_id.strip():
+            return JSONResponse({"error": "device_id_required"}, status_code=400)
+        dev = x_device_id.strip()
+        if not _DEVICE_ID.match(dev):
+            return JSONResponse({"error": "invalid_device_id"}, status_code=400)
+        return dev
+
+    @app.get("/followed", dependencies=[Depends(require_token)])
+    async def followed_read(x_device_id: str | None = Header(default=None)):
+        dev = _device(x_device_id)
+        if isinstance(dev, JSONResponse):
+            return dev
+        return {"device_id": dev, "entity_ids": followed_get(dev) if followed_get else []}
+
+    @app.put("/followed", dependencies=[Depends(require_token)])
+    async def followed_write(body: FollowedBody, x_device_id: str | None = Header(default=None)):
+        dev = _device(x_device_id)
+        if isinstance(dev, JSONResponse):
+            return dev
+        return {"device_id": dev, "entity_ids": followed_set(dev, body.entity_ids) if followed_set else []}
 
     return app

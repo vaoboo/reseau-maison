@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>CAIA — maquette VAO-76 v3 (Suivis par entité, bloc icône + libellé dans la bannière)</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root{
+    --bg:#F8FAFD; --surface:#FFFFFF; --outline-card:#E3E8EF; --divider:#EEF1F5;
+    --on:#1F1F1F; --on-variant:#444746; --outline:#747775;
+    --primary:#0B57D0; --on-primary:#FFFFFF; --pc:#D3E3FD; --on-pc:#041E49;
+    --nav:#F0F4F9; --chip:#E9EEF6;
+    --ok-c:#C4EED0; --on-ok:#0D3A1C; --ok-b:#3C7A53; --ok-bar:#188038;
+    --err-c:#F9DEDC; --on-err:#8C1D18; --err:#B3261C; --warn:#8A5A00;
+    --font:"Roboto","Segoe UI",system-ui,sans-serif;
+  }
+  .dark{
+    --bg:#131314; --surface:#1E1F20; --outline-card:#333537; --divider:#2B2D30;
+    --on:#E3E3E3; --on-variant:#C4C7C5; --outline:#8E918F;
+    --primary:#A8C7FA; --on-primary:#062E6F; --pc:#0842A0; --on-pc:#D3E3FD;
+    --nav:#1E1F20; --chip:#2B2D30;
+    --ok-c:#0F5223; --on-ok:#C4EED0; --ok-b:#6DD58C; --ok-bar:#6DD58C;
+    --err-c:#8C1D18; --on-err:#F9DEDC; --err:#F2B8B5; --warn:#FDD663;
+  }
+  body{
+    background:#E7EAEF; color:#1F1F1F; font-family:var(--font);
+    padding:40px 32px 72px; -webkit-font-smoothing:antialiased;
+  }
+  .page-head{max-width:1720px;margin:0 auto 32px;}
+  .page-head h1{font-size:32px;font-weight:500;letter-spacing:-.2px;}
+  .page-head p{margin-top:8px;font-size:15px;line-height:22px;color:#4A4C4F;max-width:1040px;}
+  .page-head p b{color:#1F1F1F;}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;}
+  .legend span{font-size:12px;background:#fff;border:1px solid #D7DBE2;border-radius:999px;padding:5px 12px;color:#3C4043;}
+  .legend b{font-weight:600;}
+
+  .wall{max-width:1720px;margin:0 auto;display:flex;flex-wrap:wrap;gap:36px 40px;align-items:flex-start;}
+  .item{display:flex;flex-direction:column;gap:10px;}
+  .cap{font-size:13px;line-height:18px;color:#3C4043;max-width:412px;}
+  .cap.wide{max-width:1100px;}
+  .cap b{display:block;font-size:14px;font-weight:600;color:#1F1F1F;}
+  .cap i{font-style:normal;color:#5F6368;}
+
+  /* ---------- phone ---------- */
+  .phone{
+    width:412px;height:892px;border-radius:44px;background:var(--bg);color:var(--on);
+    border:1px solid rgba(0,0,0,.18);box-shadow:0 24px 48px rgba(16,24,40,.18),0 2px 6px rgba(16,24,40,.10);
+    display:flex;flex-direction:column;overflow:hidden;position:relative;
+  }
+  .statusbar{height:30px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 26px;font-size:12px;font-weight:500;color:var(--on);flex:none;}
+  .statusbar .right{display:flex;align-items:center;gap:6px;opacity:.9;}
+  .appbar{height:64px;display:flex;align-items:center;gap:6px;padding:0 8px 0 20px;flex:none;}
+  .appbar h1{font-size:28px;line-height:36px;font-weight:500;letter-spacing:-.2px;flex:1;}
+  .appbar h1.small{font-size:22px;line-height:28px;}
+  .iconbtn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--on-variant);flex:none;}
+  .content{flex:1;overflow:hidden;}
+  .content.pad{padding:0 0 12px;}
+
+  .banner{margin:8px 16px 0;border-radius:28px;padding:14px 20px;background:var(--ok-c);color:var(--on-ok);}
+  .banner.err{background:var(--err-c);color:var(--on-err);}
+  .banner.neutral{background:var(--chip);color:var(--on);}
+  .banner .top{display:flex;gap:14px;align-items:flex-start;}
+  .banner h2{font-size:22px;line-height:28px;font-weight:500;}
+  .banner .sub{font-size:13px;line-height:18px;margin-top:4px;opacity:.92;}
+  .pill{display:inline-flex;align-items:center;gap:6px;margin-top:12px;height:32px;padding:0 12px;
+    border-radius:8px;background:rgba(255,255,255,.55);font-size:12px;font-weight:500;}
+  .dark .pill{background:rgba(255,255,255,.12);}
+
+  .kpis{display:flex;gap:12px;margin:14px 16px 0;}
+  .kpi{flex:1;background:var(--surface);border:1px solid var(--outline-card);border-radius:24px;padding:16px 18px;}
+  .kpi .label{font-size:12px;line-height:16px;color:var(--on-variant);}
+  .kpi .value{font-size:26px;line-height:32px;font-weight:500;margin-top:6px;}
+  .kpi .note{font-size:12px;line-height:16px;color:var(--on-variant);margin-top:2px;}
+
+  .section{font-size:14px;line-height:20px;font-weight:500;color:var(--on-variant);padding:12px 24px 6px;}
+  .section.v2{padding-top:14px;}
+  .card{margin:0 16px;background:var(--surface);border:1px solid var(--outline-card);border-radius:24px;overflow:hidden;}
+  .row{height:68px;display:flex;align-items:center;gap:14px;padding:0 16px;}
+  .row.compact{height:56px;}
+  .row.selected{background:var(--pc);border-radius:20px;}
+  .row.selected .name{color:var(--on-pc);}
+  .row .txt{flex:1;min-width:0;}
+  .row .name{font-size:16px;line-height:22px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .row .sub{font-size:13px;line-height:18px;color:var(--on-variant);margin-top:1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .row .meta{font-size:12px;line-height:16px;color:var(--on-variant);text-align:right;flex:none;}
+  .row .meta b{display:block;font-size:14px;line-height:18px;font-weight:500;color:var(--on);}
+  .row .meta .fmeta{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--primary);font-weight:500;}
+  .divider{height:1px;background:var(--divider);margin:0 16px;}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--ok-bar);flex:none;}
+  .dot.bad{background:var(--err);}
+  .dot.warn{background:var(--warn);}
+  .chev{width:9px;height:9px;border-right:1.8px solid var(--outline);border-top:1.8px solid var(--outline);
+    transform:rotate(45deg);flex:none;margin-right:6px;}
+  .avatar{width:40px;height:40px;border-radius:50%;background:var(--chip);display:grid;place-items:center;
+    color:var(--on-variant);flex:none;}
+  .avatar.ok{background:var(--ok-c);color:var(--on-ok);}
+  .avatar.bad{background:var(--err-c);color:var(--on-err);}
+  .badge{font-size:11px;font-weight:600;height:22px;padding:0 8px;border-radius:999px;display:inline-flex;
+    align-items:center;background:var(--pc);color:var(--on-pc);}
+  .badge.err{background:var(--err-c);color:var(--on-err);}
+  .badge.ok{background:var(--ok-c);color:var(--on-ok);}
+
+  /* ---------- suivi : bloc icône + libellé (dans la bannière) ---------- */
+  .banner .top{align-items:flex-start;}
+  .banner .ttl{flex:1;min-width:0;}
+  .followblock{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;
+    min-width:56px;min-height:56px;padding:4px 8px 6px;margin:-6px -8px 0 0;border-radius:18px;}
+  .followblock .fic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+    position:relative;background:rgba(255,255,255,.55);color:inherit;}
+  .dark .followblock .fic{background:rgba(255,255,255,.14);}
+  .followblock .flbl{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.1px;white-space:nowrap;}
+  .followblock.off .fic{background:var(--chip);color:var(--on-variant);}
+  .followblock.off .flbl{color:var(--on-variant);}
+  .followblock.err .fic{background:var(--err-c);color:var(--on-err);}
+  .followblock.err .flbl{color:var(--on-err);}
+  .followblock .errbadge{position:absolute;right:3px;bottom:3px;width:16px;height:16px;border-radius:50%;
+    background:var(--err);color:#fff;display:grid;place-items:center;border:2px solid var(--bg);}
+  .followblock .errbadge svg{width:9px;height:9px;stroke-width:2.8;}
+  .errchip{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 10px;
+    border-radius:10px;background:var(--err-c);color:var(--on-err);font-size:12px;line-height:16px;font-weight:500;}
+  .hintline{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;line-height:16px;opacity:.9;}
+  .spinner{width:18px;height:18px;border-radius:50%;border:2px solid var(--outline-card);
+    border-top-color:var(--primary);flex:none;}
+
+  /* summary card */
+  .summary{margin:0 16px;background:var(--surface);border:1px solid var(--outline-card);border-radius:24px;overflow:hidden;}
+  .summary .head{display:flex;align-items:center;gap:14px;height:64px;padding:0 16px;}
+  .metrics{display:flex;border-top:1px solid var(--divider);}
+  .metric{flex:1;padding:8px 14px 10px;border-right:1px solid var(--divider);}
+  .metric:last-child{border-right:none;}
+  .metric .v{font-size:20px;line-height:26px;font-weight:500;}
+  .metric .l{font-size:11px;line-height:15px;color:var(--on-variant);margin-top:2px;}
+  .footline{display:flex;align-items:center;gap:8px;padding:0 16px 14px;font-size:12px;color:var(--on-variant);}
+  .footline .grow{flex:1;}
+
+  /* chips */
+  .chips{display:flex;gap:8px;padding:4px 16px 12px;overflow:hidden;}
+  .chip{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--outline);
+    font-size:13px;display:flex;align-items:center;gap:6px;color:var(--on);white-space:nowrap;flex:none;}
+  .chip.on{background:var(--pc);border-color:transparent;color:var(--on-pc);font-weight:500;}
+  .chip.dashed{border-style:dashed;color:var(--on-variant);}
+
+  .search{margin:0 16px 12px;height:48px;border-radius:16px;background:var(--chip);
+    display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--on-variant);font-size:14px;}
+
+  .grouphead{display:flex;align-items:center;gap:8px;padding:14px 24px 8px;
+    font-size:13px;line-height:18px;font-weight:500;color:var(--on-variant);}
+  .grouphead .n{color:var(--on-variant);opacity:.8;font-weight:400;}
+  .grouphead .right{margin-left:auto;font-weight:500;color:var(--on);}
+
+  /* bars */
+  .bars{display:flex;gap:3px;align-items:flex-end;height:34px;padding:0 20px;}
+  .bar{flex:1;border-radius:3px;background:var(--ok-bar);height:100%;}
+  .bar.off{background:var(--err);height:52%;}
+  .bar.none{background:var(--outline);height:16%;opacity:.7;}
+  .dates{display:flex;justify-content:space-between;padding:6px 20px 0;font-size:10px;color:var(--on-variant);}
+
+  /* bottom nav */
+  .navbar{height:80px;display:flex;align-items:center;justify-content:space-around;
+    background:var(--nav);border-top:1px solid var(--divider);flex:none;padding:0 12px;}
+  .navitem{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:80px;color:var(--on-variant);}
+  .navitem .lbl{font-size:12px;line-height:16px;}
+  .navitem .icwrap{width:64px;height:32px;border-radius:16px;display:grid;place-items:center;}
+  .navitem.on{color:var(--on-pc);font-weight:500;}
+  .navitem.on .icwrap{background:var(--pc);}
+
+  /* empty state */
+  .empty{margin:28px 16px 0;border:1px dashed var(--outline-card);border-radius:24px;
+    padding:34px 26px 30px;text-align:center;background:var(--surface);}
+  .empty .ic{width:64px;height:64px;border-radius:50%;background:var(--chip);color:var(--on-variant);
+    display:grid;place-items:center;margin:0 auto 16px;}
+  .empty h3{font-size:18px;line-height:24px;font-weight:500;}
+  .empty p{font-size:13px;line-height:19px;color:var(--on-variant);margin-top:8px;}
+  .btn{height:40px;border-radius:20px;padding:0 20px;display:inline-flex;align-items:center;gap:8px;
+    font-size:14px;font-weight:500;margin-top:18px;}
+  .btn.primary{background:var(--primary);color:var(--on-primary);}
+  .btn.tonal{background:var(--pc);color:var(--on-pc);}
+  .subtle-line{padding:0 24px 10px;font-size:13px;line-height:18px;color:var(--on-variant);}
+  .note{display:flex;gap:8px;margin:14px 16px 0;padding:10px 12px;border-radius:14px;
+    background:var(--chip);font-size:12px;line-height:17px;color:var(--on-variant);}
+  .note b{color:var(--on);font-weight:500;}
+
+  /* segmented selector */
+  .seg{display:flex;gap:8px;margin:2px 16px 12px;}
+  .seg span{height:36px;padding:0 14px;border-radius:20px;border:1px solid var(--outline);
+    display:flex;align-items:center;gap:6px;font-size:13px;}
+  .seg span.on{background:var(--pc);border-color:transparent;color:var(--on-pc);font-weight:500;}
+
+  /* ---------- tablet ---------- */
+  .tablet-scroll{overflow-x:auto;padding-bottom:6px;}
+  @media (max-width:1240px){ .tablet{zoom:.56} }
+  @media (max-width:820px){ .tablet{zoom:.4} }
+  @media (max-width:760px){ body{padding:24px 16px 56px} }
+
+  .tablet{width:1333px;height:800px;border-radius:28px;background:var(--bg);color:var(--on);
+    border:1px solid rgba(0,0,0,.18);box-shadow:0 24px 48px rgba(16,24,40,.18);
+    display:flex;overflow:hidden;}
+  .rail{width:80px;flex:none;background:var(--nav);border-right:1px solid var(--divider);
+    display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0;}
+  .rail .logo{width:40px;height:40px;border-radius:12px;background:var(--pc);color:var(--on-pc);
+    display:grid;place-items:center;margin-bottom:8px;font-weight:700;font-size:15px;}
+  .rail .item{width:64px;padding:6px 0 4px;border-radius:16px;display:flex;flex-direction:column;
+    align-items:center;gap:3px;font-size:10px;color:var(--on-variant);}
+  .rail .item.on{background:var(--pc);color:var(--on-pc);font-weight:500;}
+  .panes{flex:1;display:flex;min-width:0;}
+  .pane-list{width:392px;flex:none;border-right:1px solid var(--divider);display:flex;flex-direction:column;min-height:0;}
+  .pane-list .scroll{overflow:hidden;flex:1;}
+  .pane-detail{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 8px;overflow:hidden;}
+  .pane-head{padding:20px 24px 8px;}
+  .pane-head .t{font-size:24px;line-height:30px;font-weight:500;}
+  .pane-head .s{font-size:12px;line-height:16px;color:var(--on-variant);margin-top:2px;}
+
+  /* detail-pane crops */
+  .crop{width:520px;border-radius:24px;background:var(--bg);color:var(--on);
+    border:1px solid rgba(0,0,0,.18);box-shadow:0 12px 28px rgba(16,24,40,.12);overflow:hidden;}
+  .crop .croptag{height:30px;display:flex;align-items:center;gap:8px;padding:0 16px;
+    border-bottom:1px solid var(--divider);font-size:11px;font-weight:500;letter-spacing:.3px;
+    text-transform:uppercase;color:var(--on-variant);}
+  .crop .cropbody{padding:12px 0 18px;}
+  .crop .banner{margin:6px 16px 0;border-radius:22px;padding:12px 16px;}
+  .crop .banner h2{font-size:18px;line-height:23px;}
+  .crop .banner .sub{font-size:12px;line-height:17px;}
+  .crop .banner .followblock{margin:-6px -8px 0 0;}
+  .crop .mini-card{margin:12px 16px 0;background:var(--surface);border:1px solid var(--outline-card);
+    border-radius:18px;padding:12px 14px;font-size:12px;line-height:17px;color:var(--on-variant);
+    display:flex;gap:10px;align-items:flex-start;}
+  .crop .mini-card b{color:var(--on);font-weight:500;}
+
+  /* icons */
+  svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;
+    stroke-linecap:round;stroke-linejoin:round;}
+  svg.i.s20{width:20px;height:20px;}
+  svg.i.s18{width:18px;height:18px;}
+  svg.i.s16{width:16px;height:16px;}
+  svg.i.s14{width:14px;height:14px;}
+
+  .ann{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:17px;color:#4A4C4F;
+    background:#fff;border:1px solid #D7DBE2;border-radius:14px;padding:10px 12px;max-width:520px;}
+  .ann .tag{flex:none;font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;
+    color:#0B57D0;background:#D3E3FD;border-radius:6px;padding:2px 6px;margin-top:1px;}
+  .ann .tag.warn{color:#8A5A00;background:#FCE8B2;}
+  .ann b{color:#1F1F1F;}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6V20h-5.5v-5.5h-5V20H4z"/></symbol>
+  <symbol id="i-stats" viewBox="0 0 24 24"><path d="M4 20V10M9.3 20V4M14.7 20v-7M20 20V7"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.2 2.6 2.6L16 9.4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 20h18z"/><path d="M12 10v4.2M12 17.4v.2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="m16 16 4.2 4.2"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2h5c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v6M15 3v6M6.5 9h11v2.5a5.5 5.5 0 0 1-11 0zM12 17v4"/></symbol>
+  <symbol id="i-door" viewBox="0 0 24 24"><path d="M5 20V4h12v16M5 20h14"/><circle cx="13.6" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-sensor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M4.5 4.5a10.6 10.6 0 0 0 0 15M19.5 4.5a10.6 10.6 0 0 1 0 15"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M18.5 5.5l-1.4 1.4M6.9 17.1l-1.4 1.4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M4.6 7.5C3.3 9.2 2.5 12 2.5 12s3.5 6.2 9.5 6.2c1.5 0 2.8-.4 4-.9M9.4 5.9c.8-.3 1.7-.5 2.6-.5 6 0 9.5 6.6 9.5 6.6s-1 1.9-2.8 3.6M4 4l16 16"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10" rx="3"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 9.2a13 13 0 0 1 17 0M6.5 12.6a8.6 8.6 0 0 1 11 0M9.5 16a4 4 0 0 1 5 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.6-5.7M20 12a8 8 0 0 1-13.6 5.7"/><path d="M17.6 2.8v3.5h-3.5M6.4 21.2v-3.5h3.5"/></symbol>
+  <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-1.6-8.7M10 6.2A5.5 5.5 0 0 1 18 10a4 4 0 0 1 1.5 7.6M4 4l16 16"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.6 2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z"/></symbol>
+  <symbol id="i-star-off" viewBox="0 0 24 24"><path d="m12 3.6 2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z" opacity=".45"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+</svg>
+
+<div class="page-head">
+  <h1>CAIA — Suivis par entité <span style="font-size:18px;color:#5F6368;font-weight:400">· v3</span></h1>
+  <p>Maquette de travail pour <b>VAO-76</b> (« Permettre de sélectionner des appareils à suivre »). Cette v3 applique le retour utilisateur sur la v2 : l'action suivre / ne plus suivre reste dans la bannière, à droite du titre de l'entité, mais devient un <b>bloc icône + libellé</b> : l'icône œil / œil barré, et <b>sous elle</b> le mot <b>« Suivi »</b> ou <b>« Non suivi »</b>. En échec d'enregistrement, le libellé passe à <b>« Échec »</b> avec un badge d'alerte. Les décisions d'architecture (sélection stockée par appareil et restituée à l'appareil appelant, identifiant UUID local par appareil, agent qui arrête le suivi quand plus aucun appareil ne suit) restent <b>invisibles à l'écran</b> : seule l'erreur d'enregistrement se voit. Aucune donnée réelle de la maison : noms et chiffres fictifs.</p>
+  <div class="legend">
+    <span><b>VAO-76</b> · suivi par entité</span>
+    <span><b>Détail</b> : bloc de suivi dans la bannière</span>
+    <span><b>Icône + libellé</b> : œil / œil barré, « Suivi » / « Non suivi »</span>
+    <span><b>Erreur</b> : « Échec » + badge + puce</span>
+    <span><b>Écran</b> : Suivis (vide par défaut)</span>
+    <span><b>Statistiques</b> : groupe Appareils filtré</span>
+    <span><b>Disparue de HA</b> : suppression automatique</span>
+  </div>
+</div>
+
+<div class="wall">
+
+  <!-- ============ 1. TABLETTE : ENTITÉS + DÉTAIL SUIVI ============ -->
+  <div class="item" style="width:100%">
+    <div class="tablet-scroll">
+      <div style="transform-origin:top left">
+      <div class="tablet" style="zoom:.72">
+        <div class="rail">
+          <div class="logo">C</div>
+          <div class="item"><svg class="i"><use href="#i-home"/></svg><span>Accueil</span></div>
+          <div class="item"><svg class="i"><use href="#i-stats"/></svg><span>Statistiques</span></div>
+          <div class="item on"><svg class="i"><use href="#i-list"/></svg><span>Entités</span></div>
+        </div>
+        <div class="panes">
+          <div class="pane-list">
+            <div style="padding:20px 24px 6px">
+              <div style="font-size:22px;line-height:28px;font-weight:500">Entités</div>
+              <div style="font-size:12px;line-height:16px;color:var(--on-variant);margin-top:2px">186 entités · 4 suivies</div>
+            </div>
+            <div class="search"><svg class="i s20"><use href="#i-search"/></svg> Rechercher parmi 186 entités</div>
+            <div class="chips">
+              <div class="chip on">Toutes</div>
+              <div class="chip"><svg class="i s16"><use href="#i-eye"/></svg> Suivies · 4</div>
+              <div class="chip">Indisponibles · 3</div>
+            </div>
+            <div class="scroll">
+              <div class="grouphead" style="padding-left:20px">Bureau <span class="n">· 2</span></div>
+              <div class="card" style="margin:0 12px">
+                <div class="row compact selected">
+                  <div class="avatar ok"><svg class="i s20"><use href="#i-bulb"/></svg></div>
+                  <div class="txt"><div class="name" style="font-size:15px">Lampe bureau</div><div class="sub">Allumée · 80 %</div></div>
+                  <div class="meta"><b>100 %</b><span class="fmeta"><svg class="i s14"><use href="#i-eye"/></svg>suivie</span></div>
+                </div>
+                <div class="divider"></div>
+                <div class="row compact">
+                  <div class="avatar"><svg class="i s20"><use href="#i-plug"/></svg></div>
+                  <div class="txt"><div class="name" style="font-size:15px">Prise salon</div><div class="sub">Éteinte</div></div>
+                  <div class="meta"><b>98,4 %</b><span class="fmeta" style="color:var(--on-variant)">60 jours</span></div>
+                </div>
+              </div>
+              <div class="grouphead" style="padding-left:20px">Garage <span class="n">· 1</span></div>
+              <div class="card" style="margin:0 12px 12px">
+                <div class="row compact">
+                  <div class="avatar ok"><svg class="i s20"><use href="#i-door"/></svg></div>
+                  <div class="txt"><div class="name" style="font-size:15px">Porte du garage</div><div class="sub">Fermée</div></div>
+                  <div class="meta"><b>99,1 %</b><span class="fmeta"><svg class="i s14"><use href="#i-eye"/></svg>suivie</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pane-detail">
+            <div class="pane-head" style="padding:18px 24px 2px">
+              <div class="s" style="margin-top:0">Bureau · light.lampe_bureau</div>
+            </div>
+
+            <div class="banner" style="margin:4px 16px 0;border-radius:24px;padding:14px 18px">
+              <div class="top">
+                <svg class="i" style="width:36px;height:36px"><use href="#i-bulb"/></svg>
+                <div class="ttl">
+                  <h2 style="font-size:18px;line-height:24px">Lampe bureau</h2>
+                  <div class="sub">Allumée · depuis 21:40 · il y a 1 h 12</div>
+                </div>
+                <div class="followblock" role="switch" aria-checked="true" aria-label="Suivre Lampe bureau">
+                  <span class="fic"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></span>
+                  <span class="flbl" aria-hidden="true">Suivi</span>
+                </div>
+              </div>
+              <div class="pill">light.lampe_bureau</div>
+            </div>
+
+            <div class="section">Disponibilité sur 60 jours</div>
+            <div class="card" style="padding:14px 0 12px">
+              <div style="display:flex;align-items:baseline;gap:14px;padding:0 20px 10px">
+                <span style="font-size:26px;line-height:32px;font-weight:500">99,8 %</span>
+                <span style="font-size:12px;color:var(--on-variant)">1 coupure · 25 min au total</span>
+              </div>
+              <div class="bars">
+                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar off"></div><div class="bar"></div>
+                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+              </div>
+              <div class="dates"><span>17 oct.</span><span>16 nov.</span><span>16 déc.</span></div>
+            </div>
+
+            <div style="display:flex;gap:16px;align-items:flex-start">
+              <div style="flex:1;min-width:0">
+                <div class="section">Dernières coupures</div>
+                <div class="card">
+                  <div class="row compact"><div class="txt"><div class="name" style="font-size:14px">5 déc. · 07:12</div><div class="sub">25 min · revenue</div></div></div>
+                </div>
+              </div>
+              <div style="flex:1;min-width:0">
+                <div class="section">Attributs</div>
+                <div class="card">
+                  <div class="row compact"><div class="txt"><div class="name" style="font-size:14px">Type</div></div><div class="meta" style="color:var(--on)">Lumière</div></div>
+                  <div class="divider"></div>
+                  <div class="row compact"><div class="txt"><div class="name" style="font-size:14px">Dernier changement</div></div><div class="meta" style="color:var(--on)">21:40</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+    <div class="cap wide"><b>1 · Tablette en paysage — Entités et Détail d'une entité suivie</b>
+      Panneau gauche : la liste Entités marque discrètement les entités suivies (œil + « suivie » sous le pourcentage) et propose une puce <i>« Suivies »</i> (à valider, point ouvert). Panneau droit : le titre de l'entité est dans la bannière, avec à sa droite le <b>bloc de suivi</b> : icône œil sur un cercle de 40 dp, et <b>« Suivi » juste en dessous</b>. Le bloc entier fait au moins 56 × 56 dp (cible ≥ 48 dp) ; l'icône dessinée fait 24 dp, le libellé 11 sp. TalkBack : « Suivre Lampe bureau, interrupteur, activé ».</div>
+  </div>
+
+  <!-- ============ 2. VARIANTES DE L'ACTION ============ -->
+  <div class="item">
+    <div class="crop">
+      <div class="croptag">Panneau droit · extrait · non suivie</div>
+      <div class="cropbody">
+        <div style="padding:2px 20px 4px;font-size:12px;line-height:16px;color:var(--on-variant)">Bureau · light.lampe_bureau</div>
+        <div class="banner">
+          <div class="top">
+            <svg class="i" style="width:30px;height:30px"><use href="#i-bulb"/></svg>
+            <div class="ttl"><h2>Lampe bureau</h2><div class="sub">Allumée · depuis 21:40</div></div>
+            <div class="followblock off" role="switch" aria-checked="false" aria-label="Suivre Lampe bureau">
+              <span class="fic"><svg class="i s20" aria-hidden="true"><use href="#i-eye-off"/></svg></span>
+              <span class="flbl" aria-hidden="true">Non suivi</span>
+            </div>
+          </div>
+        </div>
+        <div class="mini-card"><svg class="i s16"><use href="#i-info"/></svg><span><b>État par défaut.</b> Aucune entité n'est suivie au premier lancement après la mise à jour : l'utilisateur choisit lui-même.</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>2a · Non suivie</b>
+      Icône <i>œil barré</i> dans un cercle neutre, à droite du titre, et <b>« Non suivi »</b> sous l'icône. Rien n'est envoyé tant qu'on n'a pas appuyé ; TalkBack : « Suivre Lampe bureau, interrupteur, désactivé ». Le mot visible n'est pas annoncé séparément.</div>
+  </div>
+
+  <div class="item">
+    <div class="crop">
+      <div class="croptag">Panneau droit · extrait · suivie</div>
+      <div class="cropbody">
+        <div style="padding:2px 20px 4px;font-size:12px;line-height:16px;color:var(--on-variant)">Bureau · light.lampe_bureau</div>
+        <div class="banner">
+          <div class="top">
+            <svg class="i" style="width:30px;height:30px"><use href="#i-bulb"/></svg>
+            <div class="ttl"><h2>Lampe bureau</h2><div class="sub">Allumée · depuis 21:40</div></div>
+            <div class="followblock" role="switch" aria-checked="true" aria-label="Suivre Lampe bureau">
+              <span class="fic"><svg class="i s20" aria-hidden="true"><use href="#i-eye"/></svg></span>
+              <span class="flbl" aria-hidden="true">Suivi</span>
+            </div>
+          </div>
+        </div>
+        <div class="mini-card"><svg class="i s16"><use href="#i-sync"/></svg><span><b>Confirmation lisible.</b> L'état affiché est celui relu sur l'agent, pas seulement le dernier appui local. En cas de doute, l'app relit la sélection.</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>2b · Suivie</b>
+      Icône <i>œil ouvert</i>, même emplacement, fond translucide sur la bannière, et <b>« Suivi »</b> sous l'icône. TalkBack : « Suivre Lampe bureau, interrupteur, activé ». L'appui retire le suivi.</div>
+  </div>
+
+  <div class="item">
+    <div class="crop">
+      <div class="croptag">Panneau droit · extrait · échec</div>
+      <div class="cropbody">
+        <div style="padding:2px 20px 4px;font-size:12px;line-height:16px;color:var(--on-variant)">Bureau · light.lampe_bureau</div>
+        <div class="banner">
+          <div class="top">
+            <svg class="i" style="width:30px;height:30px"><use href="#i-bulb"/></svg>
+            <div class="ttl"><h2>Lampe bureau</h2><div class="sub">Allumée · depuis 21:40</div></div>
+            <div class="followblock err" role="switch" aria-checked="false" aria-label="Suivre Lampe bureau" aria-describedby="err-lampe-crop">
+              <span class="fic"><svg class="i s20" aria-hidden="true"><use href="#i-eye-off"/></svg>
+                <span class="errbadge"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg></span>
+              </span>
+              <span class="flbl" aria-hidden="true">Échec</span>
+            </div>
+          </div>
+          <div class="errchip" id="err-lampe-crop"><svg class="i s14" aria-hidden="true"><use href="#i-cloud-off"/></svg> Échec · agent injoignable</div>
+        </div>
+        <div class="mini-card"><svg class="i s16"><use href="#i-info"/></svg><span><b>Échec visible.</b> Le bloc garde l'état précédent (ici non suivie) et affiche <b>« Échec »</b> + badge d'alerte : rien n'est affiché comme suivi tant que l'agent n'a pas confirmé. L'appui réessaie. Même cadre si l'agent refuse (jeton, erreur serveur), avec le motif dans la puce.</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>2c · Échec d'enregistrement</b>
+      Cercle <i>errorContainer</i>, icône d'état + badge <i>Warning</i>, libellé <b>« Échec »</b> et une puce d'erreur dans la bannière. Pas de snackbar éphémère : l'erreur reste sous les yeux tant qu'elle n'est pas résolue. TalkBack : « Suivre Lampe bureau, échec, interrupteur, désactivé. Toucher deux fois pour réessayer ».</div>
+  </div>
+
+  <!-- ============ 3. SUIVIS VIDE ============ -->
+  <div class="item">
+    <div class="phone">
+      <div class="statusbar"><span>23:41</span><span class="right">
+        <svg class="i s18" viewBox="0 0 24 24"><path d="M3.5 9.2a13 13 0 0 1 17 0"/></svg>
+        <svg class="i s18" viewBox="0 0 24 24"><rect x="2.5" y="8" width="17" height="8" rx="2.5"/><rect x="20" y="10.5" width="1.6" height="3" rx="1" fill="currentColor" stroke="none"/></svg>
+      </span></div>
+      <div class="appbar">
+        <div class="iconbtn"><svg class="i"><use href="#i-back"/></svg></div>
+        <h1 class="small">Suivis</h1>
+        <div class="iconbtn"><svg class="i"><use href="#i-refresh"/></svg></div>
+      </div>
+      <div class="content">
+        <div class="subtle-line">Sélection lue sur l'agent · 0 entité suivie</div>
+        <div class="empty">
+          <div class="ic"><svg class="i" style="width:30px;height:30px"><use href="#i-eye-off"/></svg></div>
+          <h3>Aucun suivi pour l'instant</h3>
+          <p>Ouvrez une entité depuis l'onglet Entités, puis touchez « Non suivi » à côté de son titre. Elle apparaîtra ici et sera seule comptée par l'agent.</p>
+          <div class="btn primary"><svg class="i s18"><use href="#i-list"/></svg> Parcourir les entités</div>
+        </div>
+        <div class="note"><svg class="i s16"><use href="#i-info"/></svg><span><b>Par défaut, rien n'est suivi.</b> L'ancienne liste calculée automatiquement est vidée à la mise à jour (point à confirmer).</span></div>
+      </div>
+      <div class="navbar">
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-home"/></svg></div><span class="lbl">Accueil</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-stats"/></svg></div><span class="lbl">Statistiques</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-list"/></svg></div><span class="lbl">Entités</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>3 · Suivis — liste vide (défaut)</b>
+      <i>VAO-76</i> : le libellé « Suivis » remplace « Appareils suivis ». État vide explicite avec une action (« Parcourir les entités ») : sans elle, le seul chemin serait de deviner l'onglet Entités. La sélection vit sur l'agent : la ligne du haut le rappelle.</div>
+  </div>
+
+  <!-- ============ 4. SUIVIS AVEC ÉLÉMENTS ============ -->
+  <div class="item">
+    <div class="phone">
+      <div class="statusbar"><span>23:41</span><span class="right">
+        <svg class="i s18" viewBox="0 0 24 24"><path d="M3.5 9.2a13 13 0 0 1 17 0"/></svg>
+        <svg class="i s18" viewBox="0 0 24 24"><rect x="2.5" y="8" width="17" height="8" rx="2.5"/><rect x="20" y="10.5" width="1.6" height="3" rx="1" fill="currentColor" stroke="none"/></svg>
+      </span></div>
+      <div class="appbar">
+        <div class="iconbtn"><svg class="i"><use href="#i-back"/></svg></div>
+        <h1 class="small">Suivis</h1>
+        <div class="iconbtn"><svg class="i"><use href="#i-refresh"/></svg></div>
+      </div>
+      <div class="content pad">
+        <div class="subtle-line">4 entités suivies · <span style="color:var(--err);font-weight:500">1 hors ligne</span> · agent joint à 23:41</div>
+
+        <div class="grouphead">Bureau <span class="n">· 2</span></div>
+        <div class="card">
+          <div class="row">
+            <div class="avatar ok"><svg class="i s20"><use href="#i-bulb"/></svg></div>
+            <div class="txt"><div class="name">Lampe bureau</div><div class="sub">Allumée · 80 %</div></div>
+            <div class="meta"><b>100 %</b>60 jours</div>
+          </div>
+          <div class="divider"></div>
+          <div class="row">
+            <div class="avatar bad"><svg class="i s20"><use href="#i-plug"/></svg></div>
+            <div class="txt"><div class="name">Prise salon</div><div class="sub" style="color:var(--err)">Indisponible depuis 3 h</div></div>
+            <div class="meta"><b>94,2 %</b>60 jours</div>
+          </div>
+        </div>
+
+        <div class="grouphead">Garage <span class="n">· 1</span></div>
+        <div class="card">
+          <div class="row">
+            <div class="avatar ok"><svg class="i s20"><use href="#i-door"/></svg></div>
+            <div class="txt"><div class="name">Porte du garage</div><div class="sub">Fermée</div></div>
+            <div class="meta"><b>99,1 %</b>60 jours</div>
+          </div>
+        </div>
+
+        <div class="grouphead">Sans appareil <span class="n">· 1</span></div>
+        <div class="card">
+          <div class="row">
+            <div class="avatar"><svg class="i s20"><use href="#i-sun"/></svg></div>
+            <div class="txt"><div class="name">Soleil</div><div class="sub">Couché</div></div>
+            <div class="meta"><b>100 %</b>60 jours</div>
+          </div>
+        </div>
+
+        <div style="padding:14px 24px 0;font-size:12px;line-height:17px;color:var(--on-variant)">
+          Une entité suivie qui disparaît de Home Assistant est retirée automatiquement de cette liste.
+        </div>
+      </div>
+      <div class="navbar">
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-home"/></svg></div><span class="lbl">Accueil</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-stats"/></svg></div><span class="lbl">Statistiques</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-list"/></svg></div><span class="lbl">Entités</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>4 · Suivis — avec éléments</b>
+      Même langage que la liste Entités : groupes par appareil Home Assistant, ordre alphabétique, « Sans appareil » en dernier. Chaque ligne garde l'état et la disponibilité sur 60 jours ; un appui ouvre le Détail, où l'on re-suit ou retire le suivi.</div>
+  </div>
+
+  <!-- ============ 5. STATISTIQUES FILTRÉ ============ -->
+  <div class="item">
+    <div class="phone">
+      <div class="statusbar"><span>23:41</span><span class="right">
+        <svg class="i s18" viewBox="0 0 24 24"><path d="M3.5 9.2a13 13 0 0 1 17 0"/></svg>
+        <svg class="i s18" viewBox="0 0 24 24"><rect x="2.5" y="8" width="17" height="8" rx="2.5"/><rect x="20" y="10.5" width="1.6" height="3" rx="1" fill="currentColor" stroke="none"/></svg>
+      </span></div>
+      <div class="appbar"><h1>Statistiques</h1><div class="iconbtn"><svg class="i"><use href="#i-refresh"/></svg></div></div>
+      <div class="content pad">
+        <div class="seg"><span class="on"><svg class="i s14"><use href="#i-check"/></svg> 60 jours</span><span>30 jours</span><span>7 jours</span></div>
+
+        <div class="card">
+          <div class="grouphead" style="padding:14px 18px 6px">Disponibilité, jour par jour</div>
+          <div class="row compact">
+            <div class="avatar"><svg class="i s20"><use href="#i-home"/></svg></div>
+            <div class="txt"><div class="name" style="font-size:14px">Freebox</div></div>
+            <div class="meta"><b>99,8 %</b>60 jours</div>
+          </div>
+          <div class="divider"></div>
+          <div class="row compact">
+            <div class="avatar"><svg class="i s20"><use href="#i-sensor"/></svg></div>
+            <div class="txt"><div class="name" style="font-size:14px">Home Assistant</div></div>
+            <div class="meta"><b>100 %</b>60 jours</div>
+          </div>
+          <div class="divider"></div>
+          <div class="row compact">
+            <div class="avatar"><svg class="i s20"><use href="#i-wifi"/></svg></div>
+            <div class="txt"><div class="name" style="font-size:14px">Appareils Tapo</div></div>
+            <div class="meta"><b>97,2 %</b>60 jours</div>
+          </div>
+          <div class="divider"></div>
+          <div class="row compact" style="background:var(--chip)">
+            <div class="txt"><div class="name" style="font-size:12px;color:var(--on-variant);font-weight:500">Appareils · suivis uniquement</div></div>
+            <div class="meta"><span class="fmeta"><svg class="i s14"><use href="#i-eye"/></svg>4</span></div>
+          </div>
+          <div class="row compact">
+            <div class="avatar ok"><svg class="i s20"><use href="#i-bulb"/></svg></div>
+            <div class="txt"><div class="name" style="font-size:14px">Lampe bureau</div></div>
+            <div class="meta"><b>100 %</b>60 jours</div>
+          </div>
+          <div class="divider"></div>
+          <div class="row compact">
+            <div class="avatar bad"><svg class="i s20"><use href="#i-plug"/></svg></div>
+            <div class="txt"><div class="name" style="font-size:14px">Prise salon</div></div>
+            <div class="meta"><b>94,2 %</b>60 jours</div>
+          </div>
+          <div style="padding:10px 18px 14px;font-size:12px;line-height:17px;color:var(--on-variant);border-top:1px solid var(--divider)">
+            2 entités ne sont plus suivies : elles ne sont plus comptées ici.
+          </div>
+        </div>
+
+        <div class="note"><svg class="i s16"><use href="#i-info"/></svg><span>La même sélection s'applique à « À surveiller » et à l'historique : l'agent ne mesure plus les entités non suivies.</span></div>
+      </div>
+      <div class="navbar">
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-home"/></svg></div><span class="lbl">Accueil</span></div>
+        <div class="navitem on"><div class="icwrap"><svg class="i"><use href="#i-stats"/></svg></div><span class="lbl">Statistiques</span></div>
+        <div class="navitem"><div class="icwrap"><svg class="i"><use href="#i-list"/></svg></div><span class="lbl">Entités</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>5 · Statistiques — groupe « Appareils » filtré</b>
+      <i>VAO-76</i> : le groupe « Appareils » ne montre que les entités suivies (décision utilisateur). Un intitulé « suivis uniquement » et une ligne de pied expliquent les absences : sinon un appareil qui disparaît des statistiques ressemble à une panne. Les composants d'infrastructure (Freebox, Home Assistant, Tapo) restent entiers.</div>
+  </div>
+
+  <!-- ============ 6. VARIANTE SOMBRE ============ -->
+  <div class="item">
+    <div class="crop dark">
+      <div class="croptag">Panneau droit · extrait · thème sombre</div>
+      <div class="cropbody">
+        <div style="padding:2px 20px 4px;font-size:12px;line-height:16px;color:var(--on-variant)">Bureau · light.lampe_bureau</div>
+        <div class="banner">
+          <div class="top">
+            <svg class="i" style="width:30px;height:30px"><use href="#i-bulb"/></svg>
+            <div class="ttl"><h2>Lampe bureau</h2><div class="sub">Allumée · depuis 21:40</div></div>
+            <div class="followblock" role="switch" aria-checked="true" aria-label="Suivre Lampe bureau">
+              <span class="fic"><svg class="i s20" aria-hidden="true"><use href="#i-eye"/></svg></span>
+              <span class="flbl" aria-hidden="true">Suivi</span>
+            </div>
+          </div>
+        </div>
+        <div class="mini-card"><svg class="i s16"><use href="#i-info"/></svg><span><b>Jetons sombres seulement.</b> Aucune couleur en dur : le bouton lit les rôles du thème (<i>onSurface</i>, <i>primaryContainer</i>, <i>errorContainer</i>…) comme le reste de l'app.</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>6 · Même bloc en thème sombre</b>
+      Contrôle de contraste du libellé et de l'icône ; les valeurs sombres restent celles proposées par la spec V3, à valider sur tablette. Le fond translucide de l'icône passe de 55 % à 14 % de blanc.</div>
+  </div>
+
+  <!-- ============ 7. COMPARAISON D'ICÔNES ============ -->
+  <div class="item" style="width:100%">
+    <div class="crop" style="width:100%;max-width:1100px">
+      <div class="croptag">Comparaison · candidats d'icône (24 dp)</div>
+      <div class="cropbody" style="display:flex;gap:18px;flex-wrap:wrap;padding:16px 20px 20px">
+        <div style="flex:1;min-width:300px;border:1px solid var(--outline-card);border-radius:16px;padding:14px 16px">
+          <div style="display:flex;align-items:center;gap:12px;font-weight:500;font-size:14px">Option A · œil / œil barré</div>
+          <div style="display:flex;gap:18px;align-items:center;margin:12px 0 10px">
+            <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--on-variant)"><svg class="i"><use href="#i-eye"/></svg> suivie</span>
+            <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--on-variant)"><svg class="i"><use href="#i-eye-off"/></svg> non suivie</span>
+          </div>
+          <div style="font-size:12px;line-height:17px;color:var(--on-variant)">« On garde un œil dessus » : correspond au vocabulaire « Suivis » et à l'app en lecture seule (on regarde, on n'agit pas). L'œil barré dit clairement « pas surveillé ». Déjà employé dans la maquette de la liste.</div>
+        </div>
+        <div style="flex:1;min-width:300px;border:1px solid var(--outline-card);border-radius:16px;padding:14px 16px">
+          <div style="display:flex;align-items:center;gap:12px;font-weight:500;font-size:14px">Option B · étoile pleine / vide</div>
+          <div style="display:flex;gap:18px;align-items:center;margin:12px 0 10px">
+            <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--on-variant)"><svg class="i"><use href="#i-star"/></svg> suivie</span>
+            <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--on-variant)"><svg class="i"><use href="#i-star-off"/></svg> non suivie</span>
+          </div>
+          <div style="font-size:12px;line-height:17px;color:var(--on-variant)">« Favori » : très lisible (<b>≥ 3:1</b> même en petit), mais évoque un classement ou un marque-page, pas une surveillance. Risque de confusion avec un futur « favori » d'écran ou de réglage.</div>
+        </div>
+        <div style="flex:1;min-width:300px;border:1px solid var(--outline-card);border-radius:16px;padding:14px 16px">
+          <div style="display:flex;align-items:center;gap:12px;font-weight:500;font-size:14px">Option C · cloche</div>
+          <div style="display:flex;gap:18px;align-items:center;margin:12px 0 10px">
+            <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--on-variant)"><svg class="i"><use href="#i-bell"/></svg> suivie</span>
+            <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--on-variant)"><svg class="i" style="opacity:.4"><use href="#i-bell"/></svg> non suivie</span>
+          </div>
+          <div style="font-size:12px;line-height:17px;color:var(--on-variant)">Existante (<i>AppIcons.Bell</i>), zéro nouveau dessin, mais elle dit « notification / alerte » : on suit pour surveiller, pas forcément pour être notifié. Pas de variante « barrée » propre.</div>
+        </div>
+      </div>
+    </div>
+    <div class="cap wide"><b>7 · Recommandation : œil / œil barré (option A)</b>
+      C'est la seule paire qui dit exactement « suivi / non suivi » et qui reste cohérente avec la liste Entités. Elle n'existe pas dans <i>Icons.kt</i> aujourd'hui : ajouter deux vecteurs maison (<i>Eye</i>, <i>EyeOff</i>) avec le helper <i>outline()</i> existant, sans bibliothèque.</div>
+  </div>
+
+  <!-- ============ 8. SPÉCIFICATION DU BLOC ============ -->
+  <div class="item" style="width:100%">
+    <div class="crop" style="width:100%;max-width:1100px">
+      <div class="croptag">Spécification · bloc de suivi (mesures à valider par le dev)</div>
+      <div class="cropbody" style="padding:16px 20px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px 28px">
+        <div style="font-size:12px;line-height:17px;color:var(--on-variant)"><b style="display:block;color:var(--on);font-size:13px;margin-bottom:2px">Bloc entier</b>56 × 56 dp minimum, jamais moins de 48 × 48 dp : c'est l'unique cible tactile. Rayon 18 dp, sans fond propre (la bannière reste visible).</div>
+        <div style="font-size:12px;line-height:17px;color:var(--on-variant)"><b style="display:block;color:var(--on);font-size:13px;margin-bottom:2px">Cercle d'icône</b>40 dp, icône dessinée 24 dp (trait 1,8). Fond translucide : 55 % de blanc en clair, 14 % en sombre ; état non suivi : fond neutre <i>surfaceVariant</i>.</div>
+        <div style="font-size:12px;line-height:17px;color:var(--on-variant)"><b style="display:block;color:var(--on);font-size:13px;margin-bottom:2px">Libellé</b>11 sp / 14 sp de ligne, semi-gras, centré, une seule ligne (pas d'ellipse : « Échec » tient). Espace de 2 dp entre le cercle et le texte.</div>
+        <div style="font-size:12px;line-height:17px;color:var(--on-variant)"><b style="display:block;color:var(--on);font-size:13px;margin-bottom:2px">Couleurs</b>Le libellé hérite du rôle de la bannière (<i>onOkContainer</i> / <i>onErrorContainer</i>) ; non suivi : <i>onSurfaceVariant</i>. Aucune couleur en dur.</div>
+        <div style="font-size:12px;line-height:17px;color:var(--on-variant)"><b style="display:block;color:var(--on);font-size:13px;margin-bottom:2px">Badge d'erreur</b>16 dp, en bas à droite du cercle, anneau de 2 dp de la couleur du fond ; purement visuel (jamais focusable).</div>
+        <div style="font-size:12px;line-height:17px;color:var(--on-variant)"><b style="display:block;color:var(--on);font-size:13px;margin-bottom:2px">États</b>« Suivi » (œil, activé) · « Non suivi » (œil barré, désactivé) · « Échec » (œil barré + badge, désactivé). Le libellé ne promet jamais un état non confirmé par l'agent.</div>
+      </div>
+    </div>
+    <div class="cap wide"><b>8 · Mesures du bloc</b>
+      Les trois états partagent la même géométrie : seul le libellé, le fond du cercle et le badge changent. Cela évite que la bannière « saute » quand l'état change.</div>
+  </div>
+
+  <!-- ============ ANNEXE : NOTES ============ -->
+  <div class="item" style="width:100%;display:flex;flex-wrap:wrap;gap:16px;flex-direction:row">
+    <div class="ann"><span class="tag">Décidé</span><span><b>Par entité</b> : l'icône du Détail suit l'entité affichée, pas tout l'appareil parent.</span></div>
+    <div class="ann"><span class="tag">Décidé</span><span><b>Partout</b> : la sélection filtre Accueil, Suivis, Statistiques (groupe Appareils, À surveiller) et l'historique mesuré par l'agent.</span></div>
+    <div class="ann"><span class="tag">Décidé</span><span><b>Agent guideur</b> : l'app envoie suivre / ne plus suivre à l'agent, qui persiste la sélection par appareil (UUID local) et arrête la collecte quand plus aucun appareil ne suit l'entité.</span></div>
+    <div class="ann"><span class="tag">Décidé</span><span><b>Re-suivre</b> depuis Entités → Détail ; une entité suivie disparue de Home Assistant est supprimée automatiquement.</span></div>
+    <div class="ann"><span class="tag">A11y</span><span><b>Cible tactile ≥ 48 × 48 dp</b> pour le bloc entier (56 × 56 dp conseillé) : cercle d'icône 40 dp, icône dessinée 24 dp, libellé 11 sp, badge d'erreur 16 dp (non touchable). Le bloc est le seul élément interactif de la bannière.</span></div>
+    <div class="ann"><span class="tag">A11y</span><span><b>TalkBack, un seul nœud</b> : le bloc est fusionné (<i>mergeDescendants</i>). L'icône est décorative (<i>contentDescription = null</i>) et le libellé visible est masqué (<i>clearAndSetSemantics</i>) : entre l'icône et le libellé, le lecteur n'annonce rien. Il lit « Suivre Lampe bureau » + l'état de l'interrupteur (activé / désactivé) ; en échec, <i>stateDescription</i> « Échec » et indice « Toucher deux fois pour réessayer ».</span></div>
+    <div class="ann"><span class="tag">A11y</span><span><b>Contraste</b> : libellé ≥ 4,5:1 (petit texte, 11 sp) ; icône et badge ≥ 3:1 sur leur fond (WCAG 1.4.11, éléments non textuels). Vérifier l'œil barré à 24 dp, c'est le dessin le plus fin.</span></div>
+    <div class="ann"><span class="tag warn">À valider</span><span><b>Libellé TalkBack</b> : nom stable « Suivre Lampe bureau » + état d'interrupteur (retenu, le plus standard) ou nom d'action qui change « Ne plus suivre Lampe bureau » quand c'est suivi ?</span></div>
+    <div class="ann"><span class="tag warn">À valider</span><span><b>Libellé d'état</b> : « Suivi » / « Non suivi » (formulation demandée, neutre) ou accord féminin « Suivie » / « Non suivie » puisque l'objet est une entité ?</span></div>
+    <div class="ann"><span class="tag">Décidé</span><span><b>Libellé d'échec</b> : « Échec » (choix utilisateur du 17/12) ; le motif reste dans la puce d'erreur.</span></div>
+    <div class="ann"><span class="tag warn">À valider</span><span><b>Taille du libellé</b> : 11 sp (retenu, tient sous une icône de 40 dp) ou 12 sp pour la lisibilité à distance sur tablette ?</span></div>
+    <div class="ann"><span class="tag warn">À valider</span><span><b>Icône dans la bannière</b> : le titre de l'entité passe dans la bannière (une seule occurrence). OK, ou garder le gros titre au-dessus ?</span></div>
+    <div class="ann"><span class="tag warn">À valider</span><span><b>Badge d'erreur</b> : badge + puce d'erreur dans la bannière, ou badge seul avec le motif en infobulle TalkBack ?</span></div>
+    <div class="ann"><span class="tag warn">À valider</span><span><b>Puce « Suivies »</b> dans les filtres d'Entités (maquette 1) : garder ou non, en plus du marqueur œil sur les lignes.</span></div>
+    <div class="ann"><span class="tag warn">À valider</span><span><b>Vidage de l'ancienne liste</b> à la mise à jour : rien de suivi au premier lancement (maquette 3).</span></div>
+    <div class="ann"><span class="tag warn">À valider</span><span><b>Tri de Suivis</b> : alphabétique par appareil comme Entités, ou indisponibles d'abord ? (ici alphabétique)</span></div>
+    <div class="ann"><span class="tag warn">À valider</span><span><b>Pastille d'Accueil</b> : la ligne « Suivis » garde le décompte en ligne / hors ligne ; à 0, « Aucun suivi » et pastille neutre.</span></div>
+  </div>
+
+</div>
+</body>
+</html>

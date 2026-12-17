@@ -81,6 +81,7 @@ fun StatsScreen(
     onSeeWatchAll: () -> Unit = {},
     offer: FreeboxOffer = FreeboxOffer.None,
     scrollState: ScrollState = rememberScrollState(),
+    followedDeviceIds: Set<String>? = null,
 ) {
     val c = LocalAppColors.current
     val scope = rememberCoroutineScope()
@@ -132,10 +133,10 @@ fun StatsScreen(
                                 // Agent unreachable: the last data stay readable under a retry strip. V3.5 (VAO-17): no
                                 // dimming of the texts any more; each card says « périmé », only the curve is dimmed.
                                 StaleStrip(last.components.generatedAt) { onRefresh() }
-                                StatsContent(last, onOpenEntity, onSeeWatchAll, offer, staleCardLook(stale = true))
+                                StatsContent(last, onOpenEntity, onSeeWatchAll, offer, staleCardLook(stale = true), followedDeviceIds = followedDeviceIds)
                             }
                         }
-                        is StatsUiState.Data -> StatsContent(state, onOpenEntity, onSeeWatchAll, offer)
+                        is StatsUiState.Data -> StatsContent(state, onOpenEntity, onSeeWatchAll, offer, followedDeviceIds = followedDeviceIds)
                     }
                 }
             }
@@ -228,6 +229,7 @@ private fun StatsContent(
     onSeeWatchAll: () -> Unit,
     offer: FreeboxOffer,
     look: StaleCardLook = staleCardLook(stale = false),
+    followedDeviceIds: Set<String>? = null,
 ) {
     val empty = data.components.components.all { it.availabilityPct == null } && data.box.speeds.daily.isEmpty()
     if (empty) {
@@ -247,14 +249,14 @@ private fun StatsContent(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) { SpeedCard(data.box, data.period, end, coverage, offer, look, chartHeight = 160.dp) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                AvailabilityCard(data, end, measured, partial, look)
+                AvailabilityCard(data, end, measured, partial, look, followedDeviceIds)
                 if (data.watch.isNotEmpty()) WatchCard(data.watch, watchTotal, data.period, onOpenEntity, onSeeWatchAll, look)
             }
         }
         return
     }
     SpeedCard(data.box, data.period, end, coverage, offer, look)
-    AvailabilityCard(data, end, measured, partial, look)
+    AvailabilityCard(data, end, measured, partial, look, followedDeviceIds)
     if (data.watch.isNotEmpty()) WatchCard(data.watch, watchTotal, data.period, onOpenEntity, onSeeWatchAll, look)
 }
 
@@ -266,11 +268,15 @@ private fun AvailabilityCard(
     measured: Map<String, Int>,
     partial: Boolean,
     look: StaleCardLook,
+    followedDeviceIds: Set<String>? = null,
 ) {
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CardHeader(stringResource(R.string.stats_availability_title), look)
-            val groups = groupStatsComponents(data.components.components)
+            val groups = groupStatsComponents(data.components.components).let { g ->
+                // VAO-76 : le groupe Appareils suit la sélection de suivi de cet appareil.
+                if (followedDeviceIds == null) g else g.copy(devices = filterStatsDevices(g.devices, followedDeviceIds))
+            }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 groups.infrastructure.forEach {
                     ComponentStrip(it, data.period, end, if (partial) measured.getValue(it.id) else data.period)

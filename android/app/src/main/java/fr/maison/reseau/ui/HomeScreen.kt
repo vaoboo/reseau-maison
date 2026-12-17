@@ -86,6 +86,7 @@ fun HomeScreen(
     onOpenDevices: () -> Unit = {},
     onOpenNetwork: () -> Unit = {},
     networkSummary: String? = null,
+    suivis: SuivisCounts? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val statsState by statsViewModel.uiState.collectAsStateWithLifecycle()
@@ -180,6 +181,7 @@ private fun HomeContent(
     onOpenNetwork: () -> Unit,
     networkSummary: String? = null,
     configured: Boolean = true,
+    suivis: SuivisCounts? = null,
 ) {
     var tapoOpen by remember { mutableStateOf(false) }
     // V3.3: two columns in Expanded (tablet in landscape), summary on the left and components on the right;
@@ -188,12 +190,12 @@ private fun HomeContent(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) { HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenStats, onOpenSettings, configured) }
             Column(Modifier.weight(1f)) {
-                HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, onOpenNetwork, networkSummary, { tapoOpen = true }, titleTop = 8.dp)
+                HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, onOpenNetwork, networkSummary, { tapoOpen = true }, titleTop = 8.dp, suivis = suivis)
             }
         }
     } else {
         HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenStats, onOpenSettings, configured)
-        HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, onOpenNetwork, networkSummary, { tapoOpen = true })
+        HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, onOpenNetwork, networkSummary, { tapoOpen = true }, suivis = suivis)
     }
     val tapo = status?.components?.firstOrNull { it.id == "tapo" }
     if (tapoOpen && tapo != null) TapoSheet(tapo, entityNames) { tapoOpen = false }
@@ -268,6 +270,7 @@ private fun HomeComponents(
     networkSummary: String?,
     onOpenTapo: () -> Unit,
     titleTop: androidx.compose.ui.unit.Dp = 24.dp,
+    suivis: SuivisCounts? = null,
 ) {
     val colors = LocalAppColors.current
     val section = homeDevicesSection(status)
@@ -308,8 +311,11 @@ private fun HomeComponents(
                     onClick = onOpenNetwork,
                 )
                 HomeCardRow.Followed -> {
-                    val offline = section.offline
-                    val dot = followedRowDot(reachable, section.total, offline)
+                    // VAO-76 : la sélection de suivi (par appareil) remplace la liste dérivée des composants.
+                    val total = suivis?.total ?: section.total
+                    val online = suivis?.online ?: section.online
+                    val offline = suivis?.offline ?: section.offline
+                    val dot = followedRowDot(reachable, total, offline)
                     val chip = when (dot) {
                         RowDot.Green -> StatusLevel.Ok to stringResource(R.string.chip_online)
                         RowDot.Red -> StatusLevel.Error to stringResource(R.string.chip_offline)
@@ -318,13 +324,13 @@ private fun HomeComponents(
                     ListRow(
                         stringResource(R.string.home_devices_followed),
                         subtitle = followedRowSubtitle(
-                            reachable, section.total, section.online, offline,
+                            reachable, total, online, offline,
                             stringResource(R.string.home_devices_summary),
                             stringResource(R.string.devices_empty),
                         ),
                         titleMaxLines = 2,
                         subtitleMaxLines = 2,
-                        leading = { IconBadge(AppIcons.Devices) },
+                        leading = { IconBadge(AppIcons.Eye) },
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 StatusChip(chip.first, chip.second, compact = true)
