@@ -19,6 +19,13 @@ fun suivisGroups(rows: List<EntityRow>, ids: Set<String>, devicesKnown: Boolean)
     groupRows(rows.filter { it.entity.entityId in ids }, devicesKnown)
 
 /**
+ * VAO-78 : compteurs de la ligne « Suivis » de l'Accueil. Ils viennent de la SEULE sélection de
+ * cet appareil (jamais des composants `/status`) et valent 0 tant que rien n'est chargé.
+ */
+fun suivisRowCounts(ids: Set<String>?, rows: List<EntityRow>?): SuivisCounts =
+    suivisCounts(rows.orEmpty(), ids.orEmpty())
+
+/**
  * VAO-76 : identifiants de composants couverts par la sélection de CET appareil :
  * `ha:<device_id>` pour chaque appareil d'une entité suivie, et `meross:<entity_id>`
  * pour chaque entité suivie (l'id du composant Meross est son entité principale ;

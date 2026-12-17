@@ -261,10 +261,15 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                 )
                                 val entitiesState by entitiesVm.state.collectAsStateWithLifecycle()
                                 val followedState by followedVm.state.collectAsStateWithLifecycle()
-                                // VAO-76 : compteurs de la ligne « Suivis » (sélection de cet appareil).
-                                val suivis = (entitiesState as? EntityListState.Data)?.rows?.let {
-                                    suivisCounts(it, followedState.ids ?: emptySet())
+                                // VAO-78 : la ligne Suivis ne compte que la sélection de cet appareil ; la liste
+                                // d'entités est chargée ici pour connaître les états en ligne / hors ligne.
+                                LaunchedEffect(entitiesVm, entitiesOpening, period) {
+                                    entitiesVm.loadForOpening(entitiesOpening, days = period)
                                 }
+                                val suivis = suivisRowCounts(
+                                    followedState.ids,
+                                    (entitiesState as? EntityListState.Data)?.rows,
+                                )
                                 val names = remember(entitiesState) {
                                     (entitiesState as? EntityListState.Data)?.rows
                                         ?.associate { it.entity.entityId to displayName(it.entity) }.orEmpty()
