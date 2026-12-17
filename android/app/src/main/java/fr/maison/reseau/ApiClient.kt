@@ -9,8 +9,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 
 @Serializable
 data class ComponentStatus(
@@ -58,6 +60,19 @@ data class EntitiesResponse(
 /** Answer of [AgentApi.probeStatus]: HTTP [code], and [validBody] when it parses as a /status response. */
 data class StatusProbe(val code: Int, val validBody: Boolean)
 
+/** VAO-76 : sélection de suivi de CET appareil, stockée par l'agent et propre à chaque appareil. */
+@Serializable
+data class FollowedResponse(
+    @SerialName("device_id") val deviceId: String = "",
+    @SerialName("entity_ids") val entityIds: List<String> = emptyList(),
+)
+
+/** VAO-76 : endpoints de suivi utilisés par [FollowedViewModel] (faked in tests). */
+interface FollowedSource {
+    suspend fun followed(deviceId: String): ApiResult<FollowedResponse>
+    suspend fun putFollowed(deviceId: String, entityIds: Set<String>): ApiResult<FollowedResponse>
+}
+
 sealed interface ApiResult<out T> {
     data class Ok<T>(val value: T) : ApiResult<T>
     data object Unreachable : ApiResult<Nothing>
@@ -86,7 +101,7 @@ class AgentApi(
     baseUrl: String,
     private val token: String,
     private val client: OkHttpClient = defaultClient(),
-) : StatsSource {
+) : StatsSource, FollowedSource {
     private val base = baseUrl.trim().trimEnd('/')
 
     /** True when an agent address is configured (not blank). */
@@ -116,8 +131,10 @@ class AgentApi(
             }
         }
 
-    private fun authorized(url: okhttp3.HttpUrl): Request =
-        Request.Builder().url(url).header("Authorization", "Bearer $token").build()
+    private fun authorized(url: okhttp3.HttpUrl, deviceId: String? = null): Request =
+        Request.Builder().url(url).header("Authorization", "Bearer $token")
+            .apply { if (deviceId != null) header("X-Device-Id", deviceId) }
+            .build()
 
     /** Longer timeouts than status(): the agent itself waits up to 10 s for Home Assistant. */
     suspend fun entities(): ApiResult<EntitiesResponse> {
@@ -161,12 +178,47 @@ class AgentApi(
     override suspend fun entityIds(): Set<String>? =
         (entities() as? ApiResult.Ok)?.value?.entities?.mapTo(HashSet()) { it.entityId }
 
+    /** VAO-76 : sélection de CET appareil, propre à chaque appareil (lue chez l'agent). */
+    override suspend fun followed(deviceId: String): ApiResult<FollowedResponse> =
+        get("/followed", FollowedResponse.serializer(), client, unavailableOn503 = false, deviceId = deviceId)
+
+    /** VAO-76 : remplace la sélection de CET appareil (corps trié pour être déterministe). */
+    override suspend fun putFollowed(deviceId: String, entityIds: Set<String>): ApiResult<FollowedResponse> =
+        put("/followed", FollowedBody(entityIds.sorted()), FollowedResponse.serializer(), deviceId)
+
+    private suspend fun <T> put(
+        path: String,
+        body: FollowedBody,
+        serializer: KSerializer<T>,
+        deviceId: String,
+    ): ApiResult<T> =
+        withContext(Dispatchers.IO) {
+            try {
+                val payload = json.encodeToString(FollowedBody.serializer(), body)
+                val request = authorized("$base$path".toHttpUrl(), deviceId).newBuilder()
+                    .put(payload.toRequestBody("application/json".toMediaType()))
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    when {
+                        response.code == 401 -> ApiResult.Unauthorized
+                        response.code == 404 -> ApiResult.NotFound
+                        response.isSuccessful ->
+                            ApiResult.Ok(json.decodeFromString(serializer, response.body.string()))
+                        else -> ApiResult.Unreachable
+                    }
+                }
+            } catch (e: Exception) {
+                ApiResult.Unreachable
+            }
+        }
+
     private suspend fun <T> get(
         path: String,
         serializer: KSerializer<T>,
         client: OkHttpClient,
         unavailableOn503: Boolean,
         entityId: String? = null,
+        deviceId: String? = null,
     ): ApiResult<T> =
         withContext(Dispatchers.IO) {
             try {
@@ -180,7 +232,7 @@ class AgentApi(
                         .encodedQuery(query)
                         .build()
                 }
-                val request = authorized(url)
+                val request = authorized(url, deviceId)
                 client.newCall(request).execute().use { response ->
                     when {
                         response.code == 401 -> ApiResult.Unauthorized
@@ -208,3 +260,7 @@ class AgentApi(
             .build()
     }
 }
+
+/** VAO-76 : corps du PUT /followed. */
+@Serializable
+private data class FollowedBody(@SerialName("entity_ids") val entityIds: List<String>)
