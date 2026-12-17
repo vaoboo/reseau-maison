@@ -87,7 +87,7 @@ import fr.maison.reseau.onlineNetworkCounts
 import fr.maison.reseau.pickEntitySummary
 import java.time.Clock
 
-enum class Screen { Home, Stats, Entities, Detail, Settings, Devices, Network }
+enum class Screen { Home, Stats, Entities, Detail, Settings, Devices, Network, Followed }
 
 // V3.4, rule R4 (large fonts): navigation labels stay on one line and shrink by themselves from 12 sp to 10 sp.
 const val NAV_LABEL_MAX_SP = 12
@@ -102,7 +102,7 @@ fun back(screen: Screen, settingsFrom: Screen, detailFrom: Screen = Screen.Entit
     Screen.Home -> null
     Screen.Detail -> detailFrom
     Screen.Settings -> settingsFrom
-    Screen.Stats, Screen.Entities, Screen.Devices, Screen.Network -> Screen.Home
+    Screen.Stats, Screen.Entities, Screen.Devices, Screen.Network, Screen.Followed -> Screen.Home
 }
 
 /**
@@ -220,6 +220,25 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     onOpenSettings = ::openSettings,
                                 )
                             }
+                            Screen.Followed -> {
+                                // VAO-76 : entités suivies par CET appareil (sélection stockée par l'agent).
+                                val vm: EntityListViewModel = viewModel(
+                                    key = "entities:$url:$token",
+                                    factory = EntityListViewModel.Factory(AgentApi(url, token)),
+                                )
+                                val followedState by followedVm.state.collectAsStateWithLifecycle()
+                                val entitiesState by vm.state.collectAsStateWithLifecycle()
+                                LaunchedEffect(vm, entitiesOpening) { vm.loadForOpening(entitiesOpening, days = period) }
+                                val data = entitiesState as? EntityListState.Data
+                                SuivisScreen(
+                                    rows = data?.rows.orEmpty(),
+                                    devicesKnown = data?.devicesKnown ?: false,
+                                    ids = followedState.ids ?: emptySet(),
+                                    onOpenEntity = { openDetail(it, Screen.Followed) },
+                                    onBrowseEntities = { go(Screen.Entities) },
+                                    onBack = { back(Screen.Followed, settingsFrom)?.let { screen = it }; Unit },
+                                )
+                            }
                             Screen.Network -> NetworkScreen(
                                 AgentApi(url, token),
                                 onBack = { back(Screen.Network, settingsFrom)?.let { screen = it }; Unit },
@@ -241,6 +260,11 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     factory = EntityListViewModel.Factory(AgentApi(url, token)),
                                 )
                                 val entitiesState by entitiesVm.state.collectAsStateWithLifecycle()
+                                val followedState by followedVm.state.collectAsStateWithLifecycle()
+                                // VAO-76 : compteurs de la ligne « Suivis » (sélection de cet appareil).
+                                val suivis = (entitiesState as? EntityListState.Data)?.rows?.let {
+                                    suivisCounts(it, followedState.ids ?: emptySet())
+                                }
                                 val names = remember(entitiesState) {
                                     (entitiesState as? EntityListState.Data)?.rows
                                         ?.associate { it.entity.entityId to displayName(it.entity) }.orEmpty()
@@ -256,9 +280,10 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                 HomeScreen(
                                     vm, statsVm, onOpenSettings = ::openSettings, onOpenEntities = { go(Screen.Entities) }, entityNames = names,
                                     onOpenStats = { go(Screen.Stats) },
-                                    onOpenDevices = { go(Screen.Devices) },
+                                    onOpenDevices = { go(Screen.Followed) },
                                     onOpenNetwork = { go(Screen.Network) },
                                     networkSummary = networkCount?.let { stringResource(R.string.home_network_count, it) },
+                                    suivis = suivis,
                                 )
                             }
                             Screen.Stats -> {

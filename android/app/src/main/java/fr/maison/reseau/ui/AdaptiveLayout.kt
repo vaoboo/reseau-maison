@@ -31,7 +31,7 @@ fun contentMaxWidthDp(layout: AppLayout, screen: Screen, detailFrom: Screen): In
         Screen.Settings -> 600
         Screen.Entities -> null
         Screen.Detail -> if (detailFrom == Screen.Entities) null else 840
-        Screen.Devices, Screen.Network -> 840
+        Screen.Devices, Screen.Network, Screen.Followed -> 840
     }
 }
 
@@ -45,7 +45,7 @@ fun usesRail(layout: AppLayout): Boolean = layout != AppLayout.Compact
 fun navTab(layout: AppLayout, screen: Screen, detailFrom: Screen): Screen? = when (screen) {
     Screen.Home, Screen.Stats, Screen.Entities -> screen
     Screen.Detail -> if (isListDetail(layout, screen, detailFrom)) Screen.Entities else null
-    Screen.Settings, Screen.Devices, Screen.Network -> null
+    Screen.Settings, Screen.Devices, Screen.Network, Screen.Followed -> null
 }
 
 /**

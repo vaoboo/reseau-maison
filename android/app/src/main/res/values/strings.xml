@@ -104,7 +104,7 @@
     <string name="home_kpi_waiting">En attente de l\'agent</string>
     <string name="home_more">Plus d\'options</string>
     <string name="home_components">Appareils</string>
-    <string name="home_devices_followed">Appareils suivis</string>
+    <string name="home_devices_followed">Suivis</string>
     <string name="home_devices_summary">%1$d\u00A0en\u00A0ligne · %2$d\u00A0hors\u00A0ligne</string>
     <string name="home_network">Réseau</string>
     <string name="home_network_count">%1$d appareils connectés</string>
@@ -122,6 +122,10 @@
     <string name="devices_group_ha">Home Assistant · %1$d</string>
     <string name="devices_group_meross">Meross · %1$d</string>
     <string name="devices_empty">Aucun appareil suivi</string>
+    <!-- VAO-76 : écran des entités suivies par cet appareil. -->
+    <string name="suivis_title">Suivis</string>
+    <string name="suivis_empty">Aucune entité suivie</string>
+    <string name="suivis_browse">Parcourir les entités</string>
     <string name="devices_empty_filter">Aucun appareil ne correspond</string>
     <string name="network_title">Réseau</string>
     <string name="network_summary">%1$d appareils connectés · %2$d filaires · %3$d Wi-Fi</string>
