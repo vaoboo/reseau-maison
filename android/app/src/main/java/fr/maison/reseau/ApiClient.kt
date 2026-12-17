@@ -8,6 +8,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -73,6 +74,35 @@ interface FollowedSource {
     suspend fun putFollowed(deviceId: String, entityIds: Set<String>): ApiResult<FollowedResponse>
 }
 
+/** VAO-90 : profil réseau enregistré sur l'agent (réponse du PUT /network/devices/{mac}). */
+@Serializable
+data class NetworkProfile(
+    val mac: String,
+    @SerialName("custom_name") val customName: String? = null,
+    val icon: String? = null,
+    val room: String? = null,
+    @SerialName("custom_link") val customLink: String? = null,
+)
+
+/** VAO-90 : corps du PUT /network/devices/{mac} ; un champ null efface la personnalisation. */
+@Serializable
+data class NetworkProfileBody(
+    @SerialName("custom_name") val customName: String? = null,
+    val icon: String? = null,
+    val room: String? = null,
+    @SerialName("custom_link") val customLink: String? = null,
+)
+
+/** VAO-90 : écriture de la personnalisation réseau (faked in tests). */
+interface NetworkWriteSource {
+    suspend fun putNetworkDevice(mac: String, body: NetworkProfileBody): ApiResult<NetworkProfile>
+}
+
+/** VAO-90 : détail d'un composant réseau, présence et coupures (faked in tests). */
+interface ComponentStatsSource {
+    suspend fun statsComponent(component: String, days: Int): ApiResult<ComponentDetailStats>
+}
+
 sealed interface ApiResult<out T> {
     data class Ok<T>(val value: T) : ApiResult<T>
     data object Unreachable : ApiResult<Nothing>
@@ -101,7 +131,7 @@ class AgentApi(
     baseUrl: String,
     private val token: String,
     private val client: OkHttpClient = defaultClient(),
-) : StatsSource, FollowedSource {
+) : StatsSource, FollowedSource, NetworkWriteSource, ComponentStatsSource {
     private val base = baseUrl.trim().trimEnd('/')
 
     /** True when an agent address is configured (not blank). */
@@ -171,7 +201,17 @@ class AgentApi(
             EntityDetailStats.serializer(),
             client,
             unavailableOn503 = false,
-            entityId = entityId,
+            segment = "/stats/entities" to entityId,
+        )
+
+    /** VAO-90 : détail d'un composant `net:<mac>` (présence, coupures, jours), MAC à deux-points gardée. */
+    override suspend fun statsComponent(component: String, days: Int): ApiResult<ComponentDetailStats> =
+        get(
+            "/stats/components/{id}?days=$days",
+            ComponentDetailStats.serializer(),
+            client,
+            unavailableOn503 = false,
+            segment = "/stats/components" to component,
         )
 
     /** VAO-73: ids of /entities, the list both the Entités chip and the À surveiller link count on. */
@@ -184,18 +224,25 @@ class AgentApi(
 
     /** VAO-76 : remplace la sélection de CET appareil (corps trié pour être déterministe). */
     override suspend fun putFollowed(deviceId: String, entityIds: Set<String>): ApiResult<FollowedResponse> =
-        put("/followed", FollowedBody(entityIds.sorted()), FollowedResponse.serializer(), deviceId)
+        put("$base/followed".toHttpUrl(), FollowedBody(entityIds.sorted()),
+            FollowedBody.serializer(), FollowedResponse.serializer(), deviceId)
 
-    private suspend fun <T> put(
-        path: String,
-        body: FollowedBody,
+    /** VAO-90 : enregistre la personnalisation d'un appareil (MAC en segment de chemin, encodée par HttpUrl). */
+    override suspend fun putNetworkDevice(mac: String, body: NetworkProfileBody): ApiResult<NetworkProfile> =
+        put("$base/network/devices".toHttpUrl().newBuilder().addPathSegment(mac).build(),
+            body, NetworkProfileBody.serializer(), NetworkProfile.serializer())
+
+    private suspend fun <B, T> put(
+        url: HttpUrl,
+        body: B,
+        bodySerializer: KSerializer<B>,
         serializer: KSerializer<T>,
-        deviceId: String,
+        deviceId: String? = null,
     ): ApiResult<T> =
         withContext(Dispatchers.IO) {
             try {
-                val payload = json.encodeToString(FollowedBody.serializer(), body)
-                val request = authorized("$base$path".toHttpUrl(), deviceId).newBuilder()
+                val payload = json.encodeToString(bodySerializer, body)
+                val request = authorized(url, deviceId).newBuilder()
                     .put(payload.toRequestBody("application/json".toMediaType()))
                     .build()
                 client.newCall(request).execute().use { response ->
@@ -217,18 +264,18 @@ class AgentApi(
         serializer: KSerializer<T>,
         client: OkHttpClient,
         unavailableOn503: Boolean,
-        entityId: String? = null,
+        segment: Pair<String, String>? = null,
         deviceId: String? = null,
     ): ApiResult<T> =
         withContext(Dispatchers.IO) {
             try {
-                val url = if (entityId == null) {
+                val url = if (segment == null) {
                     "$base$path".toHttpUrl()
                 } else {
-                    // The entity id goes in a path segment (encoded by HttpUrl), then the query.
+                    // The id goes in a path segment (encoded by HttpUrl), then the query.
                     val (_, query) = path.split("?", limit = 2)
-                    "$base/stats/entities".toHttpUrl().newBuilder()
-                        .addPathSegment(entityId)
+                    "$base${segment.first}".toHttpUrl().newBuilder()
+                        .addPathSegment(segment.second)
                         .encodedQuery(query)
                         .build()
                 }

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from ipaddress import IPv4Address
 
 # Petite table embarquée : pas de dépendance, pas de réseau, aucune adresse de la maison.
 _VENDORS = {
@@ -50,3 +51,13 @@ def normalize_name(value: object) -> str | None:
     ascii_text = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
     words = re.findall(r"[A-Z0-9]+", ascii_text.upper())
     return " ".join(words).lower() or None
+
+
+def ipv4(value: object) -> str | None:
+    """Adresse IPv4 canonique, ou None : jamais IPv6, jamais autre chose qu'une chaîne valide."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        return str(IPv4Address(value.strip()))
+    except ValueError:
+        return None

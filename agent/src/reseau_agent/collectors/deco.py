@@ -12,7 +12,7 @@ from Crypto.Cipher import AES, PKCS1_v1_5
 from Crypto.PublicKey import RSA
 from Crypto.Util.Padding import pad, unpad
 
-from reseau_agent.collectors.mac import normalize_mac, vendor_prefix
+from reseau_agent.collectors.mac import ipv4, normalize_mac, vendor_prefix
 from reseau_agent.models import NetworkDevice, NetworkSnapshot
 
 
@@ -81,6 +81,7 @@ def _clients(rows: list, now: datetime) -> list[NetworkDevice]:
         found[mac] = NetworkDevice(
             mac=mac, hostname=_decode_name(row.get("name")), vendor=vendor_prefix(mac),
             link=link, online=online if isinstance(online, bool) else True, seen_at=now,
+            ip=ipv4(row.get("ip")),
         )
     return [found[mac] for mac in sorted(found)]
 

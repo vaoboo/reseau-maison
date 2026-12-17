@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 
-from reseau_agent.collectors.mac import normalize_mac, vendor_prefix
+from reseau_agent.collectors.mac import ipv4, normalize_mac, vendor_prefix
 from reseau_agent.models import CheckResult, NetworkDevice, NetworkSnapshot, SpeedSample
 
 LAN_PATH = "lan/browser/pub/"
@@ -68,7 +68,10 @@ def _link(value: Any) -> str:
 
 
 def _merge_network_rows(lan: list[dict], leases: list[dict], now: datetime) -> list[NetworkDevice]:
-    """Fusion par MAC normalisée ; le nom LAN est prioritaire, le bail DHCP le complète."""
+    """Fusion par MAC normalisée ; le nom LAN est prioritaire, le bail DHCP le complète.
+
+    VAO-90 : l'IPv4 (jamais IPv6) est conservée ; le bail DHCP prime sur l'adresse LAN.
+    """
     found: dict[str, NetworkDevice] = {}
     for row in lan:
         mac = normalize_mac(row.get("mac"))
@@ -83,6 +86,7 @@ def _merge_network_rows(lan: list[dict], leases: list[dict], now: datetime) -> l
             link=_link(row.get("link") or row.get("media") or row.get("type")),
             online=online,
             seen_at=now,
+            ip=ipv4(row.get("primary_addr") or row.get("ip")),
         )
     for row in leases:
         mac = normalize_mac(row.get("mac"))
@@ -91,10 +95,11 @@ def _merge_network_rows(lan: list[dict], leases: list[dict], now: datetime) -> l
         previous = found.get(mac)
         hostname = _text(row.get("hostname")) or _text(row.get("comment"))
         vendor = _text(row.get("vendor_name")) or _text(row.get("vendor"))
+        lease_ip = ipv4(row.get("ip"))
         if previous is None:
             found[mac] = NetworkDevice(
                 mac=mac, hostname=hostname, vendor=vendor or vendor_prefix(mac),
-                link="wired", online=True, seen_at=now,
+                link="wired", online=True, seen_at=now, ip=lease_ip,
             )
         else:
             found[mac] = NetworkDevice(
@@ -104,6 +109,7 @@ def _merge_network_rows(lan: list[dict], leases: list[dict], now: datetime) -> l
                 link=previous.link,
                 online=previous.online or True,
                 seen_at=now,
+                ip=lease_ip or previous.ip,
             )
     return [found[mac] for mac in sorted(found)]
 

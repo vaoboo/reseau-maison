@@ -31,7 +31,9 @@ fun contentMaxWidthDp(layout: AppLayout, screen: Screen, detailFrom: Screen): In
         Screen.Settings -> 600
         Screen.Entities -> null
         Screen.Detail -> if (detailFrom == Screen.Entities) null else 840
-        Screen.Devices, Screen.Network, Screen.Followed -> 840
+        Screen.Devices, Screen.Followed -> 840
+        // VAO-90 : la liste Réseau et son détail vivent côte à côte, comme Entités.
+        Screen.Network -> null
     }
 }
 

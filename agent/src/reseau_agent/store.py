@@ -12,6 +12,10 @@ NETWORK_ABSENT_AFTER = timedelta(days=7)
 NETWORK_STATE_KEY = "network_state"
 # VAO-76 : une clé kv par appareil Android ("followed:<device_id>"), valeur = liste JSON triée d'entity_id.
 FOLLOWED_PREFIX = "followed:"
+# VAO-90 : IP et personnalisation réseau en kv, par MAC (jamais dans network_devices, schéma verrouillé).
+NET_IP_PREFIX = "net_ip:"
+NET_PROFILE_PREFIX = "net_profile:"
+PROFILE_FIELDS = ("custom_name", "icon", "room", "custom_link")
 
 
 def _followed_key(device_id: str) -> str:
@@ -244,9 +248,10 @@ class Store:
         }
         with self.conn:
             self._set_kv_unlocked(NETWORK_STATE_KEY, json.dumps(state))
-        self._record_components_rows(now, [CheckResult(
-            "network", snapshot.ok, snapshot.error, {}, snapshot.polled_at, "Recensement réseau",
-        )], observe=False)
+        with self.conn:
+            self._record_components_rows(now, [CheckResult(
+                "network", snapshot.ok, snapshot.error, {}, snapshot.polled_at, "Recensement réseau",
+            )], observe=False)
         if not snapshot.ok:
             return
 
@@ -272,9 +277,10 @@ class Store:
                 f"net:{row['mac']}", online, None if online else "absent",
                 {"online": int(online)}, now, label,
             ))
-        self._record_components_rows(
-            now, results, known_prefix="net:", removed_reason="device_absent", observe=False,
-        )
+        with self.conn:
+            self._record_components_rows(
+                now, results, known_prefix="net:", removed_reason="device_absent", observe=False,
+            )
 
     def network_state(self) -> dict:
         """Dernier résultat de sondage, sans aucune adresse IP."""
@@ -332,6 +338,7 @@ class Store:
                 self.conn.execute("DELETE FROM current_status WHERE component = ?", (code,))
                 self.conn.execute("DELETE FROM components WHERE code = ?", (code,))
                 self.conn.execute("DELETE FROM network_devices WHERE mac = ?", (mac,))
+                self._delete_network_extras(mac)
         return len(macs)
 
     def upsert_network_devices(self, devices, now: datetime,
@@ -363,6 +370,9 @@ class Store:
                         "ha_device_id=COALESCE(?,ha_device_id) WHERE mac=?",
                         (d.hostname, d.vendor, d.link, to_iso(d.seen_at), int(d.online), ha_id, d.mac),
                     )
+                # VAO-90 : la dernière IPv4 connue survit à un sondage sans adresse.
+                if d.ip:
+                    self._set_kv_unlocked(NET_IP_PREFIX + d.mac, d.ip)
         return seen_before
 
     def list_network_devices(self) -> list[dict]:
@@ -371,6 +381,55 @@ class Store:
             "ORDER BY last_seen_at DESC"
         ).fetchall()
         return [dict(r) for r in rows]
+
+    def network_ips(self) -> dict[str, str]:
+        """VAO-90 : {mac: dernière IPv4 connue}, rangée en kv par le sondage."""
+        return {r[0][len(NET_IP_PREFIX):]: r[1] for r in self.conn.execute(
+            "SELECT key, value FROM kv WHERE key LIKE ?", (NET_IP_PREFIX + "%",))}
+
+    def network_profile(self, mac: str) -> dict:
+        """VAO-90 : personnalisation d'un appareil ({} par défaut, JSON illisible toléré)."""
+        raw = self.get_kv(NET_PROFILE_PREFIX + mac)
+        if not raw:
+            return {}
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            return {}
+        if not isinstance(data, dict):
+            return {}
+        return {k: data.get(k) for k in PROFILE_FIELDS}
+
+    def network_profiles(self) -> dict[str, dict]:
+        """VAO-90 : {mac: personnalisation} pour les profils lisibles."""
+        profiles: dict[str, dict] = {}
+        for key, value in self.conn.execute(
+                "SELECT key, value FROM kv WHERE key LIKE ?", (NET_PROFILE_PREFIX + "%",)):
+            try:
+                data = json.loads(value)
+            except ValueError:
+                continue
+            if isinstance(data, dict):
+                profiles[key[len(NET_PROFILE_PREFIX):]] = {k: data.get(k) for k in PROFILE_FIELDS}
+        return profiles
+
+    def set_network_profile(self, mac: str, fields: dict, now: datetime) -> dict | None:
+        """VAO-90 : fusionne les clés présentes de `fields` (None efface) ; None si la MAC est inconnue."""
+        if self.conn.execute("SELECT 1 FROM network_devices WHERE mac = ?", (mac,)).fetchone() is None:
+            return None
+        current = self.network_profile(mac)
+        merged = {k: current.get(k) for k in PROFILE_FIELDS}
+        for key in PROFILE_FIELDS:
+            if key in fields:
+                value = fields[key]
+                merged[key] = (value.strip() or None) if isinstance(value, str) else value
+        self.set_kv(NET_PROFILE_PREFIX + mac, json.dumps({**merged, "updated_at": to_iso(now)}))
+        return merged
+
+    def _delete_network_extras(self, mac: str) -> None:
+        """VAO-90 : IP et personnalisation disparaissent avec l'appareil purgé."""
+        self.conn.execute("DELETE FROM kv WHERE key IN (?, ?)",
+                          (NET_IP_PREFIX + mac, NET_PROFILE_PREFIX + mac))
 
     def latest(self) -> dict[str, CheckResult]:
         rows = self.conn.execute(
@@ -413,6 +472,7 @@ class Store:
                 self.conn.execute("DELETE FROM current_status WHERE component = ?", (code,))
                 self.conn.execute("DELETE FROM components WHERE code = ?", (code,))
                 self.conn.execute("DELETE FROM network_devices WHERE mac = ?", (row[0],))
+                self._delete_network_extras(row[0])
                 network_count += 1
         return PurgeReport(*counts, network_devices=network_count)
 

@@ -100,3 +100,14 @@ data class EntityDetailStats(
     val outages: List<Outage> = emptyList(),
     val daily: List<DayPoint> = emptyList(),
 )
+
+/** VAO-90 : détail d'un composant réseau (`GET /stats/components/{id}`), même formes que l'entité. */
+@Serializable
+data class ComponentDetailStats(
+    val id: String = "",
+    val label: String? = null,
+    @SerialName("availability_pct") val availabilityPct: Double? = null,
+    @SerialName("observed_pct") val observedPct: Double? = null,
+    val outages: List<Outage> = emptyList(),
+    val daily: List<DayPoint> = emptyList(),
+)

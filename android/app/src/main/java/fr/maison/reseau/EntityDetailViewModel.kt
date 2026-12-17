@@ -89,8 +89,21 @@ class EntityDetailViewModel(
     }
 }
 
-internal fun toData(d: EntityDetailStats, now: Instant): StatsPart.Data {
-    val items = d.outages.map { o ->
+internal fun toData(d: EntityDetailStats, now: Instant): StatsPart.Data =
+    toData(d.outages, d.availabilityPct, d.observedPct, d.daily, now)
+
+/** VAO-90 : même corps pour le détail d'un composant réseau (surcharge de [toData]). */
+internal fun toData(d: ComponentDetailStats, now: Instant): StatsPart.Data =
+    toData(d.outages, d.availabilityPct, d.observedPct, d.daily, now)
+
+private fun toData(
+    outages: List<Outage>,
+    availabilityPct: Double?,
+    observedPct: Double?,
+    daily: List<DayPoint>,
+    now: Instant,
+): StatsPart.Data {
+    val items = outages.map { o ->
         val start = parseInstantOrNull(o.startedAt)
         val end = o.endedAt?.let(::parseInstantOrNull) ?: now.takeIf { o.endedAt == null }
         val secs = if (start != null && end != null) Duration.between(start, end).seconds.coerceAtLeast(0) else 0L
@@ -98,11 +111,11 @@ internal fun toData(d: EntityDetailStats, now: Instant): StatsPart.Data {
     }
     val recent = items.sortedByDescending { parseInstantOrNull(it.outage.startedAt) ?: Instant.MIN }
     return StatsPart.Data(
-        availabilityPct = d.availabilityPct,
+        availabilityPct = availabilityPct,
         outageCount = items.size,
         totalDowntimeS = items.sumOf { it.durationS },
         outages = recent.take(MAX_OUTAGES_SHOWN),
-        daily = d.daily,
-        observedPct = d.observedPct,
+        daily = daily,
+        observedPct = observedPct,
     )
 }

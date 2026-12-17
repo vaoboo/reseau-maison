@@ -37,7 +37,7 @@ class AdaptiveLayoutTest {
         assertEquals(840, contentMaxWidthDp(AppLayout.Expanded, Screen.Detail, Screen.Stats))
         assertEquals(600, contentMaxWidthDp(AppLayout.Expanded, Screen.Settings, Screen.Home))
         assertEquals(840, contentMaxWidthDp(AppLayout.Expanded, Screen.Devices, Screen.Home))
-        assertEquals(840, contentMaxWidthDp(AppLayout.Expanded, Screen.Network, Screen.Home))
+        assertNull(contentMaxWidthDp(AppLayout.Expanded, Screen.Network, Screen.Home))
         // List and detail side by side use the whole width.
         assertNull(contentMaxWidthDp(AppLayout.Expanded, Screen.Entities, Screen.Entities))
         assertNull(contentMaxWidthDp(AppLayout.Expanded, Screen.Detail, Screen.Entities))

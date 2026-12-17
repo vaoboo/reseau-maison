@@ -119,4 +119,17 @@ object AppIcons {
     val Router: ImageVector by lazy {
         outline("Router", "M3 15h18a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z", "M7 18.5h.01M11 18.5h.01M12 15V9M8 11a6 6 0 0 1 8 0M5 8a10 10 0 0 1 14 0")
     }
+    // VAO-90 : équipements manquants du catalogue réseau, dessinés à la main (aucune bibliothèque).
+    val Phone: ImageVector by lazy {
+        outline("Phone", "M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3z", "M11 18h2", width = 1.8f)
+    }
+    val Tv: ImageVector by lazy {
+        outline("Tv", "M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z", "M8 21h8", "M12 18v3", width = 1.8f)
+    }
+    val Speaker: ImageVector by lazy {
+        outline("Speaker", "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z", "M10 7.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0", "M8.5 15.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0", width = 1.8f)
+    }
+    val Printer: ImageVector by lazy {
+        outline("Printer", "M7 8V4h10v4", "M7 20v-4", "M17 20v-4", "M5 8h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z", "M7 16h10v5H7z", "M17.5 11.5h.01", width = 1.8f)
+    }
 }

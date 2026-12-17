@@ -172,6 +172,22 @@ def component_stats(store: Store, component: str, window: Window, now: datetime,
     return _compute(_load_observed(store, now), _load_component_outages(store, component, now), window, tz)
 
 
+def _outage_rows(store: Store, component: str, window: Window, now: datetime) -> list[dict]:
+    """VAO-90 : coupures chevauchant la fenêtre, triées par date de début, horodatages normalisés."""
+    rows = store.conn.execute(
+        "SELECT started_at, ended_at, end_reason FROM component_outages WHERE component = ? "
+        "ORDER BY started_at, id", (component,)).fetchall()
+    shown = []
+    for started, ended, reason in rows:
+        if _overlapping([(_outage_interval(started, ended, now), ended is None)], window):
+            shown.append({
+                "started_at": from_iso(started).isoformat(),
+                "ended_at": from_iso(ended).isoformat() if ended else None,
+                "end_reason": reason,
+            })
+    return shown
+
+
 def _entity_observed(observed: list[Interval], first: str, last: str, ha_down: list[Interval],
                      now: datetime) -> list[Interval]:
     last_dt = from_iso(last)
@@ -253,6 +269,21 @@ class StatsService:
         """VAO-51: availability for one component (used by /network), same logic as stats."""
         days, now, window = self._window(days)
         return component_stats(self._store, component, window, now, self._tz).availability_pct
+
+    def component(self, component: str, days: int) -> dict | None:
+        """VAO-90 : détail d'un composant (net:<mac>), None quand il n'existe pas."""
+        label = self._labels().get(component)
+        if label is None:
+            return None
+        days, now, window = self._window(days)
+        s = component_stats(self._store, component, window, now, self._tz)
+        return {
+            "id": component, "label": label,
+            "availability_pct": s.availability_pct,
+            "observed_pct": self._observed_pct(window, now),
+            "outages": _outage_rows(self._store, component, window, now),
+            "daily": [{"date": d.date, "availability_pct": d.availability_pct} for d in s.daily],
+        }
 
     def components(self, days: int) -> dict:
         days, now, window = self._window(days)

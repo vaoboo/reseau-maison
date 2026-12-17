@@ -148,7 +148,7 @@ async def test_fetch_network_offline_returns_clean_state():
     assert snapshot.error == "box injoignable"
 
 
-def test_network_models_are_serializable_without_any_address_field():
-    device = NetworkDevice(M1, "Sonos", "Documentation", "wifi", True, NOW)
-    assert "ip" not in json.dumps(device.__dict__, default=str)
+def test_network_models_are_serializable_with_an_ipv4_field():
+    device = NetworkDevice(M1, "Sonos", "Documentation", "wifi", True, NOW, "192.0.2.1")
+    assert json.loads(json.dumps(device.__dict__, default=str))["ip"] == "192.0.2.1"
     assert NetworkSnapshot([device], NOW, True, None).error is None
