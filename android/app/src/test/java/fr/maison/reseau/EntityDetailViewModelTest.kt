@@ -53,7 +53,7 @@ class EntityDetailViewModelTest {
         val vm = EntityDetailViewModel(api, entity, clock)
         assertEquals(StatsPart.Loading, vm.state.value.stats)
         vm.load().join()
-        assertEquals(listOf("switch.prise" to 60), api.calls)
+        assertEquals(listOf("switch.prise" to 7), api.calls)
         val d = vm.state.value.stats as StatsPart.Data
         assertEquals(94.2, d.availabilityPct!!, 0.0)
         assertEquals(listOf("2026-12-10T10:00:00Z", "2026-12-05T10:00:00Z", "2026-12-01T10:00:00Z"), d.outages.map { it.outage.startedAt })

@@ -3,7 +3,7 @@ package fr.maison.reseau
 import fr.maison.reseau.ui.Thresholds
 
 /** Période par défaut, partagée par Statistiques, Entités et Détail (7/30/60 jours, VAO-26). */
-const val DEFAULT_PERIOD = 60
+const val DEFAULT_PERIOD = 7
 
 /**
  * Plus grand choix de période proposé (7/30/60) qui tient à la fois dans [days] et dans ce que l'agent
