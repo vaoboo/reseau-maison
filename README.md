@@ -14,6 +14,10 @@ Qualité : TDD strict (hook `tdd_guard.py`), aucune nouvelle dépendance sans ti
 
 ## L'équipe d'agents
 
+![L'équipe CAIA](doc/equipe/team.png)
+
+*Les agents de CAIA en open space ; **Vaobo**, directeur, à part dans son bureau vitré (à droite).*
+
 Le travail est piloté depuis le projet Linear « Réseau Maison » (équipe VAO). Chaque action laisse un commentaire signé dans le ticket.
 
 | Agent | Rôle | Signature |
