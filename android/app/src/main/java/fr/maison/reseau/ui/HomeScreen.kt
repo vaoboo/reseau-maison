@@ -150,13 +150,13 @@ fun HomeScreen(
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 when (val s = state) {
                     MainUiState.Loading -> Box(Modifier.fillMaxWidth().padding(48.dp), Alignment.Center) { CircularProgressIndicator() }
-                    MainUiState.NotConfigured -> HomeContent(null, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary, configured = false)
+                    MainUiState.NotConfigured -> HomeContent(null, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary, configured = false, suivis = suivis)
                     MainUiState.Unauthorized -> Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(stringResource(R.string.main_unauthorized), color = colors.error)
                         Button(onClick = onOpenSettings) { Text(stringResource(R.string.stats_unauthorized_settings)) }
                     }
-                    is MainUiState.Data -> HomeContent(s.status, true, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary)
-                    is MainUiState.Unreachable -> HomeContent(s.lastKnown, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary)
+                    is MainUiState.Data -> HomeContent(s.status, true, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary, suivis = suivis)
+                    is MainUiState.Unreachable -> HomeContent(s.lastKnown, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary, suivis = suivis)
                 }
             }
         }
@@ -311,10 +311,10 @@ private fun HomeComponents(
                     onClick = onOpenNetwork,
                 )
                 HomeCardRow.Followed -> {
-                    // VAO-76 : la sélection de suivi (par appareil) remplace la liste dérivée des composants.
-                    val total = suivis?.total ?: section.total
-                    val online = suivis?.online ?: section.online
-                    val offline = suivis?.offline ?: section.offline
+                    // VAO-78 : compteurs de la seule sélection de suivi, jamais des composants /status.
+                    val total = suivis?.total ?: 0
+                    val online = suivis?.online ?: 0
+                    val offline = suivis?.offline ?: 0
                     val dot = followedRowDot(reachable, total, offline)
                     val chip = when (dot) {
                         RowDot.Green -> StatusLevel.Ok to stringResource(R.string.chip_online)
