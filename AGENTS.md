@@ -54,7 +54,7 @@ These rules are enforced by `.claude/hooks/tdd_guard.py`. Bypassing is blocked a
 |-------|----------|
 | **No new dependencies** | Verified in every PR diff. `CLAUDE.md` prohibits adding libraries (no navigation, no graphs, no `material-icons-extended`). |
 | **No IP/tokens/real device names** | Never commit `config.toml`, private agent address, Freebox token, or real NTFY topic in code/commits/tickets. Ask to configure on phone via Settings screen. |
-| **Read-only application** | No command is sent to the agent. The app is lecture seule — verify no `pm clear`, no API calls that modify state. |
+| **Read-only application** | No command is sent to the agent, except the follow selection (VAO-76): `PUT /followed` writes this device's followed entities. Verify no `pm clear`, no other state-modifying API calls. |
 | **String `home_network` dual usage** | Single string `home_network` used twice: cell title + section label above the card (L90 in `strings.xml`). Changing it affects both places. |
 | **SQLite migration v4→v5** | `ensure_schema()` in `schema.py` runs `migrate_v4_to_v5()` automatically. New `agent_status` table: `id, last_success, status, last_seen_at, error_count, updated_at`. Migration is idempotent. |
 | **Pierre the agent** | Technical lead agent (`/pierre-review <ticket-id>` or `/pierre`). Can auto-merge PRs when `PIERRE_AUTONOMOUS_MERGE=true` and all criteria pass (25/25 tests green, no new deps, no IP/tokens, TDD respected). User retains final approval per `CLAUDE.md`. |

@@ -19,3 +19,10 @@ fun devicesGroupPct(devices: List<ComponentStats>): Int? {
 
 fun devicesGroupLabel(count: Int, pct: Int?, format: String): String =
     String.format(format, count, pct ?: 0)
+
+/**
+ * VAO-76 : le groupe « Appareils » ne garde que les appareils de la sélection de suivi
+ * de CET appareil (`ha:<device_id>` d'une entité suivie, `meross:<entité principale>` suivie).
+ */
+fun filterStatsDevices(devices: List<ComponentStats>, followedDeviceIds: Set<String>): List<ComponentStats> =
+    devices.filter { it.id in followedDeviceIds }

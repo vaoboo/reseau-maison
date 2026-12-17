@@ -510,3 +510,14 @@ Version 3.8 (versionCode 13), plan `doc/superpowers/plan/app-v3.8.md`, ticket Li
 - Le séparateur des deux familles utilise le jeton `outline` au lieu d'`outlineCard` ; aucune couleur en dur dans l'écran.
 - Zones tactiles des puces inchangées (VAO-24 s'en occupe). Aucun modèle de données ne change ; l'application reste en lecture seule.
 - La vérification sur le Galaxy S25 et la tablette (police 1,0 et 1,3) est faite par le testeur.
+
+## Changements de la V3.9 : suivis par entité (VAO-76)
+
+Décisions utilisateur des 16-17/12/2026 ; maquette validée doc/superpowers/maquettes/V3.8_maquette_suivis_entites_v3.html ; plan doc/superpowers/plan/vao-76-plan.md.
+
+- **Suivi par entité, par appareil** : dans la bannière du Détail, à côté de l'état, bloc icône (œil / œil barré) + libellé sous l'icône (« Suivi », « Non suivi », « Échec »), 11 sp, cible ≥ 48 dp, TalkBack en nœud fusionné (nom stable + état). Chaque appareil Android a sa propre sélection ; l'identifiant est un UUID généré au premier lancement et stocké localement. Rien n'est partagé entre appareils.
+- **Stockage côté agent** : table kv existante, une clé par appareil (ollowed:<device_id>, liste JSON triée d'entity_id). Aucune migration de schéma.
+- **API** : GET /followed et PUT /followed, en-tête X-Device-Id obligatoire (400 device_id_required / invalid_device_id), jeton bearer habituel, corps {"entity_ids": [...]}. C'est la seule exception à la lecture seule : l'app peut guider l'agent pour la sélection des suivis.
+- **Collecte** : dès qu'au moins une sélection existe, le cycle de l'agent n'enregistre que l'union des entités suivies (et les composants ha:/meross: correspondants). Union vide = comportement historique, aucun filtre (tests existants). Une entité disparue de Home Assistant est retirée automatiquement de toutes les sélections.
+- **Écrans** : ligne d'Accueil « Suivis » (compteurs de la sélection de cet appareil), écran « Suivis » (vide par défaut, « Parcourir les entités », groupes par appareil), groupe « Appareils » des Statistiques limité aux appareils suivis.
+- **Hors périmètre** : puce et marqueur « Suivies » dans la liste Entités ; l'ancien écran « Appareils suivis » (Devices) reste sans entrée.

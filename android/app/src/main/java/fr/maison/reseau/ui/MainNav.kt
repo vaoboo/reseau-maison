@@ -302,6 +302,20 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     val clamped = clampPeriod(period, data.components.days)
                                     if (clamped != period) period = clamped
                                 }
+                                // VAO-76 : groupe Appareils des statistiques limité à la sélection de cet appareil.
+                                val entitiesVm: EntityListViewModel = viewModel(
+                                    key = "entities:$url:$token",
+                                    factory = EntityListViewModel.Factory(AgentApi(url, token)),
+                                )
+                                val entitiesState by entitiesVm.state.collectAsStateWithLifecycle()
+                                val followedState by followedVm.state.collectAsStateWithLifecycle()
+                                LaunchedEffect(entitiesVm, entitiesOpening) { entitiesVm.loadForOpening(entitiesOpening, days = period) }
+                                val followedDeviceIds = remember(entitiesState, followedState.ids) {
+                                    followedComponentIds(
+                                        (entitiesState as? EntityListState.Data)?.rows.orEmpty(),
+                                        followedState.ids ?: emptySet(),
+                                    )
+                                }
                                 StatsScreen(
                                     statsState,
                                     period,
@@ -312,6 +326,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     onSeeWatchAll = { go(Screen.Entities, EntityFilter.WithOutage) },
                                     offer = offer,
                                     scrollState = statsScroll,
+                                    followedDeviceIds = followedDeviceIds,
                                 )
                             }
                             Screen.Entities, Screen.Detail -> {

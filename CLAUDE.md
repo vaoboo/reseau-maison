@@ -2,7 +2,7 @@
 
 ## Le projet
 - Agent Python (PC Windows, 24h/24) qui surveille Home Assistant (Raspberry Pi dédié), la Freebox et les appareils Tapo, avec une base SQLite et une API `/status`, `/entities`, `/stats/*`.
-- Application Android personnelle, lecture seule, qui lit l'agent à travers le VPN OpenVPN de la Freebox.
+- Application Android personnelle, lecture seule (sauf la sélection de suivi, VAO-76), qui lit l'agent à travers le VPN OpenVPN de la Freebox.
 - Références (elles font foi, dans cet ordre) : la maquette `doc/superpowers/maquettes/`, la spec `doc/superpowers/specs/app-v3-design.md`, les plans `doc/superpowers/plan/app-v3.md`, `doc/superpowers/plan/app-v3.1.md`, `doc/superpowers/plan/app-v3.2.md` et `doc/superpowers/plan/app-v3.3.md`, les modèles de données dans `doc/superpowers/specs/`.
 
 ## Équipe d'agents
@@ -12,7 +12,7 @@ Le travail est piloté depuis le projet Linear « Réseau Maison » (équipe VAO
 - Ne fais ni merge ni push sans me demander, sauf la fusion par Pierre (tech lead) des PR qu'il a approuvées : pas besoin de mon accord pour ce merge (décision du 16/12/2026).
 - Ne copie, ne lis à voix haute et n'écris jamais `config.toml`, un jeton, l'adresse privée de l'agent ni le topic ntfy : ni dans le code, ni dans l'APK, ni dans un commit, ni dans un message. Si l'application a besoin d'être configurée, demande-moi de la configurer moi-même sur le téléphone (écran Réglages).
 - Aucune nouvelle dépendance (pas de bibliothèque de navigation, de graphiques ni `material-icons-extended`).
-- L'application reste en lecture seule : aucune commande n'est envoyée à l'agent.
+- L'application est en lecture seule, sauf la sélection de suivi (VAO-76) : elle peut écrire la liste des entités suivies de CET appareil via `PUT /followed` (en-tête `X-Device-Id`). Aucune autre commande n'est envoyée à l'agent.
 - À chaque évolution de l'application, mets à jour ensemble la spec, le plan et les modèles de données dans `doc/superpowers/`.
 - Ne commite jamais le dossier `ui-captures/` ni `ui_preview.png` (ils peuvent montrer des adresses ou des données de ma maison). Vérifie que `.gitignore` contient `ui-captures/` et `ui_preview.png`.
 - Une tâche du plan = un commit. Logique pure : test d'abord.

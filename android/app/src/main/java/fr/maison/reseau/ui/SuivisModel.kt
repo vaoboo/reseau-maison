@@ -17,3 +17,14 @@ fun suivisCounts(rows: List<EntityRow>, ids: Set<String>): SuivisCounts {
 /** VAO-76 : groupes de l'écran Suivis (même regroupement par appareil que la liste Entités). */
 fun suivisGroups(rows: List<EntityRow>, ids: Set<String>, devicesKnown: Boolean): List<EntityGroup> =
     groupRows(rows.filter { it.entity.entityId in ids }, devicesKnown)
+
+/**
+ * VAO-76 : identifiants de composants couverts par la sélection de CET appareil :
+ * `ha:<device_id>` pour chaque appareil d'une entité suivie, et `meross:<entity_id>`
+ * pour chaque entité suivie (l'id du composant Meross est son entité principale ;
+ * les clés meross sans composant correspondant sont sans effet).
+ */
+fun followedComponentIds(rows: List<EntityRow>, ids: Set<String>): Set<String> = buildSet {
+    rows.filter { it.entity.entityId in ids }.mapNotNull { it.entity.deviceId }.forEach { add("ha:$it") }
+    ids.forEach { add("meross:$it") }
+}
