@@ -44,3 +44,11 @@ fun NetworkDevice.withProfile(profile: NetworkProfile?): NetworkDevice =
         room = profile.room,
         customLink = profile.customLink,
     )
+
+/**
+ * VAO-91 : applique les profils enregistrés à l'inventaire complet avant comptage, recherche et
+ * regroupement par pièce : la liste reflète un enregistrement sans recharger (une pièce effacée
+ * passe dans « Sans pièce »).
+ */
+fun List<NetworkDevice>.withProfiles(profiles: Map<String, NetworkProfile>): List<NetworkDevice> =
+    map { d -> d.withProfile(networkMac(d)?.let(profiles::get)) }

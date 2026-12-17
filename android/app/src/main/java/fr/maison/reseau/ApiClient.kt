@@ -241,7 +241,7 @@ class AgentApi(
     ): ApiResult<T> =
         withContext(Dispatchers.IO) {
             try {
-                val payload = json.encodeToString(bodySerializer, body)
+                val payload = writeJson.encodeToString(bodySerializer, body)
                 val request = authorized(url, deviceId).newBuilder()
                     .put(payload.toRequestBody("application/json".toMediaType()))
                     .build()
@@ -299,6 +299,13 @@ class AgentApi(
     companion object {
         const val ENTITIES_TIMEOUT_SECONDS = 15L
         private val json = Json { ignoreUnknownKeys = true }
+
+        /**
+         * VAO-91 : corps d'écriture avec les valeurs par défaut comprises. L'agent fusionne les clés
+         * présentes : un champ null omis garderait l'ancienne valeur au lieu de l'effacer
+         * (« Sans pièce » ne retirerait jamais la pièce).
+         */
+        private val writeJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(5, TimeUnit.SECONDS)

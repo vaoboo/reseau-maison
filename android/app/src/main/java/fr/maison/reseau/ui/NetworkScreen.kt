@@ -72,6 +72,7 @@ import fr.maison.reseau.networkSubtitle
 import fr.maison.reseau.onlineNetworkCounts
 import fr.maison.reseau.onlineNetworkDevices
 import fr.maison.reseau.withProfile
+import fr.maison.reseau.withProfiles
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -230,7 +231,9 @@ private fun NetworkData(
         }
         return
     }
-    val online = onlineNetworkDevices(response.devices)
+    // VAO-91 : les profils enregistrés sont appliqués avant comptage, recherche et regroupement,
+    // pour que la liste (groupes compris) reflète l'enregistrement sans recharger.
+    val online = onlineNetworkDevices(response.devices).withProfiles(profiles)
     val c = onlineNetworkCounts(online)
     NetworkSummary(response.polledAt, c)
     val listState = rememberLazyListState()
@@ -287,7 +290,7 @@ private fun NetworkData(
         for (group in groupNetworkDevices(devices)) {
             item(key = "header:${group.key}") { NetworkGroupHeader(group) }
             itemsIndexed(group.devices, key = { index, d -> "${group.key}:$index:${networkMac(d) ?: d.key}" }) { _, d ->
-                NetworkRow(d.withProfile(networkMac(d)?.let { profiles[it] }), onClick = { onSelect(networkMac(d) ?: d.key) })
+                NetworkRow(d, onClick = { onSelect(networkMac(d) ?: d.key) })
             }
         }
     }
