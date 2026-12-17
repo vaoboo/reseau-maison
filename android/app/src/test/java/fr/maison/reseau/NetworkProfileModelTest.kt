@@ -94,4 +94,10 @@ class NetworkProfileModelTest {
         assertEquals("Caméra", new.customName)
         assertEquals("2026-12-01T00:00:00+00:00", new.firstSeenAt)
     }
+
+    @Test fun chip_filter_uses_the_effective_link_like_the_counters() {
+        val d = device(customLink = "wired", link = "wifi")
+        assertEquals(listOf(d.name), sortNetworkDevices(listOf(d), NetworkFilter.Wired).map { it.name })
+        assertEquals(emptyList<String>(), sortNetworkDevices(listOf(d), NetworkFilter.Wifi).map { it.name })
+    }
 }

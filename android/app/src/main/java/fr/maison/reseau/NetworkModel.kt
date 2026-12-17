@@ -75,12 +75,12 @@ data class NetworkResponse(
 
 enum class NetworkFilter { All, Wired, Wifi, New }
 
-/** New first, then offline, then name: the order specified for the inventory. */
+/** New first, then offline, then name: the order specified for the inventory. Chips filter the effective link (VAO-90). */
 fun sortNetworkDevices(devices: List<NetworkDevice>, filter: NetworkFilter = NetworkFilter.All): List<NetworkDevice> {
     val kept = when (filter) {
         NetworkFilter.All -> devices
-        NetworkFilter.Wired -> devices.filter { it.link == "wired" }
-        NetworkFilter.Wifi -> devices.filter { it.link == "wifi" }
+        NetworkFilter.Wired -> devices.filter { effectiveLink(it) == "wired" }
+        NetworkFilter.Wifi -> devices.filter { effectiveLink(it) == "wifi" }
         NetworkFilter.New -> devices.filter { it.isNew }
     }
     return kept.sortedWith(
