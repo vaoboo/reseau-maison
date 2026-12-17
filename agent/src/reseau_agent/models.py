@@ -32,13 +32,14 @@ class EntityState:
 
 @dataclass(frozen=True)
 class NetworkDevice:
-    """VAO-51 : un client réseau, sans aucune adresse IP."""
+    """VAO-51/VAO-90 : un client réseau ; IPv4 seulement, jamais IPv6."""
     mac: str  # normalisée AA:BB:CC:DD:EE:FF
     hostname: str | None
     vendor: str | None
     link: str  # 'wired' | 'wifi'
     online: bool
     seen_at: datetime  # UTC
+    ip: str | None = None  # dernière IPv4 connue (VAO-90)
 
 
 @dataclass(frozen=True)

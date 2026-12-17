@@ -39,6 +39,7 @@ def merge_snapshots(snapshots: list[NetworkSnapshot], now: datetime) -> NetworkS
                 link="wifi" if "wifi" in (previous.link, device.link) else previous.link,
                 online=previous.online or device.online,
                 seen_at=max(previous.seen_at, device.seen_at),
+                ip=previous.ip or device.ip,
             )
     ok = any(snapshot.ok for snapshot in snapshots)
     error = None

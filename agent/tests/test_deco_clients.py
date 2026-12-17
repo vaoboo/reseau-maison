@@ -12,10 +12,10 @@ M1, M2 = "00:53:00:00:00:01", "00:53:00:00:00:02"
 def _client(fake):
     return httpx.AsyncClient(transport=httpx.MockTransport(fake))
 
-async def test_fetch_network_parses_clients_and_never_keeps_the_ip():
+async def test_fetch_network_parses_clients_and_keeps_the_ipv4():
     fake = FakeDeco(clients=[
-        {"mac": "AA-BB-CC-DD-EE-01", "name": "Salon", "online": True, "connection_type": "band5", "ip": "192.168.1.50"},
-        {"mac": "AA-BB-CC-DD-EE-02", "name": "PC", "online": False, "connection_type": "wired", "ip": "192.168.1.51"},
+        {"mac": "AA-BB-CC-DD-EE-01", "name": "Salon", "online": True, "connection_type": "band5", "ip": "192.0.2.50"},
+        {"mac": "AA-BB-CC-DD-EE-02", "name": "PC", "online": False, "connection_type": "wired", "ip": "192.0.2.51"},
     ])
     async with _client(fake) as http:
         snapshot = await DecoCollector("http://deco", "secret", http).fetch_network(NOW)
@@ -24,7 +24,7 @@ async def test_fetch_network_parses_clients_and_never_keeps_the_ip():
         ("AA:BB:CC:DD:EE:01", "Salon", "wifi", True),
         ("AA:BB:CC:DD:EE:02", "PC", "wired", False),
     ]
-    assert "192.168.1.5" not in repr(snapshot)
+    assert [d.ip for d in snapshot.devices] == ["192.0.2.50", "192.0.2.51"]
 
 async def test_fetch_network_skips_rows_without_a_valid_mac():
     fake = FakeDeco(clients=[{"mac": "pas-une-mac", "name": "X"}, {"name": "Y"}])
