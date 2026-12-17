@@ -142,8 +142,7 @@
     <string name="network_search_clear">Effacer la recherche</string>
     <string name="network_empty_search">Aucun appareil ne correspond à « %1$s »</string>
     <!-- VAO-90 : type de connexion (détecté ou personnalisé) et pièces de la fiche d'appareil. -->
-    <string name="network_link_wired">Filaire</string>
-    <string name="network_link_wifi">Wi-Fi</string>
+    <string name="network_link_wired">Filaire</string>    <string name="network_link_wifi">Wi-Fi</string>
     <string name="network_link_other">Autre</string>
     <string name="network_link_unknown">Inconnu</string>
     <string name="network_room_none">Sans pièce</string>
@@ -180,6 +179,18 @@
     <string name="room_cave">Cave</string>
     <string name="room_grenier">Grenier</string>
     <string name="room_autre">Autre</string>
+    <!-- VAO-90 : liste groupée par pièce, puces à compteurs, panneau de détail. -->
+    <string name="network_summary_polled">%1$d appareils · recensé à %2$s</string>
+    <string name="network_chip_all">Tous · %1$d</string>
+    <string name="network_chip_wired">Filaire · %1$d</string>
+    <string name="network_chip_wifi">Wi-Fi · %1$d</string>
+    <string name="network_chip_new">Nouveaux · %1$d</string>
+    <string name="network_group_new">Nouveaux venus</string>
+    <string name="network_group_none">Sans pièce</string>
+    <string name="network_group_count">%1$s · %2$d</string>
+    <string name="network_refresh">Actualiser</string>
+    <string name="network_pick_device">Choisis un appareil</string>
+    <string name="network_devices_count">%1$d appareils</string>
     <string name="stats_devices_group">Appareils · %1$d · %2$d %%</string>
     <string name="stats_group_toggle">afficher ou masquer les appareils</string>
     <string name="chip_online">En ligne</string>

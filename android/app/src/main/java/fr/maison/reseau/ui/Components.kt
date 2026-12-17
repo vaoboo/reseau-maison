@@ -193,6 +193,8 @@ fun IconBadge(
  * [titleMiddleEllipsis] (VAO-65): the title itself is cut in the middle on its single line (R1), instead of the
  * default end ellipsis; false by default, other screens unchanged.
  * [titleColor] (V3.4, VAO-10): `onSurface` by default; `onPrimaryContainer` on the selected entity row.
+ * [subtitleStyled] (VAO-90): an annotated subtitle (IPv4 in monospace) shown instead of [subtitle], same
+ * max lines and ellipsis; null by default, other screens unchanged.
  */
 @Composable
 fun ListRow(
@@ -204,6 +206,7 @@ fun ListRow(
     titleMaxLines: Int = 1,
     subtitleMaxLines: Int = 1,
     subtitleColor: Color = LocalAppColors.current.onSurfaceVariant,
+    subtitleStyled: androidx.compose.ui.text.AnnotatedString? = null,
     titleMiddleEllipsis: Boolean = false,
     idLine: String? = null,
     titleColor: Color = LocalAppColors.current.onSurface,
@@ -231,7 +234,11 @@ fun ListRow(
             if (idLine != null) {
                 Text(idLine, style = text(14, 20, color = subtitleColor), maxLines = 1, softWrap = false, overflow = TextOverflow.MiddleEllipsis)
             }
-            if (subtitle != null) Text(subtitle, style = text(14, 20, color = subtitleColor), maxLines = subtitleMaxLines, overflow = TextOverflow.Ellipsis)
+            if (subtitleStyled != null) {
+                Text(subtitleStyled, style = text(14, 20, color = subtitleColor), maxLines = subtitleMaxLines, overflow = TextOverflow.Ellipsis)
+            } else if (subtitle != null) {
+                Text(subtitle, style = text(14, 20, color = subtitleColor), maxLines = subtitleMaxLines, overflow = TextOverflow.Ellipsis)
+            }
         }
         trailing?.invoke()
     }
