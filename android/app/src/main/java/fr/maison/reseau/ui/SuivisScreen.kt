@@ -30,9 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.maison.reseau.EntityRow
 import fr.maison.reseau.R
-import fr.maison.reseau.isUnavailable
-import fr.maison.reseau.rowStateText
-import java.time.Instant
 
 /**
  * VAO-76 : « Suivis » - entités suivies par CET appareil (sélection locale à l'appareil,
@@ -94,7 +91,6 @@ fun SuivisScreen(
             }
             return@Column
         }
-        val now = remember(rows) { Instant.now() }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
             groups.forEach { group ->
                 item(key = "group:${group.key}") {
@@ -110,15 +106,13 @@ fun SuivisScreen(
                     )
                 }
                 items(group.rows, key = { it.row.entity.entityId }) { grouped ->
-                    val r = grouped.row
+                    // VAO-81 : la ligne est un simple index (nom + chevron), plus de badge d'état.
                     ListRow(
                         grouped.title,
-                        subtitle = rowStateText(r, now) { formatDuration(it) },
-                        subtitleColor = if (isUnavailable(r)) c.onErrorContainer else c.onSurfaceVariant,
                         trailing = {
                             Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = c.onSurfaceVariant)
                         },
-                        onClick = { onOpenEntity(r.entity.entityId) },
+                        onClick = { onOpenEntity(grouped.row.entity.entityId) },
                     )
                 }
             }
