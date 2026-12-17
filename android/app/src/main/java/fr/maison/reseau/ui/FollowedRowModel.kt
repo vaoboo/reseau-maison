@@ -7,6 +7,8 @@ import fr.maison.reseau.RowDot
  * (total == 0, agent reachable) the row is neutral grey, never green: it must
  * not claim "En ligne" when the destination screen says there is none.
  * Unreachable stays grey, any offline device stays red, otherwise green.
+ * VAO-86: no longer used by the UI (the row keeps only its chevron); kept
+ * because FollowedRowModelTest covers it and test files are immutable (TDD).
  */
 fun followedRowDot(reachable: Boolean, total: Int, offline: Int): RowDot = when {
     !reachable -> RowDot.Grey
