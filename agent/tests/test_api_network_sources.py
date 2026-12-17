@@ -1,4 +1,3 @@
-import json
 from datetime import datetime, timezone
 
 from reseau_agent.main import Deps, maybe_poll_network
@@ -41,4 +40,5 @@ async def test_network_payload_lists_each_polled_source():
         {"name": "deco", "ok": False, "error": "Deco injoignable", "polled_at": to_iso(NOW)},
     ]
     assert payload["available"] is True
-    assert "ip" not in json.dumps(payload["devices"][0])
+    assert payload["devices"][0]["mac"] == "00:53:00:00:00:01"
+    assert payload["devices"][0]["ip"] is None

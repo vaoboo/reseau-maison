@@ -1,7 +1,8 @@
-﻿"""Network inventory (VAO-51). No IP addresses are ever stored or returned."""
+﻿"""Network inventory (VAO-51). IPv4 only (VAO-90), never IPv6."""
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timedelta
 
 from reseau_agent.collectors.mac import is_locally_administered
@@ -13,6 +14,10 @@ PURGE_AFTER = timedelta(days=65)
 NETWORK_COMPONENT = "network"
 NETWORK_PREFIX = "net:"
 NETWORK_SOURCES_KEY = "network_sources"
+# VAO-90 : personnalisation d'un appareil (nom ≤ 40, icône/pièce = slug, type de connexion borné).
+PROFILE_NAME_MAX = 40
+PROFILE_SLUG = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
+CUSTOM_LINKS = ("wired", "wifi", "other")
 
 
 def device_code(mac: str) -> str:
@@ -86,9 +91,44 @@ def record_snapshot(store, snapshot: NetworkSnapshot, keep_days: int = 65,
     return seen_before
 
 
+def clean_network_profile(fields: dict) -> dict:
+    """VAO-90 : valide et normalise la personnalisation ; ValueError si un champ est invalide.
+
+    Nom découpé (vide → None, pour revenir au nom automatique), icône/pièce = slug ou None,
+    type de connexion ∈ {wired, wifi, other} ou None. Aucune appartenance n'est vérifiée ici :
+    une icône ou une pièce inconnue de l'app est conservée et repliée à l'affichage.
+    """
+    out: dict = {}
+    if "custom_name" in fields:
+        value = fields["custom_name"]
+        if value is not None and not isinstance(value, str):
+            raise ValueError("custom_name")
+        name = (value or "").strip()
+        if len(name) > PROFILE_NAME_MAX:
+            raise ValueError("custom_name")
+        out["custom_name"] = name or None
+    for key in ("icon", "room"):
+        if key in fields:
+            value = fields[key]
+            if value is None:
+                out[key] = None
+            elif isinstance(value, str) and PROFILE_SLUG.fullmatch(value):
+                out[key] = value
+            else:
+                raise ValueError(key)
+    if "custom_link" in fields:
+        value = fields["custom_link"]
+        if value is not None and value not in CUSTOM_LINKS:
+            raise ValueError("custom_link")
+        out["custom_link"] = value
+    return out
+
+
 def list_devices_for_api(store, stats, now: datetime, keep_days: int = 65) -> dict:
-    """Build /network response. No IP address is ever included."""
+    """Build /network response: automatic name and detected link stay, IPv4 and profile are added."""
     rows = store.list_network_devices()
+    ips = store.network_ips()
+    profiles = store.network_profiles()
     latest = store.latest()
     net = latest.get(NETWORK_COMPONENT)
     available = bool(net.ok) if net is not None else False
@@ -108,6 +148,7 @@ def list_devices_for_api(store, stats, now: datetime, keep_days: int = 65) -> di
         # except when first seen recently. The alerting logic uses seen_before; API uses first_seen_at freshness.
         first_seen = datetime.fromisoformat(row["first_seen_at"])
         is_new = (now - first_seen) < timedelta(hours=24)
+        profile = profiles.get(row["mac"], {})
         item = {
             "name": name,
             "vendor": row["vendor"],
@@ -119,6 +160,12 @@ def list_devices_for_api(store, stats, now: datetime, keep_days: int = 65) -> di
             "last_seen_at": row["last_seen_at"],
             "component": component,
             "availability_60": availability_60,
+            "mac": row["mac"],
+            "ip": ips.get(row["mac"]),
+            "custom_name": profile.get("custom_name"),
+            "icon": profile.get("icon"),
+            "room": profile.get("room"),
+            "custom_link": profile.get("custom_link"),
         }
         if silent:
             counts["silent"] += 1

@@ -9,8 +9,10 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from reseau_agent.collectors.home_assistant import HaUnreachable
+from reseau_agent.collectors.mac import normalize_mac
 from reseau_agent.entities import normalize_entity
 from reseau_agent.models import CheckResult
+from reseau_agent.network import clean_network_profile
 from reseau_agent.stats import StatsService
 
 log = logging.getLogger("reseau_agent.api")
@@ -23,12 +25,21 @@ GetAgentStatus = Callable[[], dict | None]
 # VAO-76 : sélection de suivi par appareil Android (lue / remplacée).
 FollowedGet = Callable[[str], list[str]]
 FollowedSet = Callable[[str, list[str]], list[str]]
+# VAO-90 : personnalisation réseau (nom, icône, pièce, type) ; None = MAC inconnue.
+SetNetworkProfile = Callable[[str, dict], dict | None]
 # L'identifiant d'appareil vient de l'app : UUID local, jamais partagé. Borné pour rester une clé kv sûre.
 _DEVICE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
 class FollowedBody(BaseModel):
     entity_ids: list[str] = []
+
+
+class NetworkProfileBody(BaseModel):
+    custom_name: str | None = None
+    icon: str | None = None
+    room: str | None = None
+    custom_link: str | None = None
 
 LABELS = {
     "freebox": "Freebox",
@@ -73,6 +84,7 @@ def create_app(
     get_agent_status: GetAgentStatus | None = None,
     followed_get: FollowedGet | None = None,
     followed_set: FollowedSet | None = None,
+    set_network_profile: SetNetworkProfile | None = None,
 ) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     expected = f"Bearer {token}".encode()
@@ -169,6 +181,23 @@ def create_app(
             return {"available": False, "error": "indisponible", "polled_at": None,
                     "counts": {"total": 0, "wired": 0, "wifi": 0, "new": 0, "unknown": 0, "silent": 0}, "devices": []}
         return get_network()
+
+    @app.put("/network/devices/{mac}", dependencies=[Depends(require_token)])
+    async def network_device_profile(mac: str, body: NetworkProfileBody):
+        """VAO-90 : écrit la personnalisation d'un appareil connu, jamais hostname/vendor/link."""
+        normalized = normalize_mac(mac)
+        if normalized is None:
+            return JSONResponse({"error": "invalid_mac"}, status_code=400)
+        if set_network_profile is None:
+            return JSONResponse({"error": "unavailable"}, status_code=503)
+        try:
+            fields = clean_network_profile(body.model_dump(exclude_unset=True))
+        except ValueError:
+            return JSONResponse({"error": "invalid_profile"}, status_code=400)
+        saved = set_network_profile(normalized, fields)
+        if saved is None:
+            return JSONResponse({"error": "device_not_found"}, status_code=404)
+        return {"mac": normalized, **saved}
 
     def _device(x_device_id: str | None) -> str | JSONResponse:
         """VAO-76 : identifiant d'appareil obligatoire, borné à l'alphabet des clés kv."""
