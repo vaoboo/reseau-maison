@@ -11,7 +11,7 @@ Projet : https://linear.app/vaohome/project/reseau-maison-bea17903c08e/issues
 | Benoua | Business analyst : analyse Backlog, critères d'acceptation | `[BA]` |
 | Dave | Développeur Android/Python | `[Dev]` |
 | Ariane | Expert UX/design (alias ARC_UI), rapports dans `doc/revues/` | rapport signé Ariane |
-| Léa | Revue UX/UI : captures vs maquette, tickets d'écarts | `[Léa]` |
+| Léa | Revue UX/UI et vérifications sur tablette : captures vs maquette, parcours UI, tickets d'écarts | `[Léa]` |
 | Théo | Testeur : tests unitaires, compilation, parcours appareils | `[Théo]` |
 | Sam | Support PC : agent Python, service Windows `ReseauAgent` | `[Sam]` |
 | Pierre | Lead technique : revue PR, qualité/TDD, merge autonome | `[Pierre]` |
@@ -48,6 +48,11 @@ Projet : https://linear.app/vaohome/project/reseau-maison-bea17903c08e/issues
 7bis. Sam (support) : si un test détecte que l'agent Python ne répond pas ou que le service Windows ReseauAgent est arrêté, Hugo lance Sam (diagnostic, relance, vérification) puis relance Théo. Sam trace tout dans le ticket.
 8. La PR est approuvée (revue Pierre incluse) puis fusionnée : Done, commentaire de clôture. Tant que la PR n'est pas approuvée, le ticket reste In Review. Sinon : nouveau ticket Bug (Backlog) lié au premier, et le ticket initial revient en In Progress.
 9. Merge : Pierre (tech lead) revoit chaque PR. S'il l'approuve, il la fusionne lui-même, sans accord préalable de l'utilisateur (décision de l'utilisateur du 16/12/2026), et trace le merge par un commentaire `[Pierre]`. Hors PR revue et approuvée par Pierre, aucun merge ni push sans accord explicite.
+
+## Vérifications tablette et rôle du leader (adopté le 17/12/2026, décisions de l'utilisateur)
+
+- **Vérifications sur tablette : Léa.** Les parcours UI, la comparaison des captures avec la maquette et la revue se font sur la tablette Galaxy Tab A9, en paysage. Un écart constaté donne un ticket (Backlog, étiquette `revue-ux`).
+- **Leader orchestrateur seulement.** Hugo (`/equipe`) n'exécute aucune tâche lui-même : il lance les agents et clôture. Si une tâche n'est couverte par aucun agent, il la signale à l'utilisateur au lieu de la faire.
 
 ## Anti-régression de version (adopté le 16/12/2026, proposition Hugo)
 
