@@ -6,8 +6,8 @@ import org.junit.Test
 /** VAO-26 : une seule période (7/30/60 jours) pour Statistiques, Entités et Détail. */
 class PeriodModelTest {
     @Test
-    fun defaultIsSixty() {
-        assertEquals(60, DEFAULT_PERIOD)
+    fun defaultIsSeven() {
+        assertEquals(7, DEFAULT_PERIOD)
     }
 
     @Test

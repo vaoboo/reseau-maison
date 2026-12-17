@@ -58,9 +58,9 @@ class StatsViewModelTest {
         vm.refresh()
         advanceUntilIdle()
         val s = vm.uiState.value as StatsUiState.Data
-        assertEquals(60, s.period)
-        assertEquals(60, s.components.days)
-        assertEquals(60, s.box.days)
+        assertEquals(7, s.period)
+        assertEquals(7, s.components.days)
+        assertEquals(7, s.box.days)
     }
 
     @Test
@@ -75,7 +75,7 @@ class StatsViewModelTest {
         advanceUntilIdle()
         assertEquals(7, (vm.uiState.value as StatsUiState.Data).period)
         assertEquals(7, f.componentCalls.last())
-        assertEquals(listOf(60, 7), f.boxCalls)
+        assertEquals(listOf(7, 7), f.boxCalls)
     }
 
     @Test
@@ -84,7 +84,7 @@ class StatsViewModelTest {
         val vm = StatsViewModel(f)
         vm.selectPeriod(10)
         advanceUntilIdle()
-        assertEquals(60, vm.selectedPeriod.value)
+        assertEquals(7, vm.selectedPeriod.value)
         assertTrue(f.componentCalls.isEmpty())
         assertEquals(StatsUiState.Loading, vm.uiState.value)
     }
@@ -149,7 +149,7 @@ class StatsViewModelTest {
         val vm = StatsViewModel(f)
         vm.refresh(); advanceUntilIdle()
         assertEquals(listOf("switch.a"), (vm.uiState.value as StatsUiState.Data).watch.map { it.entityId })
-        assertEquals(listOf(60), f.entityCalls)
+        assertEquals(listOf(7), f.entityCalls)
         f.entities = ApiResult.Unreachable
         vm.selectPeriod(7); advanceUntilIdle()
         val d = vm.uiState.value as StatsUiState.Data
