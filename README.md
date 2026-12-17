@@ -37,18 +37,22 @@ Le travail est piloté depuis le projet Linear « Réseau Maison » (équipe VAO
 
 L'application Android suit `versionName` / `versionCode` de `android/app/build.gradle.kts`. Chaque version est détaillée dans `doc/superpowers/specs/app-v3-design.md`.
 
-| Version | Code | Apport principal |
-| --- | --- | --- |
-| V3.1 | 4 | Corrections des écarts du test complet du 11/12/2026 |
-| V3.2 | 5 | 14 suggestions de la revue UI/UX du 11/12/2026 |
-| V3.3 | 6 | Tablette (mise en page adaptative, paysage) |
-| V3.4 | 7 | Grandes polices (règles R1 à R5), appareil des entités |
-| V3.5 | 8 | Revue UI/UX du 11/12 (2e passe) |
-| V3.6 | 11 | Appareils suivis et inventaire réseau (Meross, HA, Freebox / Deco) |
-| V3.7 | 12 | État de l'agent, statistiques de l'agent, rangée Réseau |
-| V3.8 | 13 | Rangée « Réseau », app renommée CAIA, période unique 7/30/60 |
-| V3.8.1 | 14 | Correctifs (appareils hors ligne, rangée Agent) - **version installée** |
-| V3.9 | à venir | Suivis par entité, sélection par appareil (VAO-76) |
+Le `versionName` n'est incrémenté qu'au moment d'une release : plusieurs tickets peuvent être validés dans `main` avant le bump. Le tableau dit ce qui est déjà validé dans `main`.
+
+| Version | Code | Apport principal | Validée dans main |
+| --- | --- | --- | --- |
+| V3.1 | 4 | Corrections des écarts du test complet du 11/12/2026 | ✅ |
+| V3.2 | 5 | 14 suggestions de la revue UI/UX du 11/12/2026 | ✅ |
+| V3.3 | 6 | Tablette (mise en page adaptative, paysage) | ✅ |
+| V3.4 | 7 | Grandes polices (règles R1 à R5), appareil des entités | ✅ |
+| V3.5 | 8 | Revue UI/UX du 11/12 (2e passe) | ✅ |
+| V3.6 | 11 | Appareils suivis et inventaire réseau (Meross, HA, Freebox / Deco) | ✅ |
+| V3.7 | 12 | État de l'agent, statistiques de l'agent, rangée Réseau | ✅ |
+| V3.8 | 13 | Rangée « Réseau », app renommée CAIA, période unique 7/30/60 | ✅ |
+| V3.8.1 | 14 | Correctifs (appareils hors ligne, rangée Agent) - **version installée** | ✅ |
+| V3.9 (à venir) | non incrémentée | Suivis par entité, sélection par appareil (VAO-76) | ✅ contenu dans main |
+
+Depuis la 3.8.1, déjà validé dans `main` sans incrément de version : VAO-76 (suivis par entité, sélection par appareil), VAO-78 (compteurs de la ligne Suivis), VAO-79 (recherche dans Suivis), VAO-81 (badge d'état retiré), VAO-83 (nettoyage des branches par Pierre), VAO-84 (photo d'équipe du README).
 
 ## Tests
 
