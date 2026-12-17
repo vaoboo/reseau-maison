@@ -213,6 +213,24 @@
     <string name="network_device_not_found">Appareil introuvable chez l\'agent</string>
     <string name="network_edit_action">Modifier</string>
     <string name="network_customized">personnalisé</string>
+    <!-- VAO-90 : feuille « Modifier l'appareil » (icône, nom, pièce, type de connexion). -->
+    <string name="network_edit_title">Modifier l\'appareil</string>
+    <string name="network_edit_icon">Icône</string>
+    <string name="network_edit_icon_selected">Icône choisie : %1$s</string>
+    <string name="network_edit_name">Nom</string>
+    <string name="network_edit_name_hint">Nom d\'origine : %1$s</string>
+    <string name="network_edit_name_clear">Revenir au nom d\'origine</string>
+    <string name="network_edit_room">Pièce</string>
+    <string name="network_edit_link">Type de connexion</string>
+    <string name="network_edit_link_auto">Automatique</string>
+    <string name="network_edit_link_help">Automatique = %1$s (détecté)</string>
+    <string name="network_edit_cancel">Annuler</string>
+    <string name="network_edit_save">Enregistrer</string>
+    <string name="network_edit_saving">Enregistrement…</string>
+    <string name="network_edit_retry">Réessayer</string>
+    <string name="network_edit_error_unreachable">Non enregistré : agent injoignable</string>
+    <string name="network_edit_error_unauthorized">Jeton refusé</string>
+    <string name="network_edit_error_not_found">Appareil absent de l\'agent</string>
     <string name="stats_devices_group">Appareils · %1$d · %2$d %%</string>
     <string name="stats_group_toggle">afficher ou masquer les appareils</string>
     <string name="chip_online">En ligne</string>

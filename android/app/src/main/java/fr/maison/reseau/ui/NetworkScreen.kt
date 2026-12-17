@@ -27,6 +27,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,13 +52,16 @@ import fr.maison.reseau.ApiResult
 import fr.maison.reseau.NetworkCounts
 import fr.maison.reseau.NetworkDetailViewModel
 import fr.maison.reseau.NetworkDevice
+import fr.maison.reseau.NetworkEditViewModel
 import fr.maison.reseau.NetworkFilter
+import fr.maison.reseau.NetworkProfile
 import fr.maison.reseau.NetworkResponse
 import fr.maison.reseau.NETWORK_NEW_GROUP
 import fr.maison.reseau.NETWORK_NO_ROOM
 import fr.maison.reseau.NETWORK_ROOMS
 import fr.maison.reseau.R
 import fr.maison.reseau.ThemeMode
+import fr.maison.reseau.draftOf
 import fr.maison.reseau.effectiveLinkLabelRes
 import fr.maison.reseau.filterNetworkDevices
 import fr.maison.reseau.groupNetworkDevices
@@ -66,6 +71,7 @@ import fr.maison.reseau.networkMac
 import fr.maison.reseau.networkSubtitle
 import fr.maison.reseau.onlineNetworkCounts
 import fr.maison.reseau.onlineNetworkDevices
+import fr.maison.reseau.withProfile
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -88,6 +94,10 @@ fun NetworkScreen(api: AgentApi, onBack: () -> Unit, onOpenSettings: () -> Unit)
     // VAO-90: the selected device by MAC; the Expanded pane keeps it, Compact shows the detail full screen.
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var lastDevice by remember { mutableStateOf<NetworkDevice?>(null) }
+    // VAO-90: edit sheet of one device; a profile saved is applied to the list and the detail without a reload.
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var editOpening by rememberSaveable { mutableIntStateOf(0) }
+    val savedProfiles = remember { mutableStateMapOf<String, NetworkProfile>() }
     LaunchedEffect(api, attempt) {
         state = when (val r = api.network()) {
             is ApiResult.Ok -> NetworkUiState.Data(r.value)
@@ -100,7 +110,9 @@ fun NetworkScreen(api: AgentApi, onBack: () -> Unit, onOpenSettings: () -> Unit)
     }
     val layout = LocalAppLayout.current
     val response = (state as? NetworkUiState.Data)?.response
-    val device = response?.devices?.firstOrNull { networkMac(it) == selected }
+    val device = response?.devices?.firstOrNull { networkMac(it) == selected }?.let { d ->
+        d.withProfile(networkMac(d)?.let { savedProfiles[it] })
+    }
     // VAO-90: keeps the last known card, so a device leaving the inventory says so instead of closing.
     LaunchedEffect(device) { if (device != null) lastDevice = device }
     val detailDevice = device ?: lastDevice?.takeIf { networkMac(it) == selected }
@@ -115,13 +127,34 @@ fun NetworkScreen(api: AgentApi, onBack: () -> Unit, onOpenSettings: () -> Unit)
             key = "net-detail:$component",
             factory = NetworkDetailViewModel.Factory(api, component),
         )
+        val editingMac = editing
         NetworkDetailScreen(
             d, detailVm, inPane = inPane,
-            onEdit = {}, // VAO-90 : la feuille « Modifier l'appareil » arrive avec la tâche suivante.
+            onEdit = {
+                if (mac != null) {
+                    editing = mac
+                    editOpening++
+                }
+            },
             onBack = if (inPane) null else ({ selected = null }),
             onOpenSettings = onOpenSettings,
             absent = absent,
         )
+        if (editingMac != null) {
+            val editVm: NetworkEditViewModel = viewModel(
+                key = "net-edit:$editingMac:$editOpening",
+                factory = NetworkEditViewModel.Factory(api, editingMac, draftOf(d)),
+            )
+            NetworkEditSheet(
+                d, editVm,
+                onDismiss = { editing = null },
+                onSaved = { profile ->
+                    savedProfiles[editingMac] = profile
+                    editing = null
+                },
+                onOpenSettings = onOpenSettings,
+            )
+        }
     }
     Box(Modifier.fillMaxSize().background(colors.background).statusBarsPadding()) {
         if (layout == AppLayout.Expanded) {
@@ -129,7 +162,7 @@ fun NetworkScreen(api: AgentApi, onBack: () -> Unit, onOpenSettings: () -> Unit)
                 Box(Modifier.width(LIST_PANE_WIDTH_DP.dp).fillMaxHeight()) {
                     NetworkListPane(state, filter, { filter = it }, query, { query = it },
                         onRetry = { attempt++ }, onRefresh = { attempt++ }, onBack = onBack,
-                        onSelect = { selected = it })
+                        onSelect = { selected = it }, profiles = savedProfiles)
                 }
                 Box(Modifier.width(1.dp).fillMaxHeight().background(colors.divider))
                 Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -146,7 +179,7 @@ fun NetworkScreen(api: AgentApi, onBack: () -> Unit, onOpenSettings: () -> Unit)
         } else {
             NetworkListPane(state, filter, { filter = it }, query, { query = it },
                 onRetry = { attempt++ }, onRefresh = { attempt++ }, onBack = onBack,
-                onSelect = { selected = it })
+                onSelect = { selected = it }, profiles = savedProfiles)
         }
     }
 }
@@ -162,6 +195,7 @@ private fun NetworkListPane(
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     onSelect: (String) -> Unit,
+    profiles: Map<String, NetworkProfile>,
 ) {
     Column(Modifier.fillMaxSize()) {
         TopBar(stringResource(R.string.network_title), onBack = onBack, actions = {
@@ -173,7 +207,7 @@ private fun NetworkListPane(
                 Text(stringResource(R.string.network_error), color = LocalAppColors.current.error, fontSize = 18.sp)
                 Button(onClick = onRetry, Modifier.padding(top = 16.dp)) { Text(stringResource(R.string.stats_retry)) }
             }
-            is NetworkUiState.Data -> NetworkData(s.response, filter, onFilter, query, onQuery, onRetry, onSelect)
+            is NetworkUiState.Data -> NetworkData(s.response, filter, onFilter, query, onQuery, onRetry, onSelect, profiles)
         }
     }
 }
@@ -187,6 +221,7 @@ private fun NetworkData(
     onQuery: (String) -> Unit,
     onRetry: () -> Unit,
     onSelect: (String) -> Unit,
+    profiles: Map<String, NetworkProfile> = emptyMap(),
 ) {
     if (!response.available) {
         Column(Modifier.fillMaxSize().padding(24.dp), Arrangement.Center, Alignment.CenterHorizontally) {
@@ -252,7 +287,7 @@ private fun NetworkData(
         for (group in groupNetworkDevices(devices)) {
             item(key = "header:${group.key}") { NetworkGroupHeader(group) }
             itemsIndexed(group.devices, key = { index, d -> "${group.key}:$index:${networkMac(d) ?: d.key}" }) { _, d ->
-                NetworkRow(d, onClick = { onSelect(networkMac(d) ?: d.key) })
+                NetworkRow(d.withProfile(networkMac(d)?.let { profiles[it] }), onClick = { onSelect(networkMac(d) ?: d.key) })
             }
         }
     }
