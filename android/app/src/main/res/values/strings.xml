@@ -147,6 +147,23 @@
     <string name="network_link_other">Autre</string>
     <string name="network_link_unknown">Inconnu</string>
     <string name="network_room_none">Sans pièce</string>
+    <!-- VAO-90 : libellés des icônes d'équipement du catalogue. -->
+    <string name="network_icon_router">Routeur</string>
+    <string name="network_icon_camera">Caméra</string>
+    <string name="network_icon_computer">Ordinateur</string>
+    <string name="network_icon_phone">Téléphone</string>
+    <string name="network_icon_tv">TV</string>
+    <string name="network_icon_speaker">Enceinte</string>
+    <string name="network_icon_printer">Imprimante</string>
+    <string name="network_icon_server">Serveur</string>
+    <string name="network_icon_wifi">Wi-Fi</string>
+    <string name="network_icon_plug">Prise</string>
+    <string name="network_icon_bulb">Ampoule</string>
+    <string name="network_icon_devices">Appareils</string>
+    <string name="network_icon_sensor">Capteur</string>
+    <string name="network_icon_door">Porte</string>
+    <string name="network_icon_lock">Serrure</string>
+    <string name="network_icon_person">Personne</string>
     <string name="room_entree">Entrée</string>
     <string name="room_salon">Salon</string>
     <string name="room_salle_a_manger">Salle à manger</string>
