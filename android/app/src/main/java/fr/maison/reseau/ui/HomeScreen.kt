@@ -315,12 +315,7 @@ private fun HomeComponents(
                     val total = suivis?.total ?: 0
                     val online = suivis?.online ?: 0
                     val offline = suivis?.offline ?: 0
-                    val dot = followedRowDot(reachable, total, offline)
-                    val chip = when (dot) {
-                        RowDot.Green -> StatusLevel.Ok to stringResource(R.string.chip_online)
-                        RowDot.Red -> StatusLevel.Error to stringResource(R.string.chip_offline)
-                        RowDot.Grey -> StatusLevel.Unknown to stringResource(R.string.chip_unknown)
-                    }
+                    // VAO-86 : plus de pastille d'état sur la ligne Suivis ; titre, compteurs et chevron restent.
                     ListRow(
                         stringResource(R.string.home_devices_followed),
                         subtitle = followedRowSubtitle(
@@ -331,12 +326,7 @@ private fun HomeComponents(
                         titleMaxLines = 2,
                         subtitleMaxLines = 2,
                         leading = { IconBadge(AppIcons.Eye) },
-                        trailing = {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                StatusChip(chip.first, chip.second, compact = true)
-                                Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
-                            }
-                        },
+                        trailing = { Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant) },
                         onClick = onOpenDevices,
                     )
                 }

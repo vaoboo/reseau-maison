@@ -507,7 +507,7 @@ Câblage `MainNav` : créer une fois `FollowedViewModel` avec `key = "followed:$
 
 - [ ] **Step 2 : RED** : `.\gradlew.bat :app:testDebugUnitTest --tests "fr.maison.reseau.ui.SuivisModelTest"` → échec.
 
-- [ ] **Step 3 : implémenter** modèle + écran (liste groupée par appareil, lignes `ListRow` ouvrant le Détail, état vide « Aucune entité suivie » + bouton « Parcourir les entités ») + ligne d'Accueil « Suivis » (pastille : grise si 0 ou agent injoignable, rouge si un indisponible, verte sinon ; sous-titre `n en ligne · m hors ligne`) qui ouvre `Screen.Followed`.
+- [ ] **Step 3 : implémenter** modèle + écran (liste groupée par appareil, lignes `ListRow` ouvrant le Détail, état vide « Aucune entité suivie » + bouton « Parcourir les entités ») + ligne d'Accueil « Suivis » (sous-titre `n en ligne · m hors ligne`, chevron ; VAO-86 : sans pastille d'état) qui ouvre `Screen.Followed`.
 
 - [ ] **Step 4 : GREEN** : `.\gradlew.bat :app:testDebugUnitTest --console=plain`.
 
