@@ -566,6 +566,6 @@ Règles prises en cours d'exécution (le plan ci-dessus garde le texte initial) 
 - **Stockage en kv** (clé ollowed:<device_id>) au lieu d'une table ollowed_entities v6 : 	est_schema_documented.py (immuable) compare la liste exacte des tables de la base.
 - **set_followed(device_id, entity_ids)** sans paramètre 
 ow (aucun horodatage utile en kv).
-- **Union vide = aucun filtre** (comportement historique) : les tests existants de 	est_cycle.py (immuables) attendent l'enregistrement complet sans sélection. L'app affiche « Suivis » vide par défaut.
+- **Union vide = aucun filtre** (comportement historique) : les tests existants de 	est_cycle.py (immuables) attendent l'enregistrement complet sans sélection. Après la revue finale : la distinction se fait sur l'existence d'une clé (`Store.followed_devices()`), pas sur l'union ; `PUT []` arrête donc la collecte, et une réponse HA vide ne purge jamais les sélections. L'app affiche « Suivis » vide par défaut.
 - **Purge sur la liste HA brute** (pas parse_states) : une entité exclue par configuration ne doit pas être purgée.
 - **Libellé d'échec « Échec »** (décision utilisateur du 17/12), maquette v3 mise à jour.

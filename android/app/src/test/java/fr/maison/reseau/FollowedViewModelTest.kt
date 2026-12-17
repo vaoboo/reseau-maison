@@ -84,8 +84,7 @@ class FollowedViewModelTest {
     }
 
     @Test
-    fun retry_replays_the_pending_selection() = runTest {
-        val api = Fake().apply {
+    fun retry_replays_the_pending_selection() = runTest {        val api = Fake().apply {
             read = ApiResult.Ok(FollowedResponse("dev-1", listOf("light.a")))
             write = ApiResult.Unreachable
         }
@@ -98,6 +97,21 @@ class FollowedViewModelTest {
         vm.retry()
         advanceUntilIdle()
         assertEquals(setOf("light.a", "light.b"), vm.state.value.ids)
+        assertFalse(vm.state.value.failed)
+    }
+
+    @Test
+    fun load_failure_can_be_retried() = runTest {
+        // Revue finale (Important 1) : un échec de chargement ne doit pas être définitif.
+        val api = Fake().apply { read = ApiResult.NotFound }
+        val vm = FollowedViewModel(api, "dev-1")
+        vm.load()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.failed)
+        api.read = ApiResult.Ok(FollowedResponse("dev-1", listOf("light.a")))
+        vm.retry()
+        advanceUntilIdle()
+        assertEquals(setOf("light.a"), vm.state.value.ids)
         assertFalse(vm.state.value.failed)
     }
 }

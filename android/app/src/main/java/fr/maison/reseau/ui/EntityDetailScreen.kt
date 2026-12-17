@@ -195,7 +195,7 @@ private fun FollowAction(
     Column(
         Modifier.heightIn(min = 48.dp).widthIn(min = 56.dp)
             .clip(RoundedCornerShape(12.dp))
-            .clickable(enabled = ui.ids != null && !ui.saving, onClickLabel = action) {
+            .clickable(enabled = !ui.saving, onClickLabel = action) {
                 if (ui.failed) onRetry() else onToggle()
             }
             .padding(horizontal = 8.dp, vertical = 6.dp),

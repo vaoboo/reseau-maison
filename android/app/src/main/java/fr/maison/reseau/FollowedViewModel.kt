@@ -23,12 +23,16 @@ class FollowedViewModel(
 
     private var loadJob: Job? = null
 
-    fun load(): Job = loadJob ?: viewModelScope.launch {
-        _state.value = when (val r = api.followed(deviceId)) {
-            is ApiResult.Ok -> FollowedUi(r.value.entityIds.toSet())
-            else -> FollowedUi(failed = true)
-        }
-    }.also { loadJob = it }
+    /** Charge la sélection ; un chargement terminé (réussi ou en échec) peut être relancé. */
+    fun load(): Job {
+        loadJob?.takeIf { it.isActive }?.let { return it }
+        return viewModelScope.launch {
+            _state.value = when (val r = api.followed(deviceId)) {
+                is ApiResult.Ok -> FollowedUi(r.value.entityIds.toSet())
+                else -> FollowedUi(failed = true)
+            }
+        }.also { loadJob = it }
+    }
 
     /** Bascule l'entité ; ignoré tant qu'un enregistrement est en cours ou sans sélection chargée. */
     fun toggle(entityId: String): Job? {
@@ -38,13 +42,17 @@ class FollowedViewModel(
         return save(toggled(ids, entityId), previous = ids)
     }
 
-    /** Rejoue la sélection voulue après un échec. */
+    /** Rejoue la sélection voulue après un échec, ou recharge après un échec de chargement. */
     fun retry(): Job? {
         val current = _state.value
-        val pending = current.pending ?: return null
-        val ids = current.ids ?: return null
         if (current.saving) return null
-        return save(pending, previous = ids)
+        val pending = current.pending
+        val ids = current.ids
+        return when {
+            pending != null && ids != null -> save(pending, previous = ids)
+            ids == null -> load() // échec du chargement initial (agent 404 ou injoignable) : recharger
+            else -> null
+        }
     }
 
     private fun save(next: Set<String>, previous: Set<String>): Job = viewModelScope.launch {

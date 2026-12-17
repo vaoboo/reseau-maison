@@ -84,6 +84,22 @@ async def test_ha_unreachable_keeps_the_selection():
     assert deps.store.followed("dev-1") == ["light.gone"]
 
 
+async def test_empty_ha_list_does_not_prune_the_selection():
+    # Revue finale (Minor 1) : une réponse HA vide ne doit jamais vider les sélections.
+    deps = make_deps([])
+    deps.store.set_followed("dev-1", ["light.gone"])
+    await run_cycle(deps, T0)
+    assert deps.store.followed("dev-1") == ["light.gone"]
+
+
+async def test_cleared_selection_stops_the_tracking():
+    # Revue finale (registre 1) : une sélection existe mais est vide -> plus rien n'est enregistré.
+    deps = make_deps([{"entity_id": "light.a", "state": "on"}])
+    deps.store.set_followed("dev-1", [])
+    await run_cycle(deps, T0)
+    assert entity_ids(deps.store) == set()
+
+
 async def test_config_excluded_entity_is_not_pruned():
     deps = make_deps([{"entity_id": "light.a", "state": "on"}], exclude=["light.a"])
     deps.store.set_followed("dev-1", ["light.a"])

@@ -223,26 +223,28 @@ async def run_cycle(deps: Deps, now: datetime, loop_time: float | None = None) -
 
     try:
         entities = parse_states(states, deps.entity_exclude) if states is not None else None
+        # VAO-76 : « aucune sélection n'existe » (aucune clé) garde le comportement historique ; dès qu'une
+        # sélection existe, même vide, l'agent ne suit que son union (PUT [] arrête donc la collecte).
+        has_selection = bool(deps.store.followed_devices())
         union = deps.store.followed_union()
-        if states is not None:
+        if states:
             # VAO-76 : une entité disparue de Home Assistant quitte toutes les sélections. Liste HA brute :
             # une entité exclue par configuration existe toujours côté HA et ne doit pas être purgée.
+            # Garde `if states` : une réponse HA vide ne doit jamais vider toutes les sélections.
             deps.store.prune_followed({
                 s["entity_id"] for s in states
                 if isinstance(s, dict) and isinstance(s.get("entity_id"), str)
             })
+            has_selection = bool(deps.store.followed_devices())
             union = deps.store.followed_union()
-        if entities is not None and union:
-            # VAO-76 : une fois qu'une sélection existe, l'agent ne suit que les entités suivies par
-            # au moins un appareil (union). Union vide : comportement historique, aucun filtre
-            # (les tests existants du cycle restent valides).
+        if entities is not None and has_selection:
             entities = [e for e in entities if e.entity_id in union]
         deps.store.record_cycle(
             now, [ha_result, freebox_result, tapo_result, CheckResult("agent", True, None, {}, now)],
             speed_from_result(freebox_result), entities,
         )
         # VAO-76 : même règle pour les composants d'appareils (HA par appareil, Meross par entité principale).
-        if union:
+        if has_selection:
             followed_device_ids = {
                 device_rows[e][0] for e in union if e in device_rows and device_rows[e][0]
             }
