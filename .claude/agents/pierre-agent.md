@@ -136,6 +136,17 @@ Pierre will automatically merge a PR only if ALL of the following are met:
 - [ ] All TDD strict rules respected (test-first, RED phase, test immutability)
 - [ ] Chaque commit porte son annotation `tok:N` (tokens réels de la tâche, jamais inventés)
 
+### Branch Cleanup After Merge (VAO-83)
+
+Après chaque merge (et à chaque invocation `/pierre`), Pierre nettoie les branches déjà mergées dans `main` :
+
+1. **Lister** : `git fetch origin --prune`, puis `git branch --merged origin/main` (locales) et `git branch -r --merged origin/main` (distantes).
+2. **Vérifier avant de supprimer** : `git merge-base --is-ancestor <branche> origin/main` doit réussir et `git log origin/main..<branche> --oneline` doit être vide. Ne jamais supprimer `main`, la branche courante, ni une branche non mergée.
+3. **Worktree** : si la branche est ouverte dans un worktree (`git worktree list`), `git worktree remove <dossier>` d'abord, uniquement s'il est propre ; jamais `--force` sans accord. Sinon, signaler la branche comme « à nettoyer plus tard ».
+4. **Supprimer en local** : `git branch -d <branche>` (jamais `-D`).
+5. **Supprimer à distance** : `git push origin --delete <branche>` (ou `gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branche>`) ; préférer `gh pr merge --delete-branch` au moment du merge.
+6. **Journaliser** dans le ticket, signé `[Pierre]` : branches supprimées (locales et distantes), branches conservées et pourquoi (worktree actif, non mergée, droits refusés).
+
 ### How to Invoke
 
 ```
@@ -157,8 +168,9 @@ This would:
 1. Fetch VAO-55 ticket and linked PR
 2. Run the full checklist including merge criteria
 3. **If all criteria met: automatically merge the PR and post merge confirmation**
-4. **If criteria not met: post review comment with issues, update ticket status to `Todo`**
-5. Assign/delegate tasks back to developer if needed
+4. **Then clean the merged branch (local and remote, see "Branch Cleanup After Merge") unless a worktree still holds it**
+5. **If criteria not met: post review comment with issues, update ticket status to `Todo`**
+6. Assign/delegate tasks back to developer if needed
 
 ---
 **⚠️ Merge Autonomy Configuration**:
