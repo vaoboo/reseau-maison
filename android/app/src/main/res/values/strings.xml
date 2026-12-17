@@ -76,6 +76,14 @@
     <string name="entity_last_changed">Dernier changement</string>
     <string name="entity_attributes">Attributs</string>
     <string name="entity_attributes_others">Autres attributs</string>
+    <!-- VAO-76 : suivi d'une entité (maquette v3 validée). -->
+    <string name="follow_on">Suivi</string>
+    <string name="follow_off">Non suivi</string>
+    <string name="follow_failed">Échec</string>
+    <string name="follow_retry">Réessayer</string>
+    <string name="follow_a11y_off">Suivre cette entité</string>
+    <string name="follow_a11y_on">Ne plus suivre cette entité</string>
+    <string name="follow_a11y_failed">Échec, toucher deux fois pour réessayer</string>
     <string name="home_title">CAIA</string>
     <string name="tab_home">Accueil</string>
     <string name="tab_stats">Statistiques</string>
