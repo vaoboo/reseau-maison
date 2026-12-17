@@ -43,10 +43,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import fr.maison.reseau.AgentApi
 import fr.maison.reseau.ApiResult
 import fr.maison.reseau.NetworkCounts
+import fr.maison.reseau.NetworkDetailViewModel
 import fr.maison.reseau.NetworkDevice
 import fr.maison.reseau.NetworkFilter
 import fr.maison.reseau.NetworkResponse
@@ -85,6 +87,7 @@ fun NetworkScreen(api: AgentApi, onBack: () -> Unit, onOpenSettings: () -> Unit)
     var attempt by remember { mutableStateOf(0) }
     // VAO-90: the selected device by MAC; the Expanded pane keeps it, Compact shows the detail full screen.
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastDevice by remember { mutableStateOf<NetworkDevice?>(null) }
     LaunchedEffect(api, attempt) {
         state = when (val r = api.network()) {
             is ApiResult.Ok -> NetworkUiState.Data(r.value)
@@ -98,9 +101,28 @@ fun NetworkScreen(api: AgentApi, onBack: () -> Unit, onOpenSettings: () -> Unit)
     val layout = LocalAppLayout.current
     val response = (state as? NetworkUiState.Data)?.response
     val device = response?.devices?.firstOrNull { networkMac(it) == selected }
+    // VAO-90: keeps the last known card, so a device leaving the inventory says so instead of closing.
+    LaunchedEffect(device) { if (device != null) lastDevice = device }
+    val detailDevice = device ?: lastDevice?.takeIf { networkMac(it) == selected }
+    val absent = selected != null && device == null && detailDevice != null
     // In the two-pane layout the selection is not a navigation step: Back leaves the screen.
     BackHandler(enabled = selected != null && layout != AppLayout.Expanded) { selected = null }
     val colors = LocalAppColors.current
+    val detail: @Composable (NetworkDevice, Boolean) -> Unit = { d, inPane ->
+        val mac = networkMac(d)
+        val component = d.component ?: mac?.let { "net:$it" } ?: ""
+        val detailVm: NetworkDetailViewModel = viewModel(
+            key = "net-detail:$component",
+            factory = NetworkDetailViewModel.Factory(api, component),
+        )
+        NetworkDetailScreen(
+            d, detailVm, inPane = inPane,
+            onEdit = {}, // VAO-90 : la feuille « Modifier l'appareil » arrive avec la tâche suivante.
+            onBack = if (inPane) null else ({ selected = null }),
+            onOpenSettings = onOpenSettings,
+            absent = absent,
+        )
+    }
     Box(Modifier.fillMaxSize().background(colors.background).statusBarsPadding()) {
         if (layout == AppLayout.Expanded) {
             Row(Modifier.fillMaxSize()) {
@@ -111,15 +133,16 @@ fun NetworkScreen(api: AgentApi, onBack: () -> Unit, onOpenSettings: () -> Unit)
                 }
                 Box(Modifier.width(1.dp).fillMaxHeight().background(colors.divider))
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    if (device != null) {
-                        NetworkDetailHost(device, onBack = null)
+                    val d = detailDevice
+                    if (d != null) {
+                        detail(d, true)
                     } else {
                         PickDevicePane(onlineNetworkDevices(response?.devices.orEmpty()).size)
                     }
                 }
             }
-        } else if (device != null) {
-            NetworkDetailHost(device, onBack = { selected = null })
+        } else if (detailDevice != null) {
+            detail(detailDevice, false)
         } else {
             NetworkListPane(state, filter, { filter = it }, query, { query = it },
                 onRetry = { attempt++ }, onRefresh = { attempt++ }, onBack = onBack,
@@ -300,18 +323,6 @@ private fun NetworkRow(device: NetworkDevice, onClick: () -> Unit) {
         },
         onClick = onClick,
     )
-}
-
-/**
- * VAO-90 : détail d'un appareil. La fiche complète (présence, coupures, édition) est branchée par la
- * tâche suivante ; ici le panneau montre déjà l'appareil choisi et son retour.
- */
-@Composable
-private fun NetworkDetailHost(device: NetworkDevice, onBack: (() -> Unit)?) {
-    Column(Modifier.fillMaxSize()) {
-        TopBar(networkDisplayName(device, stringResource(R.string.network_unknown)), onBack = onBack)
-        NetworkRow(device, onClick = {})
-    }
 }
 
 /** VAO-90: right pane of the two-pane layout while no device is selected. */

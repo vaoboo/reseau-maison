@@ -68,8 +68,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-private const val OUTAGES_COLLAPSED = 3
-
 private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color) =
     TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, color = color)
 
@@ -150,7 +148,11 @@ fun EntityDetailScreen(
                 StatsPart.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() }
                 is StatsPart.Data -> {
                     AvailabilityCard(st, today, zone, period)
-                    OutagesCard(st.outages, zone, today, period)
+                    OutageListCard(
+                        st.outages, zone, today,
+                        title = stringResource(R.string.entity_outages_title),
+                        emptyText = stringResource(R.string.entity_outages_none, period),
+                    )
                 }
                 StatsPart.Unauthorized -> StatsErrorCard(
                     stringResource(R.string.main_unauthorized),
@@ -286,59 +288,6 @@ private fun AvailabilityCard(st: StatsPart.Data, today: LocalDate, zone: ZoneId,
                 )
             }
             DayStripLegend()
-        }
-    }
-}
-
-@Composable
-private fun OutagesCard(outages: List<OutageItem>, zone: ZoneId, today: LocalDate, period: Int) {
-    val c = LocalAppColors.current
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val shown = if (expanded) outages else outages.take(OUTAGES_COLLAPSED)
-    AppCard {
-        Column(Modifier.padding(top = 16.dp, bottom = 8.dp)) {
-            CardTitle(stringResource(R.string.entity_outages_title), Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
-            if (outages.isEmpty()) {
-                // Always shown (V3.2): an empty card says there is nothing, rather than disappearing.
-                Text(
-                    stringResource(R.string.entity_outages_none, period),
-                    Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
-                    style = style(14, 20, color = c.onSurfaceVariant),
-                )
-            }
-            shown.forEach { item ->
-                val o = item.outage
-                ListRow(
-                    outageTitle(o.startedAt, o.endedAt, zone, today),
-                    height = 56.dp,
-                    horizontalPadding = 20.dp,
-                    subtitle = outageDuration(item.durationS, o.endReason, item.ongoing),
-                    // V3.2-19 (G7): "durée · agent arrêté pendant la coupure" may wrap rather than be cut.
-                    titleMaxLines = 2,
-                    subtitleMaxLines = 2,
-                    subtitleColor = if (item.ongoing) c.onErrorContainer else c.onSurfaceVariant,
-                    leading = {
-                        IconBadge(
-                            AppIcons.Warning,
-                            size = 36.dp,
-                            tint = if (item.ongoing) c.onErrorContainer else c.onSurfaceVariant,
-                            background = if (item.ongoing) c.errorContainer else c.neutralChip,
-                        )
-                    },
-                )
-            }
-            if (outages.size > OUTAGES_COLLAPSED) {
-                Box(
-                    Modifier.fillMaxWidth().height(48.dp).clickable { expanded = !expanded }.padding(horizontal = 20.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Text(
-                        if (expanded) stringResource(R.string.entity_outages_less)
-                        else stringResource(R.string.entity_outages_more, outages.size),
-                        style = style(14, 20, FontWeight.Medium, c.primary),
-                    )
-                }
-            }
         }
     }
 }
