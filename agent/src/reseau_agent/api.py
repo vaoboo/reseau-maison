@@ -154,6 +154,15 @@ def create_app(
     async def stats_components(days: Days = 60):
         return stats.components(days) if stats else _unavailable()
 
+    @app.get("/stats/components/{component}", dependencies=[Depends(require_token)])
+    async def stats_component(component: str, days: Days = 60):
+        if stats is None:
+            return _unavailable()
+        result = stats.component(component, days)
+        if result is None:
+            return JSONResponse({"error": "component_not_found"}, status_code=404)
+        return result
+
     @app.get("/stats/box", dependencies=[Depends(require_token)])
     async def stats_box(days: Days = 60):
         return stats.box(days) if stats else _unavailable()
