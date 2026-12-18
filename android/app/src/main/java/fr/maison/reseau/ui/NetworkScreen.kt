@@ -87,13 +87,15 @@ private sealed interface NetworkUiState {
  * VAO-90: grouped by room, IPv4 in monospace, and list + detail side by side in Expanded.
  */
 @Composable
-fun NetworkScreen(api: AgentApi, onBack: () -> Unit, onOpenSettings: () -> Unit) {
+fun NetworkScreen(api: AgentApi, onBack: () -> Unit, onOpenSettings: () -> Unit, initialMac: String? = null) {
     var state by remember { mutableStateOf<NetworkUiState>(NetworkUiState.Loading) }
     var filter by remember { mutableStateOf(NetworkFilter.All) }
     var query by remember { mutableStateOf("") }
     var attempt by remember { mutableStateOf(0) }
     // VAO-90: the selected device by MAC; the Expanded pane keeps it, Compact shows the detail full screen.
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    // VAO-95 : MAC d'un deep link caia://reseau/<MAC> (ou extra notification) -> détail de cet appareil.
+    LaunchedEffect(initialMac) { if (!initialMac.isNullOrBlank()) selected = initialMac }
     var lastDevice by remember { mutableStateOf<NetworkDevice?>(null) }
     // VAO-90: edit sheet of one device; a profile saved is applied to the list and the detail without a reload.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }

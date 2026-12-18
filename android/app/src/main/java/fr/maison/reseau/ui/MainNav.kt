@@ -112,11 +112,15 @@ fun back(screen: Screen, settingsFrom: Screen, detailFrom: Screen = Screen.Entit
 internal fun nextOpeningFilter(from: Screen, target: Screen, requested: EntityFilter): EntityFilter? =
     if (target == Screen.Entities && from != Screen.Entities && from != Screen.Detail) requested else null
 
+/** VAO-95 : origine d'un détail ouvert par lien — à froid Accueil, à chaud l'écran courant (sauf Detail/Settings). */
+fun deepLinkOrigin(cold: Boolean, current: Screen): Screen =
+    if (cold || current == Screen.Detail || current == Screen.Settings) Screen.Home else current
+
 // Saved as the enum name only; credentials never go into saved instance state.
 private val ScreenSaver = Saver<Screen, String>(save = { it.name }, restore = { Screen.valueOf(it) })
 
 @Composable
-fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs) {
+fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs, deepTarget: fr.maison.reseau.DeepRequest? = null) {
     val themeMode by themePrefs.mode.collectAsStateWithLifecycle()
     val offer by offerPrefs.flow.collectAsStateWithLifecycle()
     var url by remember { mutableStateOf(store.baseUrl) }
@@ -189,6 +193,27 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
         detailFrom = from
         screen = Screen.Detail
     }
+    // VAO-95 : deep links (notification, widget, caia://). Froid = premier passage de composition ;
+    // chaud = onNewIntent (seq différent) -> détail poussé, position de l'écran d'origine conservée.
+    var deepCold by remember { mutableStateOf(true) }
+    var deepNetworkMac by remember { mutableStateOf<String?>(null) }
+    var deepHandledSeq by remember { mutableIntStateOf(0) }
+    LaunchedEffect(deepTarget?.seq, configured) {
+        val req = deepTarget ?: return@LaunchedEffect
+        if (req.seq == deepHandledSeq) return@LaunchedEffect
+        deepHandledSeq = req.seq
+        if (!configured) return@LaunchedEffect // non configuré : Réglages d'abord, le lien est perdu (BA)
+        val cold = deepCold
+        deepCold = false
+        when (val t = req.target) {
+            is fr.maison.reseau.DeepTarget.Entity -> openDetail(t.entityId, deepLinkOrigin(cold, screen))
+            is fr.maison.reseau.DeepTarget.Network -> {
+                deepNetworkMac = t.mac
+                screen = Screen.Network
+            }
+        }
+    }
+
     fun openSettings() {
         settingsFrom = if (screen == Screen.Settings) settingsFrom else screen
         screen = Screen.Settings
@@ -265,6 +290,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                 AgentApi(url, token),
                                 onBack = { back(Screen.Network, settingsFrom)?.let { screen = it }; Unit },
                                 onOpenSettings = ::openSettings,
+                                initialMac = deepNetworkMac,
                             )
                             Screen.Home -> {
                                 // Key on credentials so saving new settings rebuilds the ViewModel and its AgentApi.
