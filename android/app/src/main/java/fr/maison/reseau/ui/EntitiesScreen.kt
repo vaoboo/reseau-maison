@@ -302,7 +302,8 @@ private fun EntityRowItem(
     val c = LocalAppColors.current
     val down = isUnavailable(r)
     val off = !down && isGreyOff(r.entity)
-    val lines = entityRowText(hint, rowStateText(r, now) { formatDuration(it) })
+    // VAO-110 (UX-03) : « 1 j 9 h » reste d'un bloc à la police 1,3.
+    val lines = entityRowText(hint, bondUnits(rowStateText(r, now) { formatDuration(it) }))
     // V3.4 (VAO-10): on the selected row (primaryContainer), every text is onPrimaryContainer and the badge has a ring.
     val inks = entityRowInks(selected, down, r.availabilityPct)
     // VAO-25: the figure is followed by its qualifier, and TalkBack says both.
