@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI, Header, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from reseau_agent.app_events import AppEventStore
 from reseau_agent.collectors.home_assistant import HaUnreachable
 from reseau_agent.collectors.mac import normalize_mac
 from reseau_agent.entities import normalize_entity
@@ -33,6 +34,15 @@ _DEVICE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 class FollowedBody(BaseModel):
     entity_ids: list[str] = []
+
+
+class AppSettingsBody(BaseModel):
+    threshold_minutes: int = 15
+    entity_ids: list[str] = []
+
+
+class AppAckBody(BaseModel):
+    ids: list[int] = []
 
 
 class NetworkProfileBody(BaseModel):
@@ -85,6 +95,7 @@ def create_app(
     followed_get: FollowedGet | None = None,
     followed_set: FollowedSet | None = None,
     set_network_profile: SetNetworkProfile | None = None,
+    app_events: AppEventStore | None = None,
 ) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     expected = f"Bearer {token}".encode()
@@ -230,5 +241,27 @@ def create_app(
         if isinstance(dev, JSONResponse):
             return dev
         return {"device_id": dev, "entity_ids": followed_set(dev, body.entity_ids) if followed_set else []}
+
+    # VAO-92 : canal applicatif (nouvel endpoint, pas d'abonnement ntfy direct côté app).
+    @app.get("/app-events", dependencies=[Depends(require_token)])
+    async def app_events_read():
+        if app_events is None:
+            return {"events": [], "settings": {"threshold_minutes": 15, "entity_ids": []}}
+        return {"events": app_events.pending(), "settings": app_events.settings()}
+
+    @app.put("/app-events/settings", dependencies=[Depends(require_token)])
+    async def app_events_settings(body: AppSettingsBody):
+        if app_events is None:
+            return JSONResponse({"error": "unavailable"}, status_code=503)
+        try:
+            return app_events.set_settings(body.threshold_minutes, body.entity_ids)
+        except ValueError:
+            return JSONResponse({"error": "invalid_threshold"}, status_code=400)
+
+    @app.post("/app-events/ack", dependencies=[Depends(require_token)])
+    async def app_events_ack(body: AppAckBody):
+        if app_events is not None:
+            app_events.ack(body.ids)
+        return {"acked": body.ids}
 
     return app

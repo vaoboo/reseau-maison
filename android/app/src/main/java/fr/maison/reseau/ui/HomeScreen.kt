@@ -1,4 +1,4 @@
-package fr.maison.reseau.ui
+﻿package fr.maison.reseau.ui
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -87,6 +87,7 @@ fun HomeScreen(
     onOpenNetwork: () -> Unit = {},
     networkSummary: String? = null,
     suivis: SuivisCounts? = null,
+    unavailableEntities: Int? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val statsState by statsViewModel.uiState.collectAsStateWithLifecycle()
@@ -150,13 +151,13 @@ fun HomeScreen(
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 when (val s = state) {
                     MainUiState.Loading -> Box(Modifier.fillMaxWidth().padding(48.dp), Alignment.Center) { CircularProgressIndicator() }
-                    MainUiState.NotConfigured -> HomeContent(null, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary, configured = false, suivis = suivis)
+                    MainUiState.NotConfigured -> HomeContent(null, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary, configured = false, suivis = suivis, unavailableEntities = unavailableEntities)
                     MainUiState.Unauthorized -> Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(stringResource(R.string.main_unauthorized), color = colors.error)
                         Button(onClick = onOpenSettings) { Text(stringResource(R.string.stats_unauthorized_settings)) }
                     }
-                    is MainUiState.Data -> HomeContent(s.status, true, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary, suivis = suivis)
-                    is MainUiState.Unreachable -> HomeContent(s.lastKnown, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary, suivis = suivis)
+                    is MainUiState.Data -> HomeContent(s.status, true, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary, suivis = suivis, unavailableEntities = unavailableEntities)
+                    is MainUiState.Unreachable -> HomeContent(s.lastKnown, false, vpnActive, now, statsState, kpisOrNull(kpis), onOpenEntities, entityNames, onOpenStats, onOpenSettings, onOpenDevices, onOpenNetwork, networkSummary = networkSummary, suivis = suivis, unavailableEntities = unavailableEntities)
                 }
             }
         }
@@ -182,19 +183,20 @@ private fun HomeContent(
     networkSummary: String? = null,
     configured: Boolean = true,
     suivis: SuivisCounts? = null,
+    unavailableEntities: Int? = null,
 ) {
     var tapoOpen by remember { mutableStateOf(false) }
     // V3.3: two columns in Expanded (tablet in landscape), summary on the left and components on the right;
     // elsewhere the two parts follow each other in the screen column, as in V3.2.
     if (LocalAppLayout.current == AppLayout.Expanded) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) { HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenStats, onOpenSettings, configured) }
+            Column(Modifier.weight(1f)) { HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenStats, onOpenSettings, configured, unavailableEntities) }
             Column(Modifier.weight(1f)) {
                 HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, onOpenNetwork, networkSummary, { tapoOpen = true }, titleTop = 8.dp, suivis = suivis)
             }
         }
     } else {
-        HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenStats, onOpenSettings, configured)
+        HomeSummary(status, reachable, vpnActive, now, statsState, kpis, onOpenStats, onOpenSettings, configured, unavailableEntities)
         HomeComponents(status, reachable, now, onOpenEntities, onOpenStats, onOpenDevices, onOpenNetwork, networkSummary, { tapoOpen = true }, suivis = suivis)
     }
     val tapo = status?.components?.firstOrNull { it.id == "tapo" }
@@ -213,10 +215,14 @@ private fun HomeSummary(
     onOpenStats: () -> Unit,
     onOpenSettings: () -> Unit,
     configured: Boolean,
+    unavailableEntities: Int? = null,
 ) {
+    var healthOpen by remember { mutableStateOf(false) }
     val lastResponse = if (reachable) null else status?.generatedAt?.let(::parseInstantOrNull)
     val banner = homeBanner(status, vpnActive, reachable, now, lastResponse, configured = configured, strings = bannerStrings())
+    val health = healthScoreFromStatus(status, configured, reachable, now, unavailableEntities, if (statsState is StatsUiState.Unavailable) null else kpis?.boxAvailability30)
     StatusBanner(banner.level, banner.title, banner.detail, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), liveTitle = true) {
+        HealthChip(health) { if (health != null) healthOpen = true }
         VpnPill(vpnActive, reachable)
         if (banner.settingsButton) {
             TextButton(onClick = onOpenSettings, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -224,8 +230,9 @@ private fun HomeSummary(
             }
         }
     }
+    if (healthOpen && health != null) HealthScoreSheet(health, kpis?.boxAvailability30) { healthOpen = false }
     val unavailable = statsState is StatsUiState.Unavailable
-    // VAO-22 : la légende n'apparaît que quand le chiffre manque (aucune légende parasite sur des données présentes).
+    // VAO-22 : la lÃ©gende n'apparaÃ®t que quand le chiffre manque (aucune lÃ©gende parasite sur des donnÃ©es prÃ©sentes).
     val caption = kpiCaption(statsState).takeIf { unavailable || kpis == null }
     // VAO-20: in Expanded each KPI card is bounded to 320 dp (already the case through the two V3.3
     // columns; the bound keeps the criterion if the column widens). Unchanged in Compact/Medium.
@@ -254,7 +261,7 @@ private fun HomeSummary(
 }
 
 /**
- * Single "Appareils" section (VAO-57, périmètre VAO-59) : four infrastructure rows, then the
+ * Single "Appareils" section (VAO-57, pÃ©rimÃ¨tre VAO-59) : four infrastructure rows, then the
  * Scan row (network inventory, VAO-51), then one row for followed devices. The Scan row used
  * to be a separate card under its own "Scan" title; it now lives inside this card.
  */
@@ -285,7 +292,7 @@ private fun HomeComponents(
             when (row) {
                 is HomeCardRow.Infra -> {
                     val c = row.component
-                    // VAO-63 : « agent » ouvre Statistiques comme Freebox (voir homeInfraAction).
+                    // VAO-63 : Â« agent Â» ouvre Statistiques comme Freebox (voir homeInfraAction).
                     val onClick: (() -> Unit)? = when (homeInfraAction(c.id, hasStatus = status != null)) {
                         HomeInfraAction.Stats -> onOpenStats
                         HomeInfraAction.Entities -> onOpenEntities
@@ -296,8 +303,8 @@ private fun HomeComponents(
                 }
                 HomeCardRow.Scan -> ListRow(
                     stringResource(R.string.home_network),
-                    // VAO-55 + VAO-66 : l'état de l'agent complète la synthèse réseau en forme
-                    // courte liée (« Agent : en ligne · il y a … »), quand /status le fournit.
+                    // VAO-55 + VAO-66 : l'Ã©tat de l'agent complÃ¨te la synthÃ¨se rÃ©seau en forme
+                    // courte liÃ©e (Â« Agent : en ligne Â· il y a â€¦ Â»), quand /status le fournit.
                     subtitle = scanRowSubtitle(
                         networkSummary ?: stringResource(R.string.home_network_unknown),
                         status?.components?.firstOrNull { it.id == "agent" }?.let {
@@ -311,11 +318,11 @@ private fun HomeComponents(
                     onClick = onOpenNetwork,
                 )
                 HomeCardRow.Followed -> {
-                    // VAO-78 : compteurs de la seule sélection de suivi, jamais des composants /status.
+                    // VAO-78 : compteurs de la seule sÃ©lection de suivi, jamais des composants /status.
                     val total = suivis?.total ?: 0
                     val online = suivis?.online ?: 0
                     val offline = suivis?.offline ?: 0
-                    // VAO-86 : plus de pastille d'état sur la ligne Suivis ; titre, compteurs et chevron restent.
+                    // VAO-86 : plus de pastille d'Ã©tat sur la ligne Suivis ; titre, compteurs et chevron restent.
                     ListRow(
                         stringResource(R.string.home_devices_followed),
                         subtitle = followedRowSubtitle(
@@ -427,8 +434,8 @@ private fun BannerUnreachableDarkPreview() {
         }
     }
 }
-// VAO-66 (R5) : rangée Scan à la police 1,3 sur la largeur du S25 (412 dp) —
-// forme courte liée (scanRowSubtitle), aucune césure dans « il y a … ».
+// VAO-66 (R5) : rangÃ©e Scan Ã  la police 1,3 sur la largeur du S25 (412 dp) â€”
+// forme courte liÃ©e (scanRowSubtitle), aucune cÃ©sure dans Â« il y a â€¦ Â».
 @Preview(showBackground = true, fontScale = 1.3f, widthDp = 412)
 @Composable
 private fun ScanRowLargeFontPreview() {
@@ -578,3 +585,4 @@ private fun ComponentRow(c: ComponentStatus, now: Instant, unreachable: Boolean,
         onClick = onClick,
     )
 }
+

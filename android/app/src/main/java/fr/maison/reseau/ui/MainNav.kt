@@ -112,11 +112,15 @@ fun back(screen: Screen, settingsFrom: Screen, detailFrom: Screen = Screen.Entit
 internal fun nextOpeningFilter(from: Screen, target: Screen, requested: EntityFilter): EntityFilter? =
     if (target == Screen.Entities && from != Screen.Entities && from != Screen.Detail) requested else null
 
+/** VAO-95 : origine d'un détail ouvert par lien — à froid Accueil, à chaud l'écran courant (sauf Detail/Settings). */
+fun deepLinkOrigin(cold: Boolean, current: Screen): Screen =
+    if (cold || current == Screen.Detail || current == Screen.Settings) Screen.Home else current
+
 // Saved as the enum name only; credentials never go into saved instance state.
 private val ScreenSaver = Saver<Screen, String>(save = { it.name }, restore = { Screen.valueOf(it) })
 
 @Composable
-fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs) {
+fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs, deepTarget: fr.maison.reseau.DeepRequest? = null) {
     val themeMode by themePrefs.mode.collectAsStateWithLifecycle()
     val offer by offerPrefs.flow.collectAsStateWithLifecycle()
     var url by remember { mutableStateOf(store.baseUrl) }
@@ -151,6 +155,28 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
     )
     LaunchedEffect(followedVm) { followedVm.load() }
 
+    // VAO-92 : canal applicatif interrogé tant que l'app est ouverte (aucune dépendance WorkManager
+    // autorisée) : synchronise seuil + opt-in à l'agent, affiche les événements filtrés, acquitte.
+    LaunchedEffect(url, token, context) {
+        if (url.isBlank() || token.isBlank()) return@LaunchedEffect
+        val api = AgentApi(url, token)
+        val prefsStore = fr.maison.reseau.NotificationPrefsStore(context)
+        while (true) {
+            val prefs = prefsStore.load()
+            if (prefs.master) {
+                api.putAppSettings(prefs.thresholdMinutes, prefs.optedEntities)
+                val r = api.appEvents()
+                if (r is fr.maison.reseau.ApiResult.Ok) {
+                    val nowMs = System.currentTimeMillis()
+                    r.value.events.filter { fr.maison.reseau.shouldNotify(it, prefs, nowMs) }
+                        .forEach { fr.maison.reseau.NotificationPoster.post(context, it) }
+                    if (r.value.events.isNotEmpty()) api.ackAppEvents(r.value.events.map { it.id })
+                }
+            }
+            kotlinx.coroutines.delay(60_000)
+        }
+    }
+
     // V3.4 (VAO-6): every opening of Entities (tab, rail, Home row, "Voir tout") starts on OPENING_FILTER,
     // except "Voir tout" of À surveiller which asks for "Avec coupures" (V3.5, VAO-19).
     fun go(target: Screen, openingFilter: EntityFilter = OPENING_FILTER) {
@@ -167,6 +193,27 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
         detailFrom = from
         screen = Screen.Detail
     }
+    // VAO-95 : deep links (notification, widget, caia://). Froid = premier passage de composition ;
+    // chaud = onNewIntent (seq différent) -> détail poussé, position de l'écran d'origine conservée.
+    var deepCold by remember { mutableStateOf(true) }
+    var deepNetworkMac by remember { mutableStateOf<String?>(null) }
+    var deepHandledSeq by remember { mutableIntStateOf(0) }
+    LaunchedEffect(deepTarget?.seq, configured) {
+        val req = deepTarget ?: return@LaunchedEffect
+        if (req.seq == deepHandledSeq) return@LaunchedEffect
+        deepHandledSeq = req.seq
+        if (!configured) return@LaunchedEffect // non configuré : Réglages d'abord, le lien est perdu (BA)
+        val cold = deepCold
+        deepCold = false
+        when (val t = req.target) {
+            is fr.maison.reseau.DeepTarget.Entity -> openDetail(t.entityId, deepLinkOrigin(cold, screen))
+            is fr.maison.reseau.DeepTarget.Network -> {
+                deepNetworkMac = t.mac
+                screen = Screen.Network
+            }
+        }
+    }
+
     fun openSettings() {
         settingsFrom = if (screen == Screen.Settings) settingsFrom else screen
         screen = Screen.Settings
@@ -243,6 +290,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                 AgentApi(url, token),
                                 onBack = { back(Screen.Network, settingsFrom)?.let { screen = it }; Unit },
                                 onOpenSettings = ::openSettings,
+                                initialMac = deepNetworkMac,
                             )
                             Screen.Home -> {
                                 // Key on credentials so saving new settings rebuilds the ViewModel and its AgentApi.
@@ -270,6 +318,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     followedState.ids,
                                     (entitiesState as? EntityListState.Data)?.rows,
                                 )
+                                val unavailableEntities = (entitiesState as? EntityListState.Data)?.rows?.count { isUnavailable(it) }
                                 val names = remember(entitiesState) {
                                     (entitiesState as? EntityListState.Data)?.rows
                                         ?.associate { it.entity.entityId to displayName(it.entity) }.orEmpty()
@@ -289,6 +338,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     onOpenNetwork = { go(Screen.Network) },
                                     networkSummary = networkCount?.let { stringResource(R.string.home_network_count, it) },
                                     suivis = suivis,
+                                    unavailableEntities = unavailableEntities,
                                 )
                             }
                             Screen.Stats -> {

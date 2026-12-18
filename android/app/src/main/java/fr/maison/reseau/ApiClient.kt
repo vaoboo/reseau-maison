@@ -227,6 +227,34 @@ class AgentApi(
         put("$base/followed".toHttpUrl(), FollowedBody(entityIds.sorted()),
             FollowedBody.serializer(), FollowedResponse.serializer(), deviceId)
 
+    /** VAO-92 : canal applicatif — événements en attente, réglages synchronisés, acquittement. */
+    suspend fun appEvents(): ApiResult<AppEventsResponse> =
+        get("/app-events", AppEventsResponse.serializer(), client, unavailableOn503 = false)
+
+    suspend fun putAppSettings(thresholdMinutes: Int, entityIds: Set<String>): ApiResult<AppSettingsDto> =
+        put("$base/app-events/settings".toHttpUrl(), AppSettingsBody(thresholdMinutes, entityIds.sorted()),
+            AppSettingsBody.serializer(), AppSettingsDto.serializer())
+
+    suspend fun ackAppEvents(ids: List<Int>): ApiResult<AppAckResponse> = post(
+        "$base/app-events/ack".toHttpUrl(), AppAckBody(ids), AppAckBody.serializer(), AppAckResponse.serializer())
+
+    private suspend fun <B, T> post(
+        url: HttpUrl, body: B, bodySerializer: KSerializer<B>, serializer: KSerializer<T>,
+    ): ApiResult<T> = withContext(Dispatchers.IO) {
+        try {
+            val payload = writeJson.encodeToString(bodySerializer, body)
+            val request = authorized(url).newBuilder()
+                .post(payload.toRequestBody("application/json".toMediaType())).build()
+            client.newCall(request).execute().use { response ->
+                when {
+                    response.code == 401 -> ApiResult.Unauthorized
+                    response.isSuccessful -> ApiResult.Ok(json.decodeFromString(serializer, response.body.string()))
+                    else -> ApiResult.Unreachable
+                }
+            }
+        } catch (e: Exception) { ApiResult.Unreachable }
+    }
+
     /** VAO-90 : enregistre la personnalisation d'un appareil (MAC en segment de chemin, encodée par HttpUrl). */
     override suspend fun putNetworkDevice(mac: String, body: NetworkProfileBody): ApiResult<NetworkProfile> =
         put("$base/network/devices".toHttpUrl().newBuilder().addPathSegment(mac).build(),
@@ -314,6 +342,42 @@ class AgentApi(
             .build()
     }
 }
+
+/** VAO-92 : événement du canal applicatif /app-events. */
+@Serializable
+data class AppEvent(
+    val id: Int,
+    val kind: String,
+    val title: String,
+    val body: String = "",
+    @SerialName("entity_id") val entityId: String? = null,
+    val mac: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
+data class AppSettingsDto(
+    @SerialName("threshold_minutes") val thresholdMinutes: Int = 15,
+    @SerialName("entity_ids") val entityIds: List<String> = emptyList(),
+)
+
+@Serializable
+data class AppEventsResponse(
+    val events: List<AppEvent> = emptyList(),
+    val settings: AppSettingsDto = AppSettingsDto(),
+)
+
+@Serializable
+private data class AppSettingsBody(
+    @SerialName("threshold_minutes") val thresholdMinutes: Int,
+    @SerialName("entity_ids") val entityIds: List<String>,
+)
+
+@Serializable
+private data class AppAckBody(val ids: List<Int>)
+
+@Serializable
+data class AppAckResponse(val acked: List<Int> = emptyList())
 
 /** VAO-76 : corps du PUT /followed. */
 @Serializable

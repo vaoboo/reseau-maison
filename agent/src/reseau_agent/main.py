@@ -13,6 +13,7 @@ import httpx
 import uvicorn
 
 from reseau_agent.alerts import AlertTracker
+from reseau_agent.app_events import AppEventStore, EntityDownTracker
 from reseau_agent.api import create_app
 from reseau_agent.collectors.deco import AUTH_ERROR, DecoCollector
 from reseau_agent.collectors.freebox import FreeboxCollector, speed_from_result
@@ -29,7 +30,7 @@ from reseau_agent.network import find_new_named_devices, list_devices_for_api, m
 from reseau_agent.notify import NtfyNotifier
 from reseau_agent.stats import StatsService
 from reseau_agent.store import Store
-from reseau_agent.timeutil import to_iso
+from reseau_agent.timeutil import from_iso, to_iso
 
 log = logging.getLogger("reseau_agent")
 
@@ -57,6 +58,7 @@ class Deps:
     device_outages: DeviceOutageTracker = field(default_factory=DeviceOutageTracker)
     network_next_at: float = 0.0
     network_baseline_loaded: bool = False
+    app_events: AppEventStore | None = None  # VAO-92 : canal applicatif, alimenté par le cycle
     deco: DecoCollector | None = None
     freebox_network_next_at: float = 0.0
     deco_network_next_at: float = 0.0
@@ -178,6 +180,10 @@ async def maybe_poll_network(deps: Deps, now: datetime, loop_time: float) -> Non
         if await deps.notifier.send("Nouvel appareil réseau", msg):
             alerted.update(d.mac for d in to_alert)
             _save_mac_set(deps.store, NETWORK_ALERTED_KEY, alerted)
+            if deps.app_events is not None:  # VAO-92 : même événement sur le canal applicatif
+                for d in to_alert:
+                    deps.app_events.append({"kind": "network", "title": "Nouvel appareil réseau",
+                        "body": msg, "entity_id": None, "mac": d.mac, "created_at": to_iso(now)})
     known.update(d.mac for d in merged.devices)
     _save_mac_set(deps.store, NETWORK_SEEN_KEY, known)
 
@@ -258,6 +264,23 @@ async def run_cycle(deps: Deps, now: datetime, loop_time: float | None = None) -
         # Une panne de stockage ne doit jamais empêcher l'évaluation de l'alerte.
         log.exception("échec de l'enregistrement du cycle")
 
+    # VAO-92 : entités indisponibles durablement (opt-in + seuil côté agent), sur les états HA bruts.
+    if deps.app_events is not None and states is not None:
+        try:
+            unavailable: dict[str, datetime | None] = {}
+            for s in parse_states(states, deps.entity_exclude):
+                if s.state == "unavailable":
+                    since = None
+                    if s.last_changed:
+                        try:
+                            since = from_iso(s.last_changed)
+                        except Exception:
+                            since = None
+                    unavailable[s.entity_id] = since
+            EntityDownTracker(deps.app_events).update(now, unavailable)
+        except Exception:
+            log.exception("échec du suivi d'indisponibilité des entités (VAO-92)")
+
     if loop_time is None:
         loop_time = asyncio.get_running_loop().time()
     try:
@@ -286,6 +309,11 @@ async def run_cycle(deps: Deps, now: datetime, loop_time: float | None = None) -
     alert = deps.tracker.update(now, ha_result.ok)
     if alert is None:
         return
+    if alert.kind == "down" and deps.app_events is not None:
+        # VAO-92 : coupure seule sur le canal app (pas de notification de retour en ligne).
+        deps.app_events.append({"kind": "component", "title": "Home Assistant hors ligne",
+            "body": f"Home Assistant est hors ligne depuis {format_duration(now - alert.since)}",
+            "entity_id": None, "mac": None, "created_at": to_iso(now)})
     if alert.kind == "down":
         title = "Home Assistant hors ligne"
         message = f"Home Assistant est hors ligne depuis {format_duration(now - alert.since)}"
@@ -351,6 +379,7 @@ async def serve(cfg: Config) -> None:
             notifier=NtfyNotifier(cfg.ntfy_server, cfg.ntfy_topic, http),
             tapo_entities=cfg.tapo_entities,
             entity_exclude=cfg.entity_exclude,
+            app_events=AppEventStore(store),
             deco=deco,
         )
         deps.deco_baseline_loaded = store.get_kv(DECO_BASELINE_KEY) == "1"
@@ -371,7 +400,8 @@ async def serve(cfg: Config) -> None:
                          followed_get=store.followed,
                          followed_set=store.set_followed,
                          set_network_profile=lambda mac, fields: store.set_network_profile(
-                             mac, fields, datetime.now(timezone.utc)))
+                             mac, fields, datetime.now(timezone.utc)),
+                         app_events=deps.app_events)
         server = uvicorn.Server(
             uvicorn.Config(app, host=cfg.bind_host, port=cfg.port, log_level="info")
         )

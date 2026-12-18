@@ -34,6 +34,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -248,6 +250,58 @@ fun SettingsScreen(
                 }
             }
 
+            // VAO-92 : carte Notifications (canal applicatif, seuil 5/15/60, pause 1 h / demain 8 h fixe).
+            val notifCtx = LocalContext.current
+            val notifStore = remember(notifCtx) { fr.maison.reseau.NotificationPrefsStore(notifCtx) }
+            var notifState by remember { mutableStateOf(notifStore.load()) }
+            val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+            fun saveNotif(s: fr.maison.reseau.NotificationPrefsState) { notifState = s; notifStore.save(s) }
+            SectionTitle(stringResource(R.string.settings_title) + " · " + stringResource(R.string.notif_section))
+            AppCard(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    NotifSwitchRow(stringResource(R.string.notif_master), AppIcons.Bell, notifState.master) { on ->
+                        if (on && android.os.Build.VERSION.SDK_INT >= 33) {
+                            permLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                        saveNotif(notifState.copy(master = on))
+                    }
+                    NotifSwitchRow(stringResource(R.string.notif_component), AppIcons.Warning, notifState.component) {
+                        saveNotif(notifState.copy(component = it))
+                    }
+                    NotifSwitchRow(stringResource(R.string.notif_entity), AppIcons.List, notifState.entity) {
+                        saveNotif(notifState.copy(entity = it))
+                    }
+                    NotifSwitchRow(stringResource(R.string.notif_network), AppIcons.Router, notifState.network) {
+                        saveNotif(notifState.copy(network = it))
+                    }
+                    Text(stringResource(R.string.notif_threshold), Modifier.padding(top = 12.dp),
+                        style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, color = c.onSurface))
+                    SegmentedSelector(
+                        fr.maison.reseau.NOTIFICATION_THRESHOLDS.map { stringResource(R.string.notif_threshold_value, it) },
+                        fr.maison.reseau.NOTIFICATION_THRESHOLDS.indexOf(notifState.thresholdMinutes).coerceAtLeast(1),
+                        { saveNotif(notifState.copy(thresholdMinutes = fr.maison.reseau.NOTIFICATION_THRESHOLDS[it])) },
+                        Modifier.padding(top = 8.dp),
+                    )
+                    Row(Modifier.padding(top = 12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            saveNotif(notifState.copy(pausedUntilEpochMs = fr.maison.reseau.pausedUntil(
+                                fr.maison.reseau.NotificationPause.OneHour, java.time.Instant.now(), java.time.ZoneId.systemDefault())))
+                        }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.notif_pause_1h)) }
+                        OutlinedButton(onClick = {
+                            saveNotif(notifState.copy(pausedUntilEpochMs = fr.maison.reseau.pausedUntil(
+                                fr.maison.reseau.NotificationPause.UntilTomorrow8, java.time.Instant.now(), java.time.ZoneId.systemDefault())))
+                        }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.notif_pause_tomorrow8)) }
+                    }
+                    if (notifState.pausedUntilEpochMs > System.currentTimeMillis()) {
+                        Text(stringResource(R.string.notif_paused_until,
+                            formatSince(java.time.Instant.ofEpochMilli(notifState.pausedUntilEpochMs).toString(), java.time.ZoneId.systemDefault(), java.time.LocalDate.now())),
+                            Modifier.padding(top = 8.dp),
+                            style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, color = c.onSurfaceVariant))
+                    }
+                }
+            }
+
             SectionTitle(stringResource(R.string.settings_about))
             val version = appVersion(LocalContext.current)
             AppCard(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
@@ -306,3 +360,14 @@ private fun OfferSheet(offer: FreeboxOffer, onSelect: (FreeboxOffer) -> Unit, on
         }
     }
 }
+
+@Composable
+private fun NotifSwitchRow(label: String, icon: ImageVector, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val c = LocalAppColors.current
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconBadge(icon)
+        Text(label, Modifier.weight(1f).padding(start = 12.dp), style = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, color = c.onSurface))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
