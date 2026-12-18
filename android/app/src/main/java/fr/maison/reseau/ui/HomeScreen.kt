@@ -542,12 +542,13 @@ private fun ComponentRow(c: ComponentStatus, now: Instant, unreachable: Boolean,
         else -> c.label
     }
     val m = c.metrics
-    val ago = parseInstantOrNull(c.checkedAt)?.let { formatDuration(Duration.between(it, now).seconds.coerceAtLeast(0)) }
+    // VAO-110 (UX-03) : durées et débits d'un bloc à la police 1,3 (« 1 j 9 h », « 4 Mb/s »).
+    val ago = parseInstantOrNull(c.checkedAt)?.let { bondUnits(formatDuration(Duration.between(it, now).seconds.coerceAtLeast(0))) }
     val subtitle = when {
         c.id == "freebox" && "down_mbps" in m && "line_down_mbps" in m ->
-            stringResource(R.string.detail_freebox_line, formatLineRate(m["line_down_mbps"]).orEmpty(), formatMbps(m["down_mbps"]))
+            stringResource(R.string.detail_freebox_line, bondUnits(formatLineRate(m["line_down_mbps"]).orEmpty()), bondUnits(formatMbps(m["down_mbps"])))
         c.id == "freebox" && "down_mbps" in m && "up_mbps" in m ->
-            stringResource(R.string.detail_freebox_traffic, formatMbps(m["down_mbps"]), formatMbps(m["up_mbps"]))
+            stringResource(R.string.detail_freebox_traffic, bondUnits(formatMbps(m["down_mbps"])), bondUnits(formatMbps(m["up_mbps"])))
         c.id == "home_assistant" && "entities" in m -> stringResource(R.string.detail_entities, m.getValue("entities").toInt())
         c.id == "tapo" && "online" in m && "total" in m ->
             stringResource(R.string.detail_tapo, m.getValue("online").toInt(), m.getValue("total").toInt())
