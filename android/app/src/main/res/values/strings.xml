@@ -326,5 +326,7 @@
     <string name="notif_bell">Me prévenir si cette entité tombe</string>
     <string name="notif_bell_desc_on">Alertes activées pour cette entité</string>
     <string name="notif_bell_desc_off">Alertes désactivées pour cette entité</string>
+    <string name="widget_desc">État de la maison et entités en coupure</string>
+    <string name="widget_refresh">Actualiser</string>
     <string name="tapo_all_online">%1$d en ligne</string>
 </resources>
