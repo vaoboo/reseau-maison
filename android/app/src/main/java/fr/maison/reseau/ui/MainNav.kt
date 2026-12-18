@@ -270,6 +270,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     followedState.ids,
                                     (entitiesState as? EntityListState.Data)?.rows,
                                 )
+                                val unavailableEntities = (entitiesState as? EntityListState.Data)?.rows?.count { isUnavailable(it) }
                                 val names = remember(entitiesState) {
                                     (entitiesState as? EntityListState.Data)?.rows
                                         ?.associate { it.entity.entityId to displayName(it.entity) }.orEmpty()
@@ -289,6 +290,7 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
                                     onOpenNetwork = { go(Screen.Network) },
                                     networkSummary = networkCount?.let { stringResource(R.string.home_network_count, it) },
                                     suivis = suivis,
+                                    unavailableEntities = unavailableEntities,
                                 )
                             }
                             Screen.Stats -> {

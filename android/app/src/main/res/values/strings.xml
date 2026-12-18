@@ -293,5 +293,24 @@
     <string name="banner_open_settings">Ouvrir les r\u00e9glages</string>
     <string name="tapo_others_one">%1$d autre en ligne</string>
     <string name="tapo_others_many">%1$d autres en ligne</string>
+    <string name="health_chip">Santé · %1$d · %2$s</string>
+    <string name="health_chip_unknown">Santé · —</string>
+    <string name="health_chip_desc">Santé %1$d sur 100, %2$s, voir le détail</string>
+    <string name="health_title">Pourquoi ce score</string>
+    <string name="health_band_bon">Bon</string>
+    <string name="health_band_correct">Correct</string>
+    <string name="health_band_degrade">Dégradé</string>
+    <string name="health_band_critique">Critique</string>
+    <string name="health_components">%1$d composant(s) indisponible(s)</string>
+    <string name="health_components_ok">Composants en ligne</string>
+    <string name="health_entities">%1$d entité(s) indisponible(s)</string>
+    <string name="health_entities_ok">Entités disponibles</string>
+    <string name="health_box">Disponibilité box 30 j : %1$s</string>
+    <string name="health_box_ok">Disponibilité box 30 j ≥ 99,9 %</string>
+    <string name="health_tapo">%1$d Tapo hors ligne</string>
+    <string name="health_tapo_ok">Tapo en ligne</string>
+    <string name="health_unknown">Inconnu</string>
+    <string name="health_points">−%1$d</string>
+    <string name="health_zero">0</string>
     <string name="tapo_all_online">%1$d en ligne</string>
 </resources>
