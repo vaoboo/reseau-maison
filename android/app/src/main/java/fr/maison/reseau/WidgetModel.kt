@@ -4,6 +4,17 @@ import fr.maison.reseau.ui.HealthScore
 
 enum class WidgetKind { Ok, Down, Unknown }
 
+/** VAO-123 : receivers réellement déclarés dans le manifest. La classe de base
+ *  CaiaWidgetProvider n'y figure pas : un broadcast explicite vers elle n'est
+ *  jamais livré, et getAppWidgetIds(base) ne renvoie aucun id. */
+fun widgetRefreshTargetClassNames(): List<String> = listOf(
+    "fr.maison.reseau.CaiaWidget2x1",
+    "fr.maison.reseau.CaiaWidget4x2",
+)
+
+/** VAO-123 : 2×1 = résumé seul, 4×2 = noms + score + Actualiser. */
+fun isCompactWidget(minWidthDp: Int): Boolean = minWidthDp < 250
+
 /** Texte du widget (VAO-93) : 2×1 = résumé seul ; 4×2 = noms max 3 + « +N autre(s) » + score. */
 data class WidgetText(
     val kind: WidgetKind,

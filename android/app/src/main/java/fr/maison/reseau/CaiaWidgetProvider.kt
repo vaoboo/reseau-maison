@@ -26,27 +26,60 @@ open class CaiaWidgetProvider : AppWidgetProvider() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val text = fetchText(context)
-                val downIds = fetchDownIds(context)
-                for (id in ids) {
+                updateWidgets(context, manager, ids.toList()) { id ->
                     val opts: Bundle? = manager.getAppWidgetOptions(id)
-                    val compact = (opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0) < 250
-                    manager.updateAppWidget(id, buildViews(context, text, compact, downIds))
+                    val minWidth = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+                    this@CaiaWidgetProvider is CaiaWidget2x1 || isCompactWidget(minWidth)
                 }
             } catch (e: Exception) {
-                // Jamais de crash du provider : on laisse le dernier Ã©tat affichÃ©.
+                // Jamais de crash du provider : on laisse le dernier état affiché.
             } finally {
                 pending.finish()
             }
         }
     }
 
+    /** Relecture unique puis mise à jour de chaque id (compacité par id pour le refresh mixte). */
+    private suspend fun updateWidgets(
+        context: Context,
+        manager: AppWidgetManager,
+        ids: List<Int>,
+        compactFor: (Int) -> Boolean,
+    ) {
+        if (ids.isEmpty()) return
+        val text = fetchText(context)
+        val downIds = fetchDownIds(context)
+        for (id in ids) {
+            manager.updateAppWidget(id, buildViews(context, text, compactFor(id), downIds))
+        }
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
+        // VAO-123 : « Actualiser » visait la classe de base (non déclarée) et
+        // cherchait les ids de la base : rien ne se mettait à jour, heure figée.
+        // goAsync reste sur l'instance qui reçoit le broadcast ; on relit les
+        // ids des deux providers enregistrés (fetchText ré-étampille « lu à »).
         if (intent.action == ACTION_REFRESH) {
             val mgr = AppWidgetManager.getInstance(context)
-            val ids = mgr.getAppWidgetIds(ComponentName(context, CaiaWidgetProvider::class.java))
-            onUpdate(context, mgr, ids)
+            val idsByClass = widgetRefreshTargetClassNames().mapNotNull { className ->
+                val cls = runCatching { Class.forName(className) }.getOrNull() ?: return@mapNotNull null
+                className to mgr.getAppWidgetIds(ComponentName(context, cls)).toList()
+            }
+            val compactIds = idsByClass.firstOrNull { it.first.endsWith("CaiaWidget2x1") }?.second.orEmpty().toSet()
+            val allIds = idsByClass.flatMap { it.second }
+            if (allIds.isNotEmpty()) {
+                val pending = goAsync()
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        updateWidgets(context, mgr, allIds) { it in compactIds }
+                    } catch (e: Exception) {
+                        // Jamais de crash du provider.
+                    } finally {
+                        pending.finish()
+                    }
+                }
+            }
         }
     }
 
@@ -127,7 +160,8 @@ open class CaiaWidgetProvider : AppWidgetProvider() {
                     views.setOnClickPendingIntent(viewId, pi)
                 }
             }
-            val refreshIntent = Intent(context, CaiaWidgetProvider::class.java).apply { action = ACTION_REFRESH }
+            // VAO-123 : viser le provider enregistré (sous-classe), pas la base non déclarée.
+            val refreshIntent = Intent(context, javaClass).apply { action = ACTION_REFRESH }
             val refreshPi = PendingIntent.getBroadcast(context, 200, refreshIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             views.setOnClickPendingIntent(R.id.widget_refresh, refreshPi)
