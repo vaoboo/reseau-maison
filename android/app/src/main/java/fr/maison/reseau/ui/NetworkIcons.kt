@@ -30,6 +30,19 @@ val NETWORK_ICONS: List<NetworkIconChoice> = listOf(
     NetworkIconChoice("person", R.string.network_icon_person, AppIcons.Person),
 )
 
+/**
+ * VAO-109 : une cellule de la grille d'icônes telle que l'annonce TalkBack :
+ * clé stable, libellé français et état sélectionné.
+ */
+data class IconChoiceCell(val key: String, @StringRes val label: Int, val selected: Boolean)
+
+/**
+ * VAO-109 : modèle pur de la grille (aucune dépendance Android) ; une clé absente ou inconnue
+ * ne sélectionne aucune cellule, comme le rendu.
+ */
+fun iconChoiceCells(selectedKey: String?): List<IconChoiceCell> =
+    NETWORK_ICONS.map { IconChoiceCell(it.key, it.label, it.key == selectedKey) }
+
 /** VAO-90 : icône d'une clé stockée, repli routeur (la valeur stockée n'est jamais effacée). */
 fun networkIcon(key: String?): ImageVector =
     NETWORK_ICONS.firstOrNull { it.key == key }?.icon ?: AppIcons.Router
