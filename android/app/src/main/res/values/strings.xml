@@ -328,5 +328,8 @@
     <string name="notif_bell_desc_off">Alertes désactivées pour cette entité</string>
     <string name="widget_desc">État de la maison et entités en coupure</string>
     <string name="widget_refresh">Actualiser</string>
+    <string name="network_room_chip">%1$s · %2$d</string>
+    <string name="network_rooms_clear">Toutes les pièces</string>
+    <string name="network_room_empty">Aucun appareil dans ces pièces pour ce filtre</string>
     <string name="tapo_all_online">%1$d en ligne</string>
 </resources>

@@ -121,10 +121,12 @@ fun filterNetworkDevices(
     filter: NetworkFilter,
     query: String,
     roomLabels: Map<String, String> = emptyMap(),
+    selectedRooms: Set<String> = emptySet(),
 ): List<NetworkDevice> {
+    val inRooms = filterByRooms(devices, selectedRooms)
     val q = fold(query.trim())
-    if (q.isEmpty()) return sortNetworkDevices(devices, filter)
-    val matched = devices.filter { d ->
+    if (q.isEmpty()) return sortNetworkDevices(inRooms, filter)
+    val matched = inRooms.filter { d ->
         listOfNotNull(
             d.customName?.takeIf { it.isNotBlank() }, d.name, d.vendor, d.ip,
             d.room?.let { roomLabels[it] },
@@ -197,6 +199,31 @@ fun groupNetworkDevices(devices: List<NetworkDevice>, rooms: List<NetworkRoom> =
         byRoom[NETWORK_NO_ROOM]?.let { add(NetworkGroup(NETWORK_NO_ROOM, it)) }
     }
 }
+
+/** VAO-96 : clé de pièce d'un appareil (connue, sinon [NETWORK_NO_ROOM] pour vide/inconnue). */
+fun roomKeyOf(device: NetworkDevice, rooms: List<NetworkRoom> = NETWORK_ROOMS): String =
+    device.room?.takeIf { key -> rooms.any { it.key == key } } ?: NETWORK_NO_ROOM
+
+/** VAO-96 : une puce pièce et son compteur. */
+data class RoomChip(val key: String, val count: Int)
+
+/**
+ * VAO-96 (règle BA confirmée) : compteur d'une puce pièce = appareils EN LIGNE de cette pièce
+ * passant le filtre lien actif, HORS recherche et HORS sélection pièce (cocher une pièce ne
+ * change aucun compteur). Ordre des 16 pièces VAO-90, « Sans pièce » en dernier et masquée si vide.
+ */
+fun roomChips(devices: List<NetworkDevice>, linkFilter: NetworkFilter, rooms: List<NetworkRoom> = NETWORK_ROOMS): List<RoomChip> {
+    val linked = sortNetworkDevices(onlineNetworkDevices(devices), linkFilter)
+    val counts = linked.groupingBy { roomKeyOf(it, rooms) }.eachCount()
+    return buildList {
+        rooms.forEach { room -> counts[room.key]?.let { add(RoomChip(room.key, it)) } }
+        counts[NETWORK_NO_ROOM]?.let { if (it > 0) add(RoomChip(NETWORK_NO_ROOM, it)) }
+    }
+}
+
+/** VAO-96 : multi-sélection de pièces ; ensemble vide = aucune restriction (groupes VAO-90 inchangés). */
+fun filterByRooms(devices: List<NetworkDevice>, selectedRooms: Set<String>): List<NetworkDevice> =
+    if (selectedRooms.isEmpty()) devices else devices.filter { roomKeyOf(it) in selectedRooms }
 
 /** VAO-90: row subtitle, IPv4 in monospace then the link; without an address, the link alone. */
 fun networkSubtitle(device: NetworkDevice, linkText: String): AnnotatedString = buildAnnotatedString {

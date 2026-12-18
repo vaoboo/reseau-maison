@@ -258,11 +258,39 @@ private fun NetworkData(
         FilterChip(stringResource(R.string.network_chip_wifi, c.wifi), filter == NetworkFilter.Wifi, onClick = { setFilter(NetworkFilter.Wifi) })
         FilterChip(stringResource(R.string.network_chip_new, c.new), filter == NetworkFilter.New, onClick = { setFilter(NetworkFilter.New) })
     }
+    // VAO-96 : puces pièce multi-sélection. Compteurs (règle BA) : en ligne + filtre lien actif,
+    // hors recherche et hors sélection. « Sans pièce » masquée si vide (roomChips).
+    var selectedRooms by remember { mutableStateOf(emptySet<String>()) }
+    Row(
+        Modifier.padding(top = 8.dp, start = 16.dp, end = 16.dp).horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        fr.maison.reseau.roomChips(online, filter).forEach { chip ->
+            val label = if (chip.key == NETWORK_NO_ROOM) stringResource(R.string.network_group_none)
+                else knownRoom(chip.key)?.let { stringResource(it.labelRes) } ?: chip.key
+            FilterChip(
+                stringResource(R.string.network_room_chip, label, chip.count),
+                chip.key in selectedRooms,
+                onClick = {
+                    selectedRooms = if (chip.key in selectedRooms) selectedRooms - chip.key else selectedRooms + chip.key
+                    toTop()
+                },
+            )
+        }
+    }
     val roomLabels = roomLabels()
     // VAO-69 keeps offline devices out first; VAO-67 then applies the chip and the search.
-    val devices = filterNetworkDevices(online, filter, query, roomLabels)
+    val devices = filterNetworkDevices(online, filter, query, roomLabels, selectedRooms)
     if (devices.isEmpty()) {
-        if (query.isNotBlank()) {
+        if (query.isBlank() && selectedRooms.isNotEmpty()) {
+            Column(Modifier.fillMaxSize().padding(24.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+                Text(stringResource(R.string.network_room_empty), color = LocalAppColors.current.onSurfaceVariant,
+                    fontSize = 16.sp, lineHeight = 24.sp, textAlign = TextAlign.Center)
+                TextButton(onClick = { selectedRooms = emptySet(); toTop() }, Modifier.padding(top = 16.dp).heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.network_rooms_clear))
+                }
+            }
+        } else if (query.isNotBlank()) {
             // VAO-67: distinct empty state for a fruitless search, even with a chip checked (VAO-18 pattern).
             Column(Modifier.fillMaxSize().padding(24.dp), Arrangement.Center, Alignment.CenterHorizontally) {
                 Text(
