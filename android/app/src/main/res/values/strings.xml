@@ -312,5 +312,19 @@
     <string name="health_unknown">Inconnu</string>
     <string name="health_points">−%1$d</string>
     <string name="health_zero">0</string>
+    <string name="notif_section">Notifications</string>
+    <string name="notif_master">Recevoir les alertes</string>
+    <string name="notif_component">Composant en coupure</string>
+    <string name="notif_entity">Entité indisponible durablement</string>
+    <string name="notif_network">Nouvel appareil réseau</string>
+    <string name="notif_threshold">Délai avant alerte entité</string>
+    <string name="notif_threshold_value">%1$d min</string>
+    <string name="notif_pause">Pause temporaire</string>
+    <string name="notif_pause_1h">Couper 1 h</string>
+    <string name="notif_pause_tomorrow8">Jusqu\'à demain 8 h</string>
+    <string name="notif_paused_until">En pause jusqu\'à %1$s</string>
+    <string name="notif_bell">Me prévenir si cette entité tombe</string>
+    <string name="notif_bell_desc_on">Alertes activées pour cette entité</string>
+    <string name="notif_bell_desc_off">Alertes désactivées pour cette entité</string>
     <string name="tapo_all_online">%1$d en ligne</string>
 </resources>

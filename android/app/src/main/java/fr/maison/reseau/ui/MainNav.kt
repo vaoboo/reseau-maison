@@ -151,6 +151,28 @@ fun MainNav(store: SettingsStore, themePrefs: ThemePrefs, offerPrefs: OfferPrefs
     )
     LaunchedEffect(followedVm) { followedVm.load() }
 
+    // VAO-92 : canal applicatif interrogé tant que l'app est ouverte (aucune dépendance WorkManager
+    // autorisée) : synchronise seuil + opt-in à l'agent, affiche les événements filtrés, acquitte.
+    LaunchedEffect(url, token, context) {
+        if (url.isBlank() || token.isBlank()) return@LaunchedEffect
+        val api = AgentApi(url, token)
+        val prefsStore = fr.maison.reseau.NotificationPrefsStore(context)
+        while (true) {
+            val prefs = prefsStore.load()
+            if (prefs.master) {
+                api.putAppSettings(prefs.thresholdMinutes, prefs.optedEntities)
+                val r = api.appEvents()
+                if (r is fr.maison.reseau.ApiResult.Ok) {
+                    val nowMs = System.currentTimeMillis()
+                    r.value.events.filter { fr.maison.reseau.shouldNotify(it, prefs, nowMs) }
+                        .forEach { fr.maison.reseau.NotificationPoster.post(context, it) }
+                    if (r.value.events.isNotEmpty()) api.ackAppEvents(r.value.events.map { it.id })
+                }
+            }
+            kotlinx.coroutines.delay(60_000)
+        }
+    }
+
     // V3.4 (VAO-6): every opening of Entities (tab, rail, Home row, "Voir tout") starts on OPENING_FILTER,
     // except "Voir tout" of À surveiller which asks for "Avec coupures" (V3.5, VAO-19).
     fun go(target: Screen, openingFilter: EntityFilter = OPENING_FILTER) {

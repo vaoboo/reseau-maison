@@ -144,6 +144,22 @@ fun EntityDetailScreen(
                     )
                 }
             }
+            // VAO-92 : cloche opt-in par entité (stockée localement, synchronisée à l'agent par le polling).
+            val bellCtx = androidx.compose.ui.platform.LocalContext.current
+            val bellStore = remember(bellCtx) { fr.maison.reseau.NotificationPrefsStore(bellCtx) }
+            var bellOn by remember(entity.entityId) { mutableStateOf(entity.entityId in bellStore.load().optedEntities) }
+            AppCard {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(AppIcons.Bell)
+                    Text(stringResource(R.string.notif_bell), Modifier.weight(1f).padding(start = 12.dp),
+                        style = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, color = c.onSurface))
+                    androidx.compose.material3.Switch(checked = bellOn, onCheckedChange = { on ->
+                        bellOn = on
+                        val cur = bellStore.load()
+                        bellStore.save(cur.copy(optedEntities = if (on) cur.optedEntities + entity.entityId else cur.optedEntities - entity.entityId))
+                    })
+                }
+            }
             when (val st = ui.stats) {
                 StatsPart.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() }
                 is StatsPart.Data -> {
