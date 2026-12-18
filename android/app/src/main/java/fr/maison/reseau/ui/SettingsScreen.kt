@@ -254,17 +254,60 @@ fun SettingsScreen(
             val notifCtx = LocalContext.current
             val notifStore = remember(notifCtx) { fr.maison.reseau.NotificationPrefsStore(notifCtx) }
             var notifState by remember { mutableStateOf(notifStore.load()) }
-            val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-                androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
             fun saveNotif(s: fr.maison.reseau.NotificationPrefsState) { notifState = s; notifStore.save(s) }
+            // VAO-124 : l'interrupteur général reflète la permission réelle, pas le souhait.
+            val permRequired = android.os.Build.VERSION.SDK_INT >= 33
+            fun hasNotifPermission(): Boolean = !permRequired ||
+                notifCtx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+            var permissionRefused by remember { mutableStateOf(false) }
+            val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+                val decision = fr.maison.reseau.masterSwitchDecision(
+                    wanted = true, permissionGranted = granted, permissionRequired = permRequired)
+                permissionRefused = decision.showPermissionRefused
+                saveNotif(notifState.copy(master = decision.master))
+            }
+            // Reprise d'écran (retour des Réglages Android inclus) : permission réelle prime.
+            val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+            androidx.compose.runtime.DisposableEffect(lifecycleOwner, notifState.master) {
+                val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                    if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                        val effective = fr.maison.reseau.effectiveMasterOnResume(
+                            savedMaster = notifState.master,
+                            permissionGranted = hasNotifPermission(),
+                            permissionRequired = permRequired)
+                        if (effective != notifState.master) saveNotif(notifState.copy(master = effective))
+                        if (!hasNotifPermission()) {
+                            if (notifState.master) permissionRefused = true
+                        } else {
+                            permissionRefused = false
+                        }
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
             SectionTitle(stringResource(R.string.settings_title) + " · " + stringResource(R.string.notif_section))
             AppCard(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     NotifSwitchRow(stringResource(R.string.notif_master), AppIcons.Bell, notifState.master) { on ->
-                        if (on && android.os.Build.VERSION.SDK_INT >= 33) {
+                        if (!on) {
+                            permissionRefused = false
+                            saveNotif(notifState.copy(master = false))
+                        } else if (permRequired && !hasNotifPermission()) {
+                            // VAO-124 : ne rien sauvegarder avant le retour du dialogue ;
+                            // le callback applique refus => éteint + explication.
                             permLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            permissionRefused = false
+                            saveNotif(notifState.copy(master = true))
                         }
-                        saveNotif(notifState.copy(master = on))
+                    }
+                    if (permissionRefused) {
+                        Text(stringResource(R.string.notif_permission_refused),
+                            Modifier.padding(top = 8.dp),
+                            style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, color = c.onSurfaceVariant))
                     }
                     NotifSwitchRow(stringResource(R.string.notif_component), AppIcons.Warning, notifState.component) {
                         saveNotif(notifState.copy(component = it))

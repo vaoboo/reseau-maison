@@ -26,6 +26,22 @@ data class NotificationPrefsState(
     val optedEntities: Set<String> = emptySet(),
 )
 
+/** VAO-124 : décision de l'interrupteur général après demande de permission.
+ *  Refus => interrupteur éteint + texte d'explication ; jamais allumé à tort. */
+data class MasterSwitchDecision(val master: Boolean, val showPermissionRefused: Boolean)
+
+fun masterSwitchDecision(wanted: Boolean, permissionGranted: Boolean, permissionRequired: Boolean): MasterSwitchDecision {
+    if (!wanted) return MasterSwitchDecision(master = false, showPermissionRefused = false)
+    if (permissionRequired && !permissionGranted) {
+        return MasterSwitchDecision(master = false, showPermissionRefused = true)
+    }
+    return MasterSwitchDecision(master = true, showPermissionRefused = false)
+}
+
+/** VAO-124 : à la reprise de l'écran, la permission réelle prime sur le master sauvegardé. */
+fun effectiveMasterOnResume(savedMaster: Boolean, permissionGranted: Boolean, permissionRequired: Boolean): Boolean =
+    savedMaster && !(permissionRequired && !permissionGranted)
+
 /** Filtrage local (VAO-92) : maître, pause, type, opt-in par entité. Aucun retour en ligne n'existe côté agent. */
 fun shouldNotify(event: AppEvent, prefs: NotificationPrefsState, nowEpochMs: Long): Boolean {
     if (!prefs.master) return false

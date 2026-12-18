@@ -314,6 +314,7 @@
     <string name="health_zero">0</string>
     <string name="notif_section">Notifications</string>
     <string name="notif_master">Recevoir les alertes</string>
+    <string name="notif_permission_refused">Notifications refusées par Android : aucune alerte ne peut s\'afficher. Pour réactiver, ouvrez les Réglages Android, puis Applications, CAIA, Notifications, et autorisez-les.</string>
     <string name="notif_component">Composant en coupure</string>
     <string name="notif_entity">Entité indisponible durablement</string>
     <string name="notif_network">Nouvel appareil réseau</string>
