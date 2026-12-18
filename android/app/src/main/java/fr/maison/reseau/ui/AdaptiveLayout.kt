@@ -40,6 +40,15 @@ fun contentMaxWidthDp(layout: AppLayout, screen: Screen, detailFrom: Screen): In
 /** Navigation rail on the left outside Compact; the phone keeps its bottom bar. */
 fun usesRail(layout: AppLayout): Boolean = layout != AppLayout.Compact
 
+/** Default width of the navigation rail (V3.3). */
+const val NAV_RAIL_WIDTH_DP = 80
+
+/**
+ * Width of the navigation rail (VAO-106, R1/R4): 80 dp at normal font, 96 dp above font scale 1.15 so
+ * « Statistiques » fits on one line instead of being cut even at the minimum 10 sp. At 1.0 nothing changes.
+ */
+fun railWidthDp(fontScale: Float): Int = if (fontScale > 1.15f) 96 else NAV_RAIL_WIDTH_DP
+
 /**
  * Tab highlighted in the bottom bar or the rail; null: no navigation shown (Settings, full-screen Detail).
  * In Expanded, the Detail opened from Entities is the right pane of the Entities tab.
