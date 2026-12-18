@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.text.TextAutoSize
@@ -57,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -498,16 +500,18 @@ private fun AppBottomBar(current: Screen, onSelect: (Screen) -> Unit) {
 }
 
 /**
- * V3.3: navigation rail of 80 dp on the left (Medium and Expanded), same items as the bottom bar, top-aligned,
+ * V3.3: navigation rail on the left (Medium and Expanded), same items as the bottom bar, top-aligned,
  * inside the system bars (status bar on top, display cutout or navigation bar on the start side).
+ * VAO-106: the width follows [railWidthDp], so the rail widens at large font scales.
  */
 @Composable
 private fun AppNavRail(current: Screen, onSelect: (Screen) -> Unit) {
     val colors = LocalAppColors.current
+    val fontScale = LocalDensity.current.fontScale
     Column(
         Modifier.fillMaxHeight().background(colors.navBar)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Start))
-            .width(80.dp).selectableGroup().padding(top = 12.dp),
+            .width(railWidthDp(fontScale).dp).selectableGroup().padding(top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val item = Modifier.fillMaxWidth().heightIn(min = 56.dp)
@@ -566,11 +570,24 @@ private fun NavItem(
 }
 
 // V3.4 (R5): rail and bottom bar at font scale 1.3, light and dark; no label is cut in the middle of a word.
+// VAO-106: at 1.3 the rail is 96 dp wide, the width that lets « Statistiques » fit.
 @Preview(showBackground = true, fontScale = 1.3f)
 @Composable
 private fun NavRailLargeFontPreview() = Row {
     listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
         AppTheme(mode) { Box(Modifier.height(320.dp)) { AppNavRail(Screen.Stats, onSelect = {}) } }
+    }
+}
+
+// VAO-106 (R5): the rail at 1.0 (80 dp) beside 1.3 (96 dp): « Statistiques » is no longer cut.
+@Preview(showBackground = true)
+@Composable
+private fun NavRailWidthPreview() = Row {
+    val density = LocalDensity.current
+    listOf(1.0f, 1.3f).forEach { scale ->
+        CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
+            AppTheme(ThemeMode.Light) { Box(Modifier.height(320.dp)) { AppNavRail(Screen.Stats, onSelect = {}) } }
+        }
     }
 }
 
